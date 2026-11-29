@@ -140,7 +140,7 @@ export class AgendaPage implements OnInit {
 
   protected readonly semana = computed(() => this.visao() === 'semana');
 
-  /** Dias carregados e mostrados: a semana (segunda a domingo) ou só o dia escolhido. */
+  /** Dias carregados e mostrados: a semana (domingo a sábado) ou só o dia escolhido. */
   protected readonly dias = computed(() =>
     this.semana() ? diasDaSemana(this.data()) : [this.data()],
   );

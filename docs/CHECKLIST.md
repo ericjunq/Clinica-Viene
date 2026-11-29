@@ -183,7 +183,7 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 - [x] Confirmação de leitura do aviso registrada no sistema: "Ciente" → `POST /agendamentos/{id}/aviso-chegada/ciente`, tabela somente inclusão (V19), auditoria, "Ciente às HH:mm" para a recepção (D-111) — `AgendamentoControllerIT`, Vitest, E2E — **CI verde**
 - [x] Calendário próprio (D-085, D-107): visão do dia com uma coluna por consultório/profissional (grade de horários, agendamentos, indisponibilidade esmaecida, cor por status, aviso de ficha pendente); clicar em horário livre → nova consulta com itens — Vitest + E2E — **CI verde**
 - [x] Telas: horários dos profissionais (fixos, extras, ausências) e configurações de consultórios e categorias (D-107) — E2E — **CI verde**
-- [x] Calendário próprio: semana de um profissional (segunda a domingo, escolha do profissional, setas por semana) (D-109) — Vitest + E2E — **CI verde**
+- [x] Calendário próprio: semana de um profissional (domingo a sábado, escolha do profissional, setas por semana) (D-109) — Vitest + E2E — **CI verde**
 - [x] Calendário próprio: lista do dia para o check-in (um clique em "Chegou") (D-108) — E2E — **CI verde**
 - [x] Calendário próprio: arrastar para remarcar (CDK Drag & Drop, confirmação "De → Para" com motivo; troca horário, consultório, profissional ou dia conforme a coluna) (D-110) — Vitest (`calendario.spec.ts`, `remarcar-arraste.dialog.spec.ts`) + E2E — **CI verde**
 - [x] Testes do calendário: hora da clínica, posições e sobreposição (unitários, `calendario.spec.ts`) + marcar e check-in no navegador (E2E) — **CI verde**

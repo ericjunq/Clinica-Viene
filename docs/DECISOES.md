@@ -430,10 +430,10 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - Pendente: registrar no sistema a confirmação de leitura do aviso.
 
 **D-109 — Semana de um profissional na agenda** · 2026-11-27 · Detalha D-085, D-107
-- Nova visão **Semana** na tela da agenda: **um profissional**, **7 colunas (segunda a domingo)**, mesma grade, cores, horários esmaecidos e marcação por clique da visão do dia. A semana é a que contém o dia escolhido; as setas andam de semana em semana e o dia de hoje fica destacado.
+- Nova visão **Semana** na tela da agenda: **um profissional**, **7 colunas (domingo a sábado)**, mesma grade, cores, horários esmaecidos e marcação por clique da visão do dia. A semana é a que contém o dia escolhido; as setas andam de semana em semana e o dia de hoje fica destacado.
 - A recepção e o MASTER escolhem o profissional (padrão: o primeiro da lista); o profissional vê só a própria semana.
 - Carrega a semana em duas chamadas, que o backend já aceitava (até 62 dias): `GET /agendamentos?de&ate&profissionalId` e `GET /profissionais/{id}/disponibilidade?de&ate`. Cada consulta vai para a coluna do seu dia na hora da clínica. Sem mudança no backend.
-- Semana começando na **segunda** (semana de trabalho), com o domingo no fim — proposta do Claude; o autor pode pedir domingo primeiro.
+- Semana começando no **domingo** (domingo a sábado) — decisão do autor em 2026-11-29 (a primeira versão, proposta pelo Claude, começava na segunda).
 
 **D-110 — Arrastar para remarcar** · 2026-11-27 · Detalha D-085, D-106
 - Na agenda (dia por consultório, dia por profissional e semana), a recepção e o MASTER **arrastam** uma consulta **agendada ou confirmada** para outro horário e/ou outra coluna (Angular CDK Drag & Drop, sem `cdkDropList`: o destino é a coluna sob o ponteiro). O início encaixa no horário da grade (15 min) mais próximo; a duração se mantém. O profissional não arrasta (não remarca — D-106).

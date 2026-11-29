@@ -35,17 +35,17 @@ export function somarDias(data: string, dias: number): string {
   return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10);
 }
 
-/** Segunda-feira da semana de {@code data} (a semana da agenda vai de segunda a domingo). */
+/** Domingo da semana de {@code data} (a semana da agenda vai de domingo a sábado — D-109). */
 export function inicioDaSemana(data: string): string {
   const [ano, mes, dia] = data.split('-').map(Number);
   const diaSemana = new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay(); // 0 = domingo
-  return somarDias(data, -((diaSemana + 6) % 7));
+  return somarDias(data, -diaSemana);
 }
 
-/** Os 7 dias (segunda a domingo) da semana de {@code data}. */
+/** Os 7 dias (domingo a sábado) da semana de {@code data}. */
 export function diasDaSemana(data: string): string[] {
-  const segunda = inicioDaSemana(data);
-  return Array.from({ length: 7 }, (_, i) => somarDias(segunda, i));
+  const domingo = inicioDaSemana(data);
+  return Array.from({ length: 7 }, (_, i) => somarDias(domingo, i));
 }
 
 const ABREVIACAO_DIA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];

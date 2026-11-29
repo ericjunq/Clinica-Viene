@@ -120,8 +120,13 @@ test('MASTER configura, cadastra o paciente, ele assina no quiosque e baixa o PD
 
   // a recepção acha o paciente na busca, vê a ficha assinada (sem abrir o PDF) e gera o QR de download
   await page.getByRole('link', { name: 'Pacientes' }).first().click();
-  await page.locator('#busca-paciente').fill('Paciente Ficticio');
-  await page.getByRole('button', { name: 'Buscar' }).click();
+  await expect(page).toHaveURL(/\/pacientes$/);
+  // a tela recém-aberta pode ser montada de novo e perder o texto digitado: repete até a busca achar o paciente
+  await expect(async () => {
+    await page.locator('#busca-paciente').fill('Paciente Ficticio');
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByRole('cell', { name: NOME_PACIENTE })).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole('cell', { name: NOME_PACIENTE }).click();
   await expect(page.getByRole('heading', { name: NOME_PACIENTE })).toBeVisible();
   await page.getByRole('tab', { name: 'Documentos' }).click();

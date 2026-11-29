@@ -30,7 +30,7 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 **Técnicas**
 - [ ] Formatar o backend (Spotless/palantir) e ligar `spotless:check` no CI (D-063) — pode ser feito pelo próprio CI
 - [ ] Fonte completa no PDF da ficha (hoje caracteres fora do português, como emoji, saem como `#`) — só se fizer falta (D-102)
-- [ ] E2E instável: falhou uma vez no commit `c564152` (só docs) e passou no seguinte com o mesmo código — investigar pelo log do job no GitHub se repetir
+- [x] E2E instável (falhou em `c564152`, `69a330a`, `1b75b1e`): reproduzido localmente — a busca de pacientes era digitada enquanto a tela recém-aberta ainda era montada e o texto se perdia; o teste agora espera a navegação e repete a busca até achar o paciente — **5 E2E passaram localmente** (ambiente isolado)
 - [ ] E2E do botão "Abrir neste aparelho" (encerra a sessão da recepção e abre o quiosque) — o E2E atual abre o link do convite direto (D-104)
 
 ## Fase 0 — Fundação do repositório

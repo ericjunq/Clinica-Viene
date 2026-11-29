@@ -131,11 +131,11 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - `DisponibilidadeProfissional`: horários **fixos semanais** por profissional **e** consultório (dia da semana, hora início/fim em hora local, vigência).
 - `ExcecaoAgenda`: `HORARIO_EXTRA` (brecha fora da rotina, num consultório) ou `AUSENCIA` (folga, férias, feriado). Disponibilidade = fixos + extras − ausências; **fora dela não se marca** (D-106).
 - `CategoriaProcedimento` (área, código estável, nome, ativa) configurada pelo MASTER. Grade de 15 min, consulta padrão de 30 min (D-106).
-- `BloqueioAgenda`: bloqueio de horário sem paciente.
+- **Bloqueios (D-113)**: o profissional bloqueia um horário próprio com justificativa (vale na hora); a recepção pede o bloqueio e ele fica pendente até o profissional aprovar; o MASTER bloqueia direto, com justificativa, e o profissional é notificado. Bloqueio de consultório (manutenção) pela recepção/MASTER. Recusado se houver consultas no período.
 - `Agendamento`: paciente, profissional, consultório, início, fim, observação, origem, e **itens** (categoria + descrição, vários por agendamento — D-106). Paciente só com pré-cadastro pode ser agendado (aviso de ficha pendente).
 - Status: `AGENDADO → CONFIRMADO → PACIENTE_CHEGOU → EM_ATENDIMENTO → CONCLUIDO`, ou `FALTOU` / `CANCELADO` (com motivo e quem cancelou). Remarcar = cancelar com motivo "remarcado" + novo agendamento ligado ao anterior.
 - **Conflitos impedidos no banco**: `EXCLUDE USING gist` com `tstzrange` para (profissional, período) e (consultório, período), ignorando cancelados.
-- **Check-in**: recepção marca `PACIENTE_CHEGOU` (na lista do dia, em um clique) → aviso em tempo real só para o profissional da consulta (STOMP/WebSocket em `/api/v1/ws`, autenticado no CONNECT — D-108), com som e destaque até "Ciente". O "Ciente" fica registrado (`AvisoChegadaCiente`, somente inclusão, auditado — D-111) e a recepção vê "Ciente às HH:mm" nos detalhes e na lista do dia; agendas abertas se atualizam sozinhas.
+- **Check-in**: recepção marca `PACIENTE_CHEGOU` com **"Avisar {profissional}"** — na tela inicial (todas as consultas de hoje, agrupadas por momento), no lembrete que aparece na hora da consulta ou na lista do dia (D-112) → aviso em tempo real só para o profissional da consulta (STOMP/WebSocket em `/api/v1/ws`, autenticado no CONNECT — D-108), com som e destaque até "Ciente". O "Ciente" fica registrado (`AvisoChegadaCiente`, somente inclusão, auditado — D-111) e a recepção vê "Ciente às HH:mm" nos detalhes e na lista do dia; agendas abertas se atualizam sozinhas.
 - **Calendário (D-085, D-107)**: próprio, no frontend (sem biblioteca de calendário), sempre na hora da clínica (America/Bahia). Visão do dia com uma coluna por consultório ou profissional, semana de um profissional (domingo a sábado, uma coluna por dia — D-109) e lista do dia; indisponibilidade esmaecida, bloqueios hachurados, cor por status; arrastar para remarcar (com confirmação e motivo).
 
 ---
@@ -337,7 +337,8 @@ AdendoProcedimento(id, procedimento_id, autor_id, texto, documento_id, createdAt
 Consultorio(id, nome, ativo)
 DisponibilidadeProfissional(id, profissional_id, consultorio_id, diaSemana, horaInicio, horaFim, vigenciaInicio, vigenciaFim)
 ExcecaoAgenda(id, profissional_id, consultorio_id?, inicio, fim, tipo, motivo)
-BloqueioAgenda(id, consultorio_id, profissional_id?, periodo tstzrange, motivo)
+PedidoBloqueio(id, profissional_id, consultorio_id?, inicio, fim, motivo, situacao PENDENTE|APROVADO|RECUSADO|CANCELADO, pedidoPor, pedidoEm, respondidoPor?, respondidoEm?, excecao_id?)   (D-113)
+BloqueioConsultorio(id, consultorio_id, inicio, fim, motivo, criadoPor, criadoEm, canceladoPor?, canceladoEm?)   (D-113)
 Agendamento(id, paciente_id, profissional_id, consultorio_id, periodo tstzrange, categoriaPrevista, status, motivoCancelamento, agendamentoOrigem_id?, createdAt)
 AvisoChegadaCiente(id, agendamento_id UK, profissional_id, cienteEm)   (somente inclusão — D-111)
 Orcamento(id, paciente_id, status, criadoPor, createdAt)

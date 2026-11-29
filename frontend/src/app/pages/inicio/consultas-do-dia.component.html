@@ -1,0 +1,73 @@
+<section class="consultas-do-dia" aria-labelledby="titulo-consultas-do-dia">
+  <div class="cabecalho">
+    <h2 id="titulo-consultas-do-dia">Consultas de hoje</h2>
+    <span class="nota">{{ total() }} consulta(s)</span>
+    <a mat-stroked-button routerLink="/agenda">
+      <mat-icon fontSet="material-symbols-outlined">calendar_month</mat-icon>
+      Abrir agenda
+    </a>
+  </div>
+
+  @if (erro(); as e) {
+    <p class="alerta erro" role="alert">{{ e }}</p>
+  }
+
+  @if (carregando()) {
+    <p class="nota">Carregando…</p>
+  } @else if (!total()) {
+    <p class="alerta info">Nenhuma consulta marcada para hoje.</p>
+  } @else {
+    <div class="grupos">
+      @for (g of grupos(); track g.id) {
+        <div class="grupo" [attr.data-grupo]="g.id" [class.vazio]="!g.consultas.length">
+          <h3>
+            {{ titulo[g.id] }} <span class="contagem">{{ g.consultas.length }}</span>
+          </h3>
+          @for (a of g.consultas; track a.id) {
+            <div
+              class="consulta"
+              [attr.data-status]="a.status"
+              [attr.data-testid]="'hoje-' + a.paciente.nomeCompleto"
+            >
+              <span class="hora">{{ hora(a) }}</span>
+              <span class="quem">
+                <strong>
+                  @if (a.paciente.fichaPendente) {
+                    <mat-icon
+                      fontSet="material-symbols-outlined"
+                      class="pendente"
+                      aria-label="Ficha pendente"
+                      >assignment_late</mat-icon
+                    >
+                  }
+                  {{ a.paciente.nomeCompleto }}
+                </strong>
+                <span class="nota">{{ a.profissional.nome }} · {{ a.consultorio.nome }}</span>
+              </span>
+              <span class="lado">
+                <span class="etiqueta status" [attr.data-status]="a.status"
+                  >{{ rotuloStatus[a.status] }}
+                  @if (a.status === 'PACIENTE_CHEGOU' && a.avisoCienteEm) {
+                    <mat-icon
+                      fontSet="material-symbols-outlined"
+                      class="ciente"
+                      aria-label="Profissional ciente"
+                      >done_all</mat-icon
+                    >
+                  }
+                </span>
+                @if (podeAvisar(a) && g.id !== 'passaram') {
+                  <button mat-flat-button (click)="avisar(a)" [disabled]="avisando().has(a.id)">
+                    Avisar {{ a.profissional.nome }}
+                  </button>
+                }
+              </span>
+            </div>
+          } @empty {
+            <p class="nota">Nenhuma.</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

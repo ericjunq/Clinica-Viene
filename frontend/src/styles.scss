@@ -183,3 +183,10 @@ a {
   --mat-snack-bar-supporting-text-color: #fff;
   --mat-snack-bar-button-color: #fff;
 }
+
+/* Lembrete da recepção (D-112): chegou a hora de uma consulta sem chegada registrada */
+.mat-mdc-snack-bar-container.lembrete-consulta {
+  --mat-snack-bar-container-color: var(--viene-marrom);
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}

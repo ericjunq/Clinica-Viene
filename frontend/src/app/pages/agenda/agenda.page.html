@@ -126,7 +126,7 @@
         </span>
         <span class="acoes-lista">
           @if (podeCheckIn(a)) {
-            <button mat-flat-button (click)="chegou(a)">Chegou</button>
+            <button mat-flat-button (click)="chegou(a)">Avisar {{ a.profissional.nome }}</button>
           }
           <button mat-button (click)="abrirDetalhe(a)">Detalhes</button>
         </span>

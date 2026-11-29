@@ -292,7 +292,7 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await page.getByText('Lista do dia', { exact: true }).click();
   const linha = page.getByTestId(`consulta-${NOME_PACIENTE}`);
   await expect(linha).toContainText('Ortodontia');
-  await linha.getByRole('button', { name: 'Chegou' }).click();
+  await linha.getByRole('button', { name: 'Avisar Dentista Ficticia' }).click();
   await expect(linha).toContainText('Chegou');
 
   // a dentista recebe o aviso na hora e a agenda dela se atualiza

@@ -10,7 +10,8 @@ Estado: **Fases 0–2 concluídas** (Fase 2 aguarda só itens do autor); **Fase 
 **Falta na Fase 3, nesta ordem sugerida:**
 1. ~~**Semana de um profissional** no calendário~~ — feita (D-109).
 2. ~~**Arrastar para remarcar**~~ — feito, com E2E (D-110).
-3. **`BloqueioAgenda`**: bloqueio de consultório sem paciente (ex.: manutenção) — falta tudo: migration (só `CREATE`, nova V20 — a V19 é a do aviso ciente), entidade, regra "não marca em horário bloqueado" (somar ao cálculo de disponibilidade por consultório), tela e testes. Decidir com o autor se o bloqueio pode ser também de um profissional.
+3. **Bloqueios (D-113)**, nesta ordem: (a) bloqueio pelo próprio profissional (ausência com justificativa); (b) pedido de bloqueio pela recepção, pendente até o profissional aprovar (V20 `pedido_bloqueio`), MASTER bloqueia direto e o profissional é notificado; (c) bloqueio de consultório (V21 `bloqueio_consultorio`). Tudo auditado, com telas e testes.
+3b. ~~Consultas de hoje na tela inicial + lembrete da recepção~~ — feito (D-112).
 4. ~~**Confirmação de leitura do aviso de chegada**~~ — feita (D-111).
 5. Ao terminar: atualizar README (tabela de funcionalidades e roadmap: Fase 3 concluída), CONTEXTO §7, DECISOES e este checklist.
 
@@ -174,7 +175,10 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 ## Fase 3 — Agenda
 - [x] `Consultorio` e `CategoriaProcedimento` (por área, código estável, exemplo de odontologia) — MASTER (D-106) — V17 — `AgendaConfiguracaoControllerIT`, `CategoriaProcedimentoServiceTest` — **CI verde**
 - [x] `DisponibilidadeProfissional` (fixos semanais) + `ExcecaoAgenda` (horário extra / ausência) + cálculo de disponibilidade, grade de 15 min (D-106) — `DisponibilidadeCalculoTest`, `AgendaConfiguracaoControllerIT` — **CI verde**
-- [ ] `BloqueioAgenda` (bloqueio de consultório sem paciente, ex.: manutenção) — falta backend e tela
+- [ ] Bloqueio pelo próprio profissional (ausência com justificativa obrigatória) (D-113)
+- [ ] Pedido de bloqueio pela recepção, pendente até o profissional aprovar/recusar, com aviso em tempo real; MASTER bloqueia direto e o profissional é notificado (V20) (D-113)
+- [ ] Bloqueio de consultório (manutenção), hachurado no calendário, fora da disponibilidade (V21) (D-113)
+- [~] Tela inicial da recepção com todas as consultas de hoje (agora, próximas 2 h, mais tarde, já passaram) e "Avisar {profissional}"; lembrete na hora da consulta; botão da lista do dia renomeado (D-112) — Vitest **executado localmente: 94 passaram**, lint e build ok — aguardando CI
 - [x] `Agendamento` com itens (categoria + descrição), status completo, exclusão de conflitos no banco e recusa fora da disponibilidade (D-106); aviso de ficha pendente — V18 — `AgendamentoControllerIT`, `StatusAgendamentoTest` — **CI verde**
 - [x] Marcar / remarcar / cancelar (com motivo), alterar itens, confirmar/check-in/atendimento/falta (backend) — **CI verde**
 - [x] Mudança de horários recusada se deixar consulta marcada fora (D-106) — **CI verde**

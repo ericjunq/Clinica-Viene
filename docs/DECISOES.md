@@ -448,6 +448,22 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - A resposta da consulta ganha `avisoCienteEm`. A recepção vê **"Ciente às HH:mm"** (ou "Ainda não confirmado") nos detalhes e um ícone na lista do dia; o backend publica "agenda alterada" ao registrar, então a tela aberta da recepção se atualiza sozinha.
 - Se a confirmação falhar (sem conexão), o aviso já fechou na tela do profissional — fica só sem o registro. Fechar o aviso de outro jeito (recarregar a página) também não registra.
 
+**D-112 — Consultas de hoje na tela inicial e lembrete da recepção** · 2026-11-29 · Detalha D-108
+- Pedido do autor: quando o paciente chega, a recepção avisa o profissional que o espera; as consultas do horário ficam à vista na tela inicial, ou aparece um lembrete na hora, com o botão "Avisar {profissional}".
+- **Tela inicial (ADMIN e MASTER)**: **todas as consultas de hoje**, agrupadas pelo momento — **Agora** (paciente chegou/em atendimento, ou consulta em aberto que começa em até 15 min e não acabou), **Próximas 2 horas**, **Mais tarde hoje** e **Já passaram** (concluídas, faltas e as que terminaram sem chegada). Canceladas ficam de fora. Cada consulta em aberto tem **"Avisar {profissional}"** = check-in (`PACIENTE_CHEGOU`), que manda o aviso em tempo real ao profissional (D-108). Mostra ficha pendente e o "ciente" do profissional (D-111). Atualiza com as mudanças da agenda e a cada 30 s.
+- **Lembrete**: com o sistema aberto (qualquer tela), quando começa o horário de uma consulta ainda agendada/confirmada, a recepção vê "09:00 — Paciente com Dra. X (Consultório 1). O paciente já chegou?" com **"Avisar {profissional}"**. Um lembrete por consulta, um de cada vez (os demais esperam), some em 2 min (a consulta continua no painel). Calculado no navegador a partir da lista do dia — sem tarefa agendada no backend.
+- Na **lista do dia** da agenda o botão "Chegou" passou a se chamar **"Avisar {profissional}"** (mesma ação).
+- Auditoria: cada carga da lista do dia continua registrada (`AGENDA_CONSULTADA`) e o check-in (`AGENDAMENTO_STATUS_ALTERADO`); o painel só recarrega quando a agenda muda ou o dia vira, para não encher o `audit_log`.
+
+**D-113 — Bloqueio de horário: do profissional (com aprovação quando é a recepção) e do consultório** · 2026-11-29 · Substitui a ideia de `BloqueioAgenda` única (CONTEXTO §7) e ajusta a D-106
+- Ideia do autor: não existe "bloqueio" fora da disponibilidade — fora dos horários do profissional já não se marca (D-106). Bloqueio é o profissional deixar de atender num horário **em que ele atenderia**, **com justificativa**.
+- **O próprio profissional** bloqueia um horário dele (justificativa obrigatória): vale na hora (é uma ausência criada por ele).
+- **Recepção (ADMIN)**: faz um **pedido de bloqueio** com justificativa, que fica **pendente até o profissional aprovar ou recusar**; o profissional é avisado em tempo real e vê os pedidos pendentes. Enquanto pendente, o horário segue disponível. **Toda ausência pedida pela recepção passa a seguir esse fluxo** (ajusta a D-106, em que a recepção cadastrava ausências direto); horário extra continua direto (só amplia a disponibilidade).
+- **MASTER**: bloqueia **direto**, com justificativa obrigatória, e o profissional **é notificado** de que o horário dele foi bloqueado.
+- **Consultas já marcadas** no período: o bloqueio é recusado e as consultas listadas (como as ausências hoje); a conferência se repete na aprovação do pedido.
+- **Bloqueio de consultório** (ex.: manutenção): recepção e MASTER, com motivo, sem aprovação; ninguém marca naquele consultório no período (sai da disponibilidade); recusado se houver consultas; hachurado no calendário.
+- Tudo auditado (criar, pedir, aprovar, recusar, cancelar). Tabelas novas só com `CREATE` (D-047): `pedido_bloqueio` (V20) e `bloqueio_consultorio` (V21).
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

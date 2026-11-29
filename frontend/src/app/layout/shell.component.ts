@@ -5,6 +5,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { AvisosService } from '../core/services/avisos.service';
+import { LembreteConsultasService } from '../core/services/lembrete-consultas.service';
 import { LogoComponent } from '../shared/logo/logo.component';
 
 interface ItemMenu {
@@ -32,6 +33,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly avisos = inject(AvisosService);
+  private readonly lembretes = inject(LembreteConsultasService);
 
   protected readonly usuario = this.auth.usuario;
   protected readonly itens = computed<ItemMenu[]>(() => {
@@ -55,13 +57,16 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.avisos.conectar();
+    this.lembretes.iniciar();
   }
 
   ngOnDestroy(): void {
+    this.lembretes.parar();
     this.avisos.desconectar();
   }
 
   protected sair(): void {
+    this.lembretes.parar();
     this.avisos.desconectar();
     this.auth.logout().subscribe({
       complete: () => void this.router.navigate(['/login']),

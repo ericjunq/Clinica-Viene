@@ -189,8 +189,8 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 - [x] Testes de concorrência de agendamento (4 recepcionistas no mesmo horário → 1 grava) — `AgendamentoControllerIT` — **CI verde**
 
 ## Ajustes após a Fase 3
-- [x] Trava no banco (profissional/consultório) contra marcar e bloquear ao mesmo tempo; bloqueio/pedido só onde o profissional atende (D-115) — `AgendaConfiguracaoControllerIT`, `BloqueioHorarioIT` — implementado — testes pendentes de execução
-- [x] Painel de avisos empilhados (chegada, horários, solicitações, lembretes) no lugar do snackbar; lembretes todos juntos e fechados quando a chegada é registrada; estilo da lista do dia separado (limite de tamanho) (D-115) — Vitest, E2E — implementado — testes pendentes de execução
+- [x] Trava no banco (profissional/consultório) contra marcar e bloquear ao mesmo tempo; bloqueio/pedido só onde o profissional atende (D-115) — `AgendaConfiguracaoControllerIT`, `BloqueioHorarioIT` — **CI verde**
+- [x] Painel de avisos empilhados (chegada, horários, solicitações, lembretes) no lugar do snackbar; lembretes todos juntos e fechados quando a chegada é registrada; estilo da lista do dia separado (limite de tamanho) (D-115) — Vitest, E2E — **CI verde**
 - [x] Só o DEV cria/promove MASTER; o MASTER solicita ao DEV pela tela de Usuários, o DEV atende (cria com senha provisória) ou recusa; avisos em tempo real (V22) (D-114) — `SolicitacaoMasterIT`, `PerfilPermissoesTest`, `UsuarioServiceIT`, `UsuarioControllerIT`, Vitest, E2E — **CI verde**
 
 ## Fase 4 — Prontuário

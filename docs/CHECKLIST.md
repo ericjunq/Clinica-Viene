@@ -5,7 +5,7 @@
 > Desenvolvimento direto na `main` (D-058). Itens antigos citam a branch em que foram feitos.
 
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-11-29)
-Estado: **Fases 0–3 concluídas** (Fase 2 aguarda só itens do autor). A Fase 3 (agenda) fechou com semana do profissional (D-109), arrastar para remarcar (D-110), "ciente" do aviso de chegada (D-111), consultas de hoje na tela inicial + lembrete (D-112) e bloqueios do profissional/pedido da recepção/consultório (D-113) — tudo testado localmente (backend completo, Vitest, E2E); conferir o CI do último commit.
+Estado: **Fases 0–3 concluídas** (Fase 2 aguarda só itens do autor). A Fase 3 (agenda) fechou com semana do profissional (D-109), arrastar para remarcar (D-110), "ciente" do aviso de chegada (D-111), consultas de hoje na tela inicial + lembrete (D-112) e bloqueios do profissional/pedido da recepção/consultório (D-113) — testado localmente e **CI verde** (`3308784`).
 
 **Próximo passo: Fase 4 — Prontuário** (vínculo profissional↔paciente, procedimentos imutáveis com adendo, revisão da anamnese, acesso de emergência, leitura auditada, telas do profissional). Antes de começar, apresentar o plano ao autor (D-088, D-070 — impactos multiprofissionais A CONFIRMAR, ex.: psicologia). Dúvida aberta: Q-014 (quem cria MASTER).
 
@@ -169,10 +169,10 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 ## Fase 3 — Agenda
 - [x] `Consultorio` e `CategoriaProcedimento` (por área, código estável, exemplo de odontologia) — MASTER (D-106) — V17 — `AgendaConfiguracaoControllerIT`, `CategoriaProcedimentoServiceTest` — **CI verde**
 - [x] `DisponibilidadeProfissional` (fixos semanais) + `ExcecaoAgenda` (horário extra / ausência) + cálculo de disponibilidade, grade de 15 min (D-106) — `DisponibilidadeCalculoTest`, `AgendaConfiguracaoControllerIT` — **CI verde**
-- [~] Bloqueio pelo próprio profissional (ausência com justificativa obrigatória; "Meus horários") (D-113) — `BloqueioHorarioIT`, Vitest, E2E — **executados localmente: backend 153 unitários + 187 integração (cobertura ok), Vitest 98, E2E 5** — aguardando CI
-- [~] Pedido de bloqueio pela recepção, pendente até o profissional aprovar/recusar, com aviso em tempo real; MASTER bloqueia direto e o profissional é notificado (V20) (D-113) — mesmos testes — aguardando CI
-- [~] Bloqueio de consultório (manutenção): recepção/MASTER com motivo, fora da disponibilidade de todos, recusado se houver consultas, hachurado na coluna do consultório, desfazer pelo clique (V21) (D-113) — `BloqueioHorarioIT`, `DisponibilidadeCalculoTest`, Vitest, E2E — **executados localmente: backend 154 unitários + 188 integração (cobertura ok), Vitest 101, E2E 5** — aguardando CI
-- [~] Tela inicial da recepção com todas as consultas de hoje (agora, próximas 2 h, mais tarde, já passaram) e "Avisar {profissional}"; lembrete na hora da consulta; botão da lista do dia renomeado (D-112) — Vitest **executado localmente: 94 passaram**, lint e build ok — aguardando CI
+- [x] Bloqueio pelo próprio profissional (ausência com justificativa obrigatória; "Meus horários") (D-113) — `BloqueioHorarioIT`, Vitest, E2E — **executados localmente: backend 153 unitários + 187 integração (cobertura ok), Vitest 98, E2E 5** — **CI verde**
+- [x] Pedido de bloqueio pela recepção, pendente até o profissional aprovar/recusar, com aviso em tempo real; MASTER bloqueia direto e o profissional é notificado (V20) (D-113) — mesmos testes — **CI verde**
+- [x] Bloqueio de consultório (manutenção): recepção/MASTER com motivo, fora da disponibilidade de todos, recusado se houver consultas, hachurado na coluna do consultório, desfazer pelo clique (V21) (D-113) — `BloqueioHorarioIT`, `DisponibilidadeCalculoTest`, Vitest, E2E — **executados localmente: backend 154 unitários + 188 integração (cobertura ok), Vitest 101, E2E 5** — **CI verde**
+- [x] Tela inicial da recepção com todas as consultas de hoje (agora, próximas 2 h, mais tarde, já passaram) e "Avisar {profissional}"; lembrete na hora da consulta; botão da lista do dia renomeado (D-112) — Vitest **executado localmente: 94 passaram**, lint e build ok — **CI verde**
 - [x] `Agendamento` com itens (categoria + descrição), status completo, exclusão de conflitos no banco e recusa fora da disponibilidade (D-106); aviso de ficha pendente — V18 — `AgendamentoControllerIT`, `StatusAgendamentoTest` — **CI verde**
 - [x] Marcar / remarcar / cancelar (com motivo), alterar itens, confirmar/check-in/atendimento/falta (backend) — **CI verde**
 - [x] Mudança de horários recusada se deixar consulta marcada fora (D-106) — **CI verde**

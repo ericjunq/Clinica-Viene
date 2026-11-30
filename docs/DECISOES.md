@@ -395,7 +395,7 @@ O job Docker falhou de forma intermitente com **429 (Too Many Requests)** do Mav
 **D-105 — Regras de camadas verificadas por ArchUnit** · 2026-11-27 · Detalha a D-078
 Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1) só o `FichaAnamneseService` depende do `FichaAnamneseRepository` — dado de saúde passa sempre pelo service que confere a permissão e grava a auditoria (D-088); (2) classes de `controller` não dependem de `repository` (controller só converte e delega). Fixtures em `src/test/java/fixtures/arquitetura` provam que as regras pegam as violações. Cada novo repository de dado de saúde (prontuário, procedimentos — Fase 4) ganha a regra equivalente; a orientação está no `CLAUDE.md`.
 
-**D-106 — Agenda: horários dos profissionais, grade e itens do agendamento** · 2026-11-27 · Detalha D-022
+**D-106 — Agenda: horários dos profissionais, grade e itens do agendamento** · 2026-11-27 · Detalha D-022 · *Ausências ajustadas pela D-113: a recepção não cadastra mais ausência direto — faz pedido de bloqueio, que o profissional aprova*
 - **Grade de 15 min** (horários começam de 15 em 15 min) e **consulta padrão de 30 min**, que a recepção ajusta em cada agendamento — configuráveis (`clinicaviene.agenda.*`). Horários fixos e extras precisam respeitar a grade.
 - **Horários do profissional**, cadastrados pela recepção (ADMIN) ou pelo MASTER com o que o profissional passar:
   - **Fixos semanais** por consultório (ex.: toda segunda 10h–15h), em hora local da clínica, com vigência. Encerrar = definir o último dia (o histórico fica); um horário que ainda nem começou a valer é removido.

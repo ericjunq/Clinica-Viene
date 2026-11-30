@@ -242,6 +242,9 @@ class BloqueioHorarioIT {
                 .body("respostaMotivo", equalTo("Tenho paciente"));
         // e já com consulta no período, nem dá para pedir
         pedir(11, 12, "De novo").statusCode(422);
+        // fora dos horários do profissional (atende das 8h às 18h) não há o que bloquear nem pedir (D-113)
+        pedir(19, 20, "Fora do horário").statusCode(422).body("detail", startsWith("O profissional não atende nesse período"));
+        ausencia(profissional, 6, 7, "Cedo demais").statusCode(422);
 
         assertThat(auditorias("PEDIDO_BLOQUEIO_CRIADO", pedido)).isEqualTo(1);
         assertThat(auditorias("PEDIDO_BLOQUEIO_APROVADO", pedido)).isEqualTo(1);

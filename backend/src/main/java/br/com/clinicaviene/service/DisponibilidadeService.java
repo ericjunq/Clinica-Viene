@@ -52,6 +52,7 @@ public class DisponibilidadeService {
     private static final String ENTIDADE = "Profissional";
     /** Limite de dias numa consulta de disponibilidade (calendário de até um mês e pouco). */
     private static final int MAXIMO_DIAS = 62;
+    private static final int MAXIMO_DIAS_BLOQUEIO_CONFERIDO = 366;
     /** "Sem fim" nas consultas ao banco (LocalDate.MAX não cabe numa coluna DATE). */
     private static final LocalDate SEM_FIM = LocalDate.of(9999, 12, 31);
     private static final DateTimeFormatter FORMATO_CONSULTA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
@@ -127,6 +128,7 @@ public class DisponibilidadeService {
     @Transactional
     public void encerrarFixo(UUID profissionalId, UUID horarioId, LocalDate ultimoDia, UsuarioAutenticado ator) {
         exigirGestao(ator);
+        usuarioRepository.travar(profissionalId);
         DisponibilidadeProfissional d = disponibilidadeRepository.findById(horarioId)
                 .filter(h -> h.getProfissionalId().equals(profissionalId))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Horário não encontrado."));
@@ -197,6 +199,9 @@ public class DisponibilidadeService {
         if (consultorioId != null) {
             consultorioService.ativo(consultorioId);
         }
+        // serializa com consultas sendo marcadas ao mesmo tempo para este profissional
+        usuarioRepository.travar(profissionalId);
+        exigirQueAtendaNoPeriodo(profissionalId, consultorioId, inicio, fim);
         exigirSemConsultasNoPeriodo(profissionalId, consultorioId, inicio, fim);
         ExcecaoAgenda e = excecaoRepository.saveAndFlush(new ExcecaoAgenda(
                 profissionalId, consultorioId, TipoExcecaoAgenda.AUSENCIA, inicio, fim, motivo.trim(), autorId, agora()));
@@ -225,6 +230,7 @@ public class DisponibilidadeService {
         if (!AgendaPermissoes.gerenciaAgenda(ator.perfil()) && !(proprio && e.getTipo() == TipoExcecaoAgenda.AUSENCIA)) {
             throw new AccessDeniedException("Sem permissão para desfazer este horário");
         }
+        usuarioRepository.travar(profissionalId);
         e.cancelar(ator.id(), agora());
         if (e.getTipo() == TipoExcecaoAgenda.HORARIO_EXTRA) {
             excecaoRepository.flush();
@@ -303,6 +309,27 @@ public class DisponibilidadeService {
         if (fora > 0) {
             throw new RegraNegocioException("Há " + fora + " consulta(s) marcada(s) que ficariam fora dos horários do"
                     + " profissional. Remarque ou cancele antes.");
+        }
+    }
+
+    /**
+     * Bloqueio só faz sentido num horário em que o profissional atenderia (D-113): o período precisa tocar a
+     * disponibilidade dele (no consultório, se informado). Períodos de mais de um ano não são conferidos.
+     */
+    public void exigirQueAtendaNoPeriodo(UUID profissionalId, UUID consultorioId, Instant inicio, Instant fim) {
+        LocalDate de = inicio.atZone(agenda.fuso()).toLocalDate();
+        LocalDate ate = fim.minusNanos(1).atZone(agenda.fuso()).toLocalDate();
+        if (ChronoUnit.DAYS.between(de, ate) > MAXIMO_DIAS_BLOQUEIO_CONFERIDO) {
+            return;
+        }
+        boolean atende = calcular(profissionalId, de, ate).stream()
+                .anyMatch(i -> (consultorioId == null || i.consultorioId().equals(consultorioId))
+                        && i.inicio().isBefore(fim)
+                        && inicio.isBefore(i.fim()));
+        if (!atende) {
+            throw new RegraNegocioException("O profissional não atende nesse período"
+                    + (consultorioId == null ? "" : " nesse consultório")
+                    + " (fora dos horários dele ou já bloqueado): não há o que bloquear.");
         }
     }
 

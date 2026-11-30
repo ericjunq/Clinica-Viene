@@ -254,18 +254,28 @@ class AgendaConfiguracaoControllerIT {
                 .statusCode(200)
                 .body("", hasSize(0));
 
-        String ausencia = como(novoUsuario(Perfil.MASTER))
+        // sem horário nesse dia, não há o que bloquear (D-113)
+        como(novoUsuario(Perfil.MASTER))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "tipo", "AUSENCIA", "inicio", local(hoje.plusDays(1), 0).toString(),
                         "fim", local(hoje.plusDays(2), 0).toString(), "motivo", "Curso"))
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
+                .statusCode(422)
+                .body("detail", startsWith("O profissional não atende nesse período"));
+        String extra = como(novoUsuario(Perfil.ADMIN))
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "tipo", "HORARIO_EXTRA", "consultorioId", sala, "inicio", local(hoje.plusDays(1), 8).toString(),
+                        "fim", local(hoje.plusDays(1), 10).toString()))
+                .post(horarios(profissional).replace("/horarios", "/excecoes"))
+                .then()
                 .statusCode(201)
                 .extract()
                 .path("id");
         como(novoUsuario(Perfil.ADMIN))
-                .post(horarios(profissional).replace("/horarios", "/excecoes") + "/" + ausencia + "/cancelar")
+                .post(horarios(profissional).replace("/horarios", "/excecoes") + "/" + extra + "/cancelar")
                 .then()
                 .statusCode(204);
         como(profissional).get(horarios(profissional)).then().body("excecoes", hasSize(0));

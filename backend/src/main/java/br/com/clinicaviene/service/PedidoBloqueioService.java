@@ -67,6 +67,8 @@ public class PedidoBloqueioService {
         if (pedido.consultorioId() != null) {
             consultorioService.ativo(pedido.consultorioId());
         }
+        disponibilidadeService.exigirQueAtendaNoPeriodo(
+                profissionalId, pedido.consultorioId(), pedido.inicio(), pedido.fim());
         disponibilidadeService.exigirSemConsultasNoPeriodo(
                 profissionalId, pedido.consultorioId(), pedido.inicio(), pedido.fim());
         PedidoBloqueio p = pedidoRepository.save(new PedidoBloqueio(

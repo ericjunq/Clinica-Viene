@@ -247,6 +247,9 @@ public class AgendamentoService {
             UsuarioAutenticado ator) {
         disponibilidadeService.profissional(profissionalId);
         consultorioService.ativo(consultorioId);
+        // serializa com bloqueios simultâneos do profissional e do consultório (ordem fixa: profissional, consultório)
+        usuarioRepository.travar(profissionalId);
+        consultorioRepository.travar(consultorioId);
         Instant fim = inicio.plus(duracao);
         if (inicio.isBefore(agora())) {
             throw new RegraNegocioException("Não é possível marcar consulta num horário que já passou.");

@@ -14,6 +14,7 @@ import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.AgendamentoRepository;
 import br.com.clinicaviene.repository.BloqueioConsultorioRepository;
+import br.com.clinicaviene.repository.ConsultorioRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -49,6 +50,7 @@ public class BloqueioConsultorioService {
     private final AgendamentoRepository agendamentoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ConsultorioService consultorioService;
+    private final ConsultorioRepository consultorioRepository;
     private final AuditoriaService auditoriaService;
     private final AgendaProperties agenda;
     private final ApplicationEventPublisher eventos;
@@ -58,6 +60,8 @@ public class BloqueioConsultorioService {
     public BloqueioConsultorioResponse bloquear(NovoBloqueioConsultorioRequest pedido, UsuarioAutenticado ator) {
         exigirGestao(ator);
         consultorioService.ativo(pedido.consultorioId());
+        // serializa com consultas sendo marcadas nesse consultório ao mesmo tempo
+        consultorioRepository.travar(pedido.consultorioId());
         if (!pedido.fim().isAfter(pedido.inicio())) {
             throw new RegraNegocioException("O fim precisa ser depois do início.");
         }

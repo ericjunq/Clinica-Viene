@@ -7,6 +7,7 @@ import { AuthService } from '../core/services/auth.service';
 import { AvisosService } from '../core/services/avisos.service';
 import { LembreteConsultasService } from '../core/services/lembrete-consultas.service';
 import { LogoComponent } from '../shared/logo/logo.component';
+import { PainelAvisosComponent } from '../shared/painel-avisos/painel-avisos.component';
 
 interface ItemMenu {
   rotulo: string;
@@ -25,6 +26,7 @@ interface ItemMenu {
     MatIconModule,
     MatToolbarModule,
     LogoComponent,
+    PainelAvisosComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',

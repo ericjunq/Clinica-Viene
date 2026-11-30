@@ -97,7 +97,7 @@ interface Coluna {
     MatSelectModule,
   ],
   templateUrl: './agenda.page.html',
-  styleUrls: ['./agenda.scss', './agenda.page.scss'],
+  styleUrls: ['./agenda.scss', './agenda.page.scss', './agenda-lista.scss'],
 })
 export class AgendaPage implements OnInit {
   private readonly agenda = inject(AgendaService);

@@ -1,9 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { Subject } from 'rxjs';
 import { AvisoChegada, AvisosService, enderecoWebSocket, textoDoAviso } from './avisos.service';
+import { PainelAvisosService } from './painel-avisos.service';
 
 const AVISO: AvisoChegada = {
   tipo: 'PACIENTE_CHEGOU',
@@ -15,29 +14,44 @@ const AVISO: AvisoChegada = {
 };
 
 describe('aviso de chegada — Ciente', () => {
-  it('mostra o aviso até "Ciente" e, ao clicar, registra no sistema', () => {
-    const acao = new Subject<void>();
-    const abrir = vi.fn(() => ({ onAction: () => acao }));
+  function criar() {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: MatSnackBar, useValue: { open: abrir } },
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    const servico = TestBed.inject(AvisosService);
-    const http = TestBed.inject(HttpTestingController);
+    return {
+      servico: TestBed.inject(AvisosService),
+      painel: TestBed.inject(PainelAvisosService),
+      http: TestBed.inject(HttpTestingController),
+    };
+  }
+
+  it('fica no painel até "Ciente" e, ao clicar, registra no sistema', () => {
+    const { servico, painel, http } = criar();
 
     servico['mostrar'](AVISO);
-    expect(abrir).toHaveBeenCalledWith(textoDoAviso(AVISO), 'Ciente', expect.anything());
+    const [aviso] = painel.avisos();
+    expect(aviso).toMatchObject({ tipo: 'chegada', texto: textoDoAviso(AVISO) });
+    expect(aviso.acoes.map((a) => a.rotulo)).toEqual(['Ciente']);
     // nada é registrado só por mostrar
     http.expectNone('/api/v1/agendamentos/a1/aviso-chegada/ciente');
 
-    acao.next();
+    painel.agir(aviso, aviso.acoes[0]);
     const req = http.expectOne('/api/v1/agendamentos/a1/aviso-chegada/ciente');
     expect(req.request.method).toBe('POST');
     req.flush({ id: 'a1' });
+    expect(painel.avisos()).toEqual([]);
     http.verify();
+  });
+
+  it('um aviso de horários não apaga o de chegada que espera o "Ciente"', () => {
+    const { servico, painel } = criar();
+    servico['mostrar'](AVISO);
+    servico['mostrar']({
+      tipo: 'HORARIO_BLOQUEADO',
+      referenciaId: 'e1',
+      texto: 'A MASTER bloqueou seu horário',
+    });
+    expect(painel.avisos().map((a) => a.tipo)).toEqual(['chegada', 'info']);
   });
 });
 

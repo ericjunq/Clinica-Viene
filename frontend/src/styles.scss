@@ -177,23 +177,4 @@ a {
   height: 2.75rem !important;
 }
 
-/* Aviso de chegada do paciente (D-108): destaque em verde até o profissional clicar em "Ciente" */
-.mat-mdc-snack-bar-container.aviso-chegada {
-  --mat-snack-bar-container-color: var(--viene-sucesso);
-  --mat-snack-bar-supporting-text-color: #fff;
-  --mat-snack-bar-button-color: #fff;
-}
-
-/* Lembrete da recepção (D-112): chegou a hora de uma consulta sem chegada registrada */
-.mat-mdc-snack-bar-container.lembrete-consulta {
-  --mat-snack-bar-container-color: var(--viene-marrom);
-  --mat-snack-bar-supporting-text-color: #fff;
-  --mat-snack-bar-button-color: #fff;
-}
-
-/* Avisos sobre horários (D-113): bloqueio feito por outra pessoa, pedido de bloqueio, resposta */
-.mat-mdc-snack-bar-container.aviso-horarios {
-  --mat-snack-bar-container-color: var(--viene-caramelo-escuro);
-  --mat-snack-bar-supporting-text-color: #fff;
-  --mat-snack-bar-button-color: #fff;
-}
+/* Avisos em tempo real e lembretes ficam no painel próprio (shared/painel-avisos), não no snackbar. */

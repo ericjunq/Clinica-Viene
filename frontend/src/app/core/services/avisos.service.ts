@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { Client } from '@stomp/stompjs';
 import { Subject } from 'rxjs';
 import { AgendaService } from './agenda.service';
 import { AuthService } from './auth.service';
+import { PainelAvisosService } from './painel-avisos.service';
 
 /** Aviso pessoal: o paciente da consulta chegou (D-023). */
 export interface AvisoChegada {
@@ -53,7 +53,7 @@ export function textoDoAviso(aviso: AvisoChegada): string {
 @Injectable({ providedIn: 'root' })
 export class AvisosService {
   private readonly auth = inject(AuthService);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly painel = inject(PainelAvisosService);
   private readonly agenda = inject(AgendaService);
   private readonly router = inject(Router);
   private cliente: Client | null = null;
@@ -94,6 +94,7 @@ export class AvisosService {
   desconectar(): void {
     void this.cliente?.deactivate();
     this.cliente = null;
+    this.painel.limpar();
   }
 
   /** Mostra o aviso até "Ciente"; ao clicar, registra no sistema que o profissional viu (D-111). */
@@ -103,30 +104,53 @@ export class AvisosService {
       return;
     }
     this.tocarSom();
-    this.avisos
-      .open(textoDoAviso(aviso), 'Ciente', { panelClass: 'aviso-chegada' })
-      .onAction()
-      .subscribe(() =>
-        // a recepção é avisada pelo próprio backend (agenda alterada); se falhar (sem conexão), o aviso já fechou e
-        // só fica sem a confirmação registrada
-        this.agenda.avisoChegadaCiente(aviso.agendamentoId).subscribe({ error: () => undefined }),
-      );
+    // fica no painel até "Ciente" (outros avisos não o apagam); ao clicar, registra no sistema que o profissional viu
+    // (D-111). Se o registro falhar (sem conexão), o aviso já fechou e só fica sem a confirmação.
+    this.painel.mostrar({
+      tipo: 'chegada',
+      texto: textoDoAviso(aviso),
+      acoes: [
+        {
+          rotulo: 'Ciente',
+          principal: true,
+          executar: () =>
+            this.agenda
+              .avisoChegadaCiente(aviso.agendamentoId)
+              .subscribe({ error: () => undefined }),
+        },
+      ],
+    });
   }
 
-  /** Pedido novo leva à tela de horários ("Ver"); os demais só informam. Sem som: não é urgente como a chegada. */
+  /**
+   * Pedido de bloqueio leva à tela de horários e pedido de novo MASTER (para o DEV) a Usuários ("Ver"); os demais só
+   * informam. Sem som: não é urgente como a chegada. Some sozinho em 15 s.
+   */
   private mostrarHorarios(aviso: AvisoHorarios): void {
     this.horariosAlterados.next();
-    // pedido de bloqueio → tela de horários; pedido de novo MASTER (para o DEV) → usuários (D-114)
     const destino =
       aviso.tipo === 'PEDIDO_BLOQUEIO'
         ? '/agenda/horarios'
         : aviso.tipo === 'SOLICITACAO_MASTER'
           ? '/usuarios'
           : null;
-    this.avisos
-      .open(aviso.texto, destino ? 'Ver' : 'OK', { panelClass: 'aviso-horarios', duration: 15_000 })
-      .onAction()
-      .subscribe(() => destino && void this.router.navigate([destino]));
+    this.painel.mostrar(
+      {
+        tipo: 'info',
+        texto: aviso.texto,
+        acoes: destino
+          ? [
+              {
+                rotulo: 'Ver',
+                principal: true,
+                executar: () => void this.router.navigate([destino]),
+              },
+              { rotulo: 'OK' },
+            ]
+          : [{ rotulo: 'OK' }],
+      },
+      15_000,
+    );
   }
 
   /** Dois toques curtos (Web Audio, sem arquivo de som). Navegadores podem bloquear antes da 1ª interação. */

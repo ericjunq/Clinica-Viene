@@ -1,11 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { Subject } from 'rxjs';
 import { Agendamento } from '../models/agenda.model';
 import { AuthService } from './auth.service';
+import { AvisosService } from './avisos.service';
 import { LembreteConsultasService, textoDoLembrete } from './lembrete-consultas.service';
+import { PainelAvisosService } from './painel-avisos.service';
 
 // 12:00 UTC = 09:00 na clínica
 const AGORA = new Date('2026-12-02T12:00:00Z');
@@ -23,30 +23,14 @@ function consulta(id: string, inicio: string, status = 'AGENDADO'): Agendamento 
 }
 
 describe('LembreteConsultasService', () => {
-  let acoes: Subject<void>[];
-  let fechamentos: Subject<void>[];
-  let abrir: ReturnType<typeof vi.fn>;
-
   function criar(perfil: 'ADMIN' | 'PROFISSIONAL') {
-    acoes = [];
-    fechamentos = [];
-    abrir = vi.fn(() => {
-      const acao = new Subject<void>();
-      const fechou = new Subject<void>();
-      acoes.push(acao);
-      fechamentos.push(fechou);
-      return { onAction: () => acao, afterDismissed: () => fechou };
-    });
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: MatSnackBar, useValue: { open: abrir } },
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.inject(AuthService).usuario.set({ perfil } as never);
     return {
       servico: TestBed.inject(LembreteConsultasService),
+      painel: TestBed.inject(PainelAvisosService),
       http: TestBed.inject(HttpTestingController),
     };
   }
@@ -60,18 +44,22 @@ describe('LembreteConsultasService', () => {
     );
   });
 
-  it('lembra uma consulta por vez, uma vez cada, e "Avisar" faz o check-in', () => {
-    const { servico, http } = criar('ADMIN');
+  it('um cartão por consulta que começou, sem um apagar o outro; "Avisar" faz o check-in', () => {
+    const { servico, painel, http } = criar('ADMIN');
     servico.iniciar();
     http
       .expectOne((r) => r.url === '/api/v1/agendamentos')
       .flush([consulta('a', '11:30'), consulta('b', '12:00'), consulta('depois', '13:00')]);
 
-    // as duas que já começaram entram na fila; aparece só a primeira
-    expect(abrir).toHaveBeenCalledTimes(1);
-    expect(abrir.mock.calls[0][1]).toBe('Avisar Dentista Um');
+    // as duas que já começaram aparecem juntas; a de mais tarde ainda não
+    expect(painel.avisos().map((a) => a.texto)).toEqual([
+      textoDoLembrete(consulta('a', '11:30')),
+      textoDoLembrete(consulta('b', '12:00')),
+    ]);
+    const [primeiro] = painel.avisos();
+    expect(primeiro.acoes[0].rotulo).toBe('Avisar Dentista Um');
 
-    acoes[0].next();
+    painel.agir(primeiro, primeiro.acoes[0]);
     const checkin = http.expectOne('/api/v1/agendamentos/a/status');
     expect(checkin.request.body).toEqual({ status: 'PACIENTE_CHEGOU' });
     checkin.flush({ id: 'a' });
@@ -84,21 +72,32 @@ describe('LembreteConsultasService', () => {
         consulta('depois', '13:00'),
       ]);
 
-    // fechou o primeiro: mostra o segundo; conferir de novo não repete nenhum
-    fechamentos[0].next();
-    expect(abrir).toHaveBeenCalledTimes(2);
-    expect(abrir.mock.calls[1][0]).toContain('Paciente b');
-    fechamentos[1].next();
+    // conferir de novo não repete nenhum lembrete
     servico.verificar(AGORA);
-    expect(abrir).toHaveBeenCalledTimes(2);
+    expect(painel.avisos()).toHaveLength(1);
     servico.parar();
+    expect(painel.avisos()).toEqual([]);
     http.verify();
   });
 
+  it('fecha o lembrete quando a chegada é registrada por outro caminho', () => {
+    const { servico, painel, http } = criar('ADMIN');
+    servico.iniciar();
+    http.expectOne((r) => r.url === '/api/v1/agendamentos').flush([consulta('a', '11:30')]);
+    expect(painel.avisos()).toHaveLength(1);
+
+    TestBed.inject(AvisosService).agendaAlterada.next('2026-12-02');
+    http
+      .expectOne((r) => r.url === '/api/v1/agendamentos')
+      .flush([consulta('a', '11:30', 'PACIENTE_CHEGOU')]);
+    expect(painel.avisos()).toEqual([]);
+    servico.parar();
+  });
+
   it('não lembra quem não faz check-in (profissional)', () => {
-    const { servico, http } = criar('PROFISSIONAL');
+    const { servico, painel, http } = criar('PROFISSIONAL');
     servico.iniciar();
     http.expectNone((r) => r.url === '/api/v1/agendamentos');
-    expect(abrir).not.toHaveBeenCalled();
+    expect(painel.avisos()).toEqual([]);
   });
 });

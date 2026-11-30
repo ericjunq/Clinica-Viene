@@ -7,7 +7,7 @@
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-11-29)
 Estado: **Fases 0–3 concluídas** (Fase 2 aguarda só itens do autor). A Fase 3 (agenda) fechou com semana do profissional (D-109), arrastar para remarcar (D-110), "ciente" do aviso de chegada (D-111), consultas de hoje na tela inicial + lembrete (D-112) e bloqueios do profissional/pedido da recepção/consultório (D-113) — testado localmente e **CI verde** (`3308784`).
 
-**Próximo passo: Fase 4 — Prontuário** (vínculo profissional↔paciente, procedimentos imutáveis com adendo, revisão da anamnese, acesso de emergência, leitura auditada, telas do profissional). Antes de começar, apresentar o plano ao autor (D-088, D-070 — impactos multiprofissionais A CONFIRMAR, ex.: psicologia). Q-014 resolvida (D-114).
+**Em andamento: Fase 4 — Prontuário**, plano aprovado em 2026-11-30 (D-116): 4A vínculo + ficha de saúde → 4B configuração por área → 4C registro de atendimento → 4D emergência → 4E telas e E2E.
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
@@ -194,13 +194,13 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 - [x] Só o DEV cria/promove MASTER; o MASTER solicita ao DEV pela tela de Usuários, o DEV atende (cria com senha provisória) ou recusa; avisos em tempo real (V22) (D-114) — `SolicitacaoMasterIT`, `PerfilPermissoesTest`, `UsuarioServiceIT`, `UsuarioControllerIT`, Vitest, E2E — **CI verde**
 
 ## Fase 4 — Prontuário
-- [ ] `Prontuario`, `VinculoProfissionalPaciente`, transferência
-- [ ] `Procedimento` imutável + `AdendoProcedimento`
-- [ ] Revisão de anamnese pelo profissional
-- [ ] Acesso de emergência
-- [ ] Auditoria de leitura
-- [ ] Bloqueio de conteúdo clínico para ADMIN
-- [ ] Telas do profissional
+Plano aprovado em 2026-11-30 (D-116).
+- [ ] 4A. `VinculoProfissionalPaciente` (automático no check-in da 1ª consulta; manual: criar, encerrar, transferir com motivo) + `Prontuario`
+- [ ] 4A. Leitura da ficha de saúde (anamnese) pelo profissional vinculado, auditada, com alertas em destaque + revisão registrada (D-025, D-088)
+- [ ] 4B. Configuração do prontuário por área (campos pré-definidos por flag, sigilo reforçado, emergência permitida) com exemplos de odontologia e psicologia — MASTER
+- [ ] 4C. Registro de atendimento imutável e cifrado (pré-preenchido pela consulta; campos da configuração da área guardados no registro), assinado pelo profissional + adendo
+- [ ] 4D. Acesso de emergência (profissional, justificativa, 24 h, aviso ao MASTER, só áreas permitidas)
+- [ ] 4E. Telas do profissional (prontuário: alertas, ficha, histórico, registrar atendimento, adendo), conteúdo clínico bloqueado para ADMIN/MASTER/DEV, ArchUnit dos novos repositories, E2E
 
 ## Fase 5 — Financeiro
 - [ ] `ConfiguracaoTaxa` e `ConfiguracaoRepasse` com vigência + seeds (CONTEXTO §8.5 e §8.6; forma do seed depende de D-048)

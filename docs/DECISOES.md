@@ -481,6 +481,14 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - Folha de estilo da lista do dia separada da do calendário (`agenda-lista.scss`) para ficar no limite de tamanho do build.
 - Mantido: o E2E repete a busca de pacientes se a tela recém-aberta perder o texto digitado — é uma corrida do teste automatizado (digita no mesmo instante em que a tela monta), não algo que um usuário enfrente.
 
+**D-116 — Plano da Fase 4 (prontuário)** · 2026-11-30 · Detalha D-007, D-025, D-070, D-088
+- **Vínculo profissional↔paciente** (é o que dá acesso à ficha de saúde e ao prontuário — D-088): criado **sozinho no check-in da primeira consulta** do paciente com aquele profissional; recepção/MASTER também criam, encerram e transferem, sempre com motivo. Marcar consulta não dá acesso (só a chegada do paciente).
+- **Prontuário configurável por área** (ideia do autor): o MASTER liga, por área de atuação, campos **pré-definidos** do registro de atendimento — queixa/motivo, resumo/evolução da sessão, conduta/plano, procedimentos (categoria + descrição), dente/região (dentro do procedimento), encaminhamento — e duas regras: **aviso de sigilo reforçado** (texto "registre apenas o necessário ao acompanhamento…", a validar com o advogado) e **acesso de emergência permitido**. Exemplos prontos: odontologia (queixa, evolução, conduta, procedimentos com dente/região, emergência permitida) e psicologia (evolução, encaminhamento, sigilo reforçado, sem procedimentos, emergência **desligada** até o advogado validar as regras do CFP — D-070). Cada registro guarda os campos que valiam na hora (mudar a configuração não altera o passado).
+- **Registro do atendimento** pré-preenchido pela consulta (itens → procedimentos), também possível sem consulta; **imutável**, conteúdo **cifrado**, assinado pelo profissional (provedor interno — hash + trilha de evidências); correção só por **adendo**. A assinatura do **paciente** em cada procedimento entra na Fase 6 (documentos/ZapSign): no fim, os dois assinam.
+- **Acesso de emergência** (D-007): só profissional sem vínculo, justificativa obrigatória, 24 h (configurável), aviso ao MASTER sem conteúdo clínico, auditado; só nas áreas com emergência permitida.
+- Toda leitura e gravação auditada; ADMIN, MASTER e DEV nunca leem conteúdo clínico (D-088); regra ArchUnit para cada repository novo de dado de saúde (D-105).
+- Ordem: 4A vínculo + leitura/revisão da ficha de saúde · 4B configuração por área · 4C registro de atendimento + adendo · 4D acesso de emergência · 4E telas do profissional, bloqueios e E2E.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

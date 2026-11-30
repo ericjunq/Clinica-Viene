@@ -83,6 +83,17 @@ export interface PedidoBloqueio {
   respostaMotivo: string | null;
 }
 
+/** Consultório fora de uso num período (ex.: manutenção — D-113). */
+export interface BloqueioConsultorio {
+  id: string;
+  consultorioId: string;
+  inicio: string;
+  fim: string;
+  motivo: string;
+  criadoPorNome: string | null;
+  criadoEm: string;
+}
+
 export interface HorariosProfissional {
   profissional: Profissional;
   fixos: HorarioFixo[];

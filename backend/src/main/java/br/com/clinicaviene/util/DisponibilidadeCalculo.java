@@ -22,6 +22,9 @@ public final class DisponibilidadeCalculo {
 
     private DisponibilidadeCalculo() {}
 
+    /** Período em que um consultório está bloqueado (ex.: manutenção — D-113). */
+    public record ConsultorioBloqueado(UUID consultorioId, Instant inicio, Instant fim) {}
+
     /**
      * @param de primeiro dia (inclusive), no fuso da clínica
      * @param ate último dia (inclusive)
@@ -32,6 +35,17 @@ public final class DisponibilidadeCalculo {
             ZoneId fuso,
             List<DisponibilidadeProfissional> fixos,
             List<ExcecaoAgenda> excecoes) {
+        return calcular(de, ate, fuso, fixos, excecoes, List.of());
+    }
+
+    /** Fixos + extras − ausências − consultórios bloqueados. */
+    public static List<IntervaloDisponivelDto> calcular(
+            LocalDate de,
+            LocalDate ate,
+            ZoneId fuso,
+            List<DisponibilidadeProfissional> fixos,
+            List<ExcecaoAgenda> excecoes,
+            List<ConsultorioBloqueado> bloqueados) {
         Map<UUID, List<Instant[]>> porConsultorio = new LinkedHashMap<>();
         for (LocalDate dia = de; !dia.isAfter(ate); dia = dia.plusDays(1)) {
             for (DisponibilidadeProfissional f : fixos) {
@@ -61,6 +75,11 @@ public final class DisponibilidadeCalculo {
                         && e.getTipo() == TipoExcecaoAgenda.AUSENCIA
                         && (e.getConsultorioId() == null || e.getConsultorioId().equals(consultorio))) {
                     livres = subtrair(livres, e.getInicio(), e.getFim());
+                }
+            }
+            for (ConsultorioBloqueado b : bloqueados) {
+                if (b.consultorioId().equals(consultorio)) {
+                    livres = subtrair(livres, b.inicio(), b.fim());
                 }
             }
             livres.forEach(i -> resultado.add(new IntervaloDisponivelDto(consultorio, i[0], i[1])));

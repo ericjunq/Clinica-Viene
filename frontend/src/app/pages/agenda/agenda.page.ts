@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import {
   Agendamento,
+  BloqueioConsultorio,
   Consultorio,
   GRADE_MINUTOS,
   IntervaloDisponivel,
@@ -39,6 +40,7 @@ import {
   rotuloDia,
   somarDias,
 } from './calendario';
+import { BloquearConsultorioDialog, DadosBloquearConsultorio } from './bloquear-consultorio.dialog';
 import { DadosDetalheAgendamento, DetalheAgendamentoDialog } from './detalhe-agendamento.dialog';
 import { DadosNovoAgendamento, NovoAgendamentoDialog } from './novo-agendamento.dialog';
 import { DadosRemarcarArraste, RemarcarArrasteDialog } from './remarcar-arraste.dialog';
@@ -72,6 +74,8 @@ interface Coluna {
   /** Trechos (em minutos do dia) em que há atendimento nesta coluna. */
   livres: (Trecho & { topo: number; altura: number })[];
   blocos: Bloco[];
+  /** Consultório bloqueado (manutenção etc. — D-113), só nas colunas de consultório. */
+  bloqueios: { bloqueio: BloqueioConsultorio; topo: number; altura: number }[];
 }
 
 /**
@@ -120,6 +124,7 @@ export class AgendaPage implements OnInit {
   private readonly profissionais = signal<Profissional[]>([]);
   private readonly agendamentos = signal<Agendamento[]>([]);
   private readonly disponibilidade = signal<Record<string, IntervaloDisponivel[]>>({});
+  private readonly bloqueiosConsultorio = signal<BloqueioConsultorio[]>([]);
   /** Houve arrasto: o clique que vem junto com o soltar não abre os detalhes. */
   private arrastou = false;
   /** Profissional escolhido para a visão da semana (vazio: o primeiro da lista). */
@@ -265,7 +270,7 @@ export class AgendaPage implements OnInit {
 
   /** Clique num espaço da coluna: abre a marcação no horário (encaixado na grade). */
   protected clicarColuna(coluna: Coluna, evento: MouseEvent): void {
-    if (!this.gestao() || (evento.target as HTMLElement).closest('.bloco')) return;
+    if (!this.gestao() || (evento.target as HTMLElement).closest('.bloco, .bloqueado')) return;
     const alvo = evento.currentTarget as HTMLElement;
     const y = evento.clientY - alvo.getBoundingClientRect().top;
     const minutos = naGrade(this.faixa().inicio + y / PX_POR_MINUTO, GRADE_MINUTOS);
@@ -322,6 +327,49 @@ export class AgendaPage implements OnInit {
           this.carregarDia();
         }
       });
+  }
+
+  /** Bloquear um consultório (ex.: manutenção — D-113): recepção e MASTER. */
+  protected abrirBloqueioConsultorio(consultorioId: string | null = null): void {
+    const dados: DadosBloquearConsultorio = {
+      consultorios: this.consultorios(),
+      data: this.data(),
+      consultorioId,
+    };
+    this.dialogo
+      .open<BloquearConsultorioDialog, DadosBloquearConsultorio, BloqueioConsultorio>(
+        BloquearConsultorioDialog,
+        { data: dados, maxWidth: '95vw' },
+      )
+      .afterClosed()
+      .subscribe((criado) => {
+        if (criado) {
+          this.avisosTela.open('Consultório bloqueado.', 'OK', { duration: 3000 });
+          this.carregarDia();
+        }
+      });
+  }
+
+  /** Clique num bloqueio: mostra o motivo; a recepção/MASTER pode desfazer. */
+  protected abrirBloqueio(b: BloqueioConsultorio): void {
+    const texto = `Consultório bloqueado: ${b.motivo}${b.criadoPorNome ? ` (por ${b.criadoPorNome})` : ''}.`;
+    if (!this.gestao()) {
+      this.avisosTela.open(texto, 'OK', { duration: 5000 });
+      return;
+    }
+    if (
+      !window.confirm(`${texto}
+
+Desfazer este bloqueio?`)
+    )
+      return;
+    this.agenda.cancelarBloqueioConsultorio(b.id).subscribe({
+      next: () => {
+        this.avisosTela.open('Bloqueio desfeito.', 'OK', { duration: 3000 });
+        this.carregarDia();
+      },
+      error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
+    });
   }
 
   /** Só a recepção/MASTER arrasta, e só consultas que ainda podem ser remarcadas (D-106). */
@@ -493,10 +541,12 @@ export class AgendaPage implements OnInit {
     forkJoin({
       agendamentos: this.agenda.agendamentos(de, ate, doProfissional?.id),
       disponibilidade: disponibilidades,
+      bloqueios: this.agenda.bloqueiosConsultorio(de, ate),
     }).subscribe({
-      next: ({ agendamentos, disponibilidade }) => {
+      next: ({ agendamentos, disponibilidade, bloqueios }) => {
         this.agendamentos.set(agendamentos);
         this.disponibilidade.set(disponibilidade);
+        this.bloqueiosConsultorio.set(bloqueios);
         this.carregando.set(false);
       },
       error: (e: unknown) => {
@@ -516,7 +566,7 @@ export class AgendaPage implements OnInit {
   }
 
   private coluna(
-    base: Omit<Coluna, 'livres' | 'blocos'>,
+    base: Omit<Coluna, 'livres' | 'blocos' | 'bloqueios'>,
     disponiveis: IntervaloDisponivel[],
     lista: Agendamento[],
   ): Coluna {
@@ -531,6 +581,15 @@ export class AgendaPage implements OnInit {
       ...b,
       ...posicao(b.inicio, b.fim, faixa, PX_POR_MINUTO),
     }));
-    return { ...base, livres, blocos };
+    const bloqueios = base.consultorioId
+      ? this.bloqueiosConsultorio()
+          .filter((b) => b.consultorioId === base.consultorioId)
+          .map((b) => {
+            const t = this.trecho(b, base.dia);
+            return { bloqueio: b, ...posicao(t.inicio, t.fim, faixa, PX_POR_MINUTO) };
+          })
+          .filter((b) => b.altura > 0)
+      : [];
+    return { ...base, livres, blocos, bloqueios };
   }
 }

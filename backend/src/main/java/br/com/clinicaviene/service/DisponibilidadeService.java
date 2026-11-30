@@ -22,6 +22,7 @@ import br.com.clinicaviene.enums.TipoExcecaoAgenda;
 import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.AgendamentoRepository;
+import br.com.clinicaviene.repository.BloqueioConsultorioRepository;
 import br.com.clinicaviene.repository.DisponibilidadeProfissionalRepository;
 import br.com.clinicaviene.repository.ExcecaoAgendaRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
@@ -57,6 +58,7 @@ public class DisponibilidadeService {
 
     private final DisponibilidadeProfissionalRepository disponibilidadeRepository;
     private final ExcecaoAgendaRepository excecaoRepository;
+    private final BloqueioConsultorioRepository bloqueioConsultorioRepository;
     private final AgendamentoRepository agendamentoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ConsultorioService consultorioService;
@@ -310,7 +312,10 @@ public class DisponibilidadeService {
         return DisponibilidadeCalculo.calcular(
                 de, ate, agenda.fuso(),
                 disponibilidadeRepository.vigentesEntre(profissionalId, de, ate),
-                excecaoRepository.ativasEntre(profissionalId, ini, fim));
+                excecaoRepository.ativasEntre(profissionalId, ini, fim),
+                bloqueioConsultorioRepository.ativosEntre(ini, fim).stream()
+                        .map(b -> new DisponibilidadeCalculo.ConsultorioBloqueado(b.getConsultorioId(), b.getInicio(), b.getFim()))
+                        .toList());
     }
 
     private void exigirNaGrade(LocalTime hora) {

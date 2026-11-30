@@ -53,6 +53,24 @@ class DisponibilidadeCalculoTest {
     }
 
     @Test
+    void consultorioBloqueadoDescontaSoNaquelaSala() {
+        LocalDate quinta = SEGUNDA.plusDays(3);
+        List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(
+                SEGUNDA, SEGUNDA.plusDays(6), BAHIA,
+                List.of(fixo(SALA_1, DayOfWeek.MONDAY, 8, 12)),
+                List.of(excecao(TipoExcecaoAgenda.HORARIO_EXTRA, SALA_2, quinta, 8, 12)),
+                List.of(
+                        new DisponibilidadeCalculo.ConsultorioBloqueado(SALA_1, local(SEGUNDA, 9), local(SEGUNDA, 10)),
+                        // bloqueio da sala 1 na quinta não afeta o extra da sala 2
+                        new DisponibilidadeCalculo.ConsultorioBloqueado(SALA_1, local(quinta, 8), local(quinta, 12))));
+
+        assertThat(r).containsExactly(
+                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 8), local(SEGUNDA, 9)),
+                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 12)),
+                new IntervaloDisponivelDto(SALA_2, local(quinta, 8), local(quinta, 12)));
+    }
+
+    @Test
     void horarioExtraSomaEAusenciaDesconta() {
         LocalDate quinta = SEGUNDA.plusDays(3);
         List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(

@@ -1,0 +1,56 @@
+<h2 mat-dialog-title>Bloquear consultório</h2>
+<mat-dialog-content class="dialogo-agenda">
+  <p class="nota">
+    Ninguém marca consulta no consultório durante o período (ex.: manutenção). Se já houver consulta
+    marcada, remarque ou cancele antes.
+  </p>
+  <mat-form-field appearance="outline" class="largura-total">
+    <mat-label>Consultório</mat-label>
+    <mat-select id="bloqueio-consultorio" [(ngModel)]="form.consultorioId">
+      @for (c of ativos; track c.id) {
+        <mat-option [value]="c.id">{{ c.nome }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <div class="formulario-linha">
+    <mat-form-field appearance="outline">
+      <mat-label>De (dia)</mat-label>
+      <input matInput type="date" id="bloqueio-data-inicio" [(ngModel)]="form.dataInicio" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Hora</mat-label>
+      <input
+        matInput
+        type="time"
+        step="900"
+        id="bloqueio-hora-inicio"
+        [(ngModel)]="form.horaInicio"
+      />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Até (dia)</mat-label>
+      <input matInput type="date" id="bloqueio-data-fim" [(ngModel)]="form.dataFim" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Hora</mat-label>
+      <input matInput type="time" step="900" id="bloqueio-hora-fim" [(ngModel)]="form.horaFim" />
+    </mat-form-field>
+  </div>
+  <mat-form-field appearance="outline" class="largura-total">
+    <mat-label>Motivo</mat-label>
+    <input
+      matInput
+      id="bloqueio-motivo"
+      [(ngModel)]="form.motivo"
+      maxlength="300"
+      cdkFocusInitial
+    />
+  </mat-form-field>
+  @if (erro(); as e) {
+    <p class="alerta erro" role="alert">{{ e }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="ocupado()">Desistir</button>
+  <button mat-flat-button (click)="bloquear()" [disabled]="ocupado()">Bloquear</button>
+</mat-dialog-actions>

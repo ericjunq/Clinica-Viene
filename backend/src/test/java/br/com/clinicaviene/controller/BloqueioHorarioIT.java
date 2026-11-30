@@ -251,6 +251,48 @@ class BloqueioHorarioIT {
         sessaoRecepcao.disconnect();
     }
 
+    @Test
+    void consultorioBloqueadoSaiDaDisponibilidadeDeTodos() {
+        String api = "/api/v1/bloqueios-consultorio";
+        Map<String, Object> corpo = new HashMap<>(Map.of(
+                "consultorioId", sala, "inicio", hora(13).toString(), "fim", hora(14).toString()));
+        // motivo obrigatório; profissional e DEV não bloqueiam consultório
+        como(recepcao).contentType(ContentType.JSON).body(corpo).post(api).then().statusCode(400);
+        corpo.put("motivo", "Manutenção da cadeira");
+        como(profissional).contentType(ContentType.JSON).body(corpo).post(api).then().statusCode(403);
+        como(novoUsuario(Perfil.DEV)).contentType(ContentType.JSON).body(corpo).post(api).then().statusCode(403);
+
+        String bloqueio = como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(corpo)
+                .post(api)
+                .then()
+                .statusCode(201)
+                .body("criadoPorNome", equalTo(recepcao.getNomeCompleto()))
+                .extract()
+                .path("id");
+        // 8h–18h menos 13h–14h, e não se marca nesse horário
+        disponibilidade().body("", hasSize(2)).body("[0].fim", equalTo(hora(13).toString()));
+        como(recepcao).contentType(ContentType.JSON).body(consulta(13)).post("/api/v1/agendamentos").then().statusCode(422);
+        // o profissional vê o bloqueio no calendário
+        como(profissional).get(api + "?de=" + dia + "&ate=" + dia).then().statusCode(200).body("id", hasItem(bloqueio));
+
+        // consulta marcada impede bloquear o consultório
+        marcar(15);
+        corpo.put("inicio", hora(14).toString());
+        corpo.put("fim", hora(16).toString());
+        como(master).contentType(ContentType.JSON).body(corpo).post(api)
+                .then()
+                .statusCode(422)
+                .body("detail", containsString("15:00"));
+
+        como(profissional).post(api + "/" + bloqueio + "/cancelar").then().statusCode(403);
+        como(master).post(api + "/" + bloqueio + "/cancelar").then().statusCode(204);
+        disponibilidade().body("", hasSize(1));
+        assertThat(auditorias("BLOQUEIO_CONSULTORIO_CRIADO", bloqueio)).isEqualTo(1);
+        assertThat(auditorias("BLOQUEIO_CONSULTORIO_CANCELADO", bloqueio)).isEqualTo(1);
+    }
+
     // --- apoio ---
 
     private String base() {

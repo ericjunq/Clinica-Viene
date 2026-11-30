@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   Agendamento,
+  BloqueioConsultorio,
   CategoriaProcedimento,
   Consultorio,
   DiaSemana,
@@ -128,6 +129,27 @@ export class AgendaService {
       `/api/v1/profissionais/${profissionalId}/excecoes/${excecaoId}/cancelar`,
       null,
     );
+  }
+
+  // --- bloqueios de consultório (D-113) ---
+
+  bloqueiosConsultorio(de: string, ate: string): Observable<BloqueioConsultorio[]> {
+    return this.http.get<BloqueioConsultorio[]>('/api/v1/bloqueios-consultorio', {
+      params: new HttpParams().set('de', de).set('ate', ate),
+    });
+  }
+
+  bloquearConsultorio(bloqueio: {
+    consultorioId: string;
+    inicio: string;
+    fim: string;
+    motivo: string;
+  }): Observable<BloqueioConsultorio> {
+    return this.http.post<BloqueioConsultorio>('/api/v1/bloqueios-consultorio', bloqueio);
+  }
+
+  cancelarBloqueioConsultorio(id: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/bloqueios-consultorio/${id}/cancelar`, null);
   }
 
   // --- pedidos de bloqueio (D-113) ---

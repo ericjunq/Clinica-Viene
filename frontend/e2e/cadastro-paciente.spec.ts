@@ -338,4 +338,22 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await expect(dentista.getByText('Manutenção do equipamento')).toBeVisible();
   await expect(dentista.getByRole('button', { name: 'Desfazer' })).toHaveCount(0);
   await contextoDentista.close();
+
+  // a MASTER bloqueia o consultório (manutenção) e o período aparece hachurado na coluna dele
+  await page.getByRole('link', { name: '← Agenda' }).click();
+  await page.getByRole('button', { name: 'Bloquear consultório' }).click();
+  await expect(page.locator('#bloqueio-motivo')).toBeFocused();
+  await page.locator('#bloqueio-data-inicio').fill(alvo);
+  await page.locator('#bloqueio-hora-inicio').fill('17:00');
+  await page.locator('#bloqueio-data-fim').fill(alvo);
+  await page.locator('#bloqueio-hora-fim').fill('18:00');
+  await page.locator('#bloqueio-motivo').fill('Manutenção da cadeira');
+  await page.getByRole('button', { name: 'Bloquear', exact: true }).click();
+  await expect(page.getByText('Consultório bloqueado.')).toBeVisible();
+  await page.locator('#agenda-data').fill(alvo);
+  await expect(
+    page.locator('.coluna[data-coluna="Consultório 1"] .bloqueado', {
+      hasText: 'Manutenção da cadeira',
+    }),
+  ).toBeVisible();
 });

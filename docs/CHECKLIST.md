@@ -4,16 +4,10 @@
 > Item concluído sem testes executados: marcar `[~]` e anotar **"testes pendentes de execução"**.
 > Desenvolvimento direto na `main` (D-058). Itens antigos citam a branch em que foram feitos.
 
-## ▶ Onde paramos / próximo passo (atualizado em 2026-11-27)
-Estado: **Fases 0–2 concluídas** (Fase 2 aguarda só itens do autor); **Fase 3 (agenda) em andamento**, com CI verde no último commit da `main`.
+## ▶ Onde paramos / próximo passo (atualizado em 2026-11-29)
+Estado: **Fases 0–3 concluídas** (Fase 2 aguarda só itens do autor). A Fase 3 (agenda) fechou com semana do profissional (D-109), arrastar para remarcar (D-110), "ciente" do aviso de chegada (D-111), consultas de hoje na tela inicial + lembrete (D-112) e bloqueios do profissional/pedido da recepção/consultório (D-113) — tudo testado localmente (backend completo, Vitest, E2E); conferir o CI do último commit.
 
-**Falta na Fase 3, nesta ordem sugerida:**
-1. ~~**Semana de um profissional** no calendário~~ — feita (D-109).
-2. ~~**Arrastar para remarcar**~~ — feito, com E2E (D-110).
-3. **Bloqueios (D-113)**: (a) e (b) feitos — bloqueio pelo profissional, pedido da recepção com aprovação, MASTER direto com aviso. **Falta (c) bloqueio de consultório** (V21 `bloqueio_consultorio`): recepção/MASTER, motivo, fora da disponibilidade do consultório, recusado se houver consultas, hachurado no calendário, auditado.
-3b. ~~Consultas de hoje na tela inicial + lembrete da recepção~~ — feito (D-112).
-4. ~~**Confirmação de leitura do aviso de chegada**~~ — feita (D-111).
-5. Ao terminar: atualizar README (tabela de funcionalidades e roadmap: Fase 3 concluída), CONTEXTO §7, DECISOES e este checklist.
+**Próximo passo: Fase 4 — Prontuário** (vínculo profissional↔paciente, procedimentos imutáveis com adendo, revisão da anamnese, acesso de emergência, leitura auditada, telas do profissional). Antes de começar, apresentar o plano ao autor (D-088, D-070 — impactos multiprofissionais A CONFIRMAR, ex.: psicologia). Dúvida aberta: Q-014 (quem cria MASTER).
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
@@ -177,7 +171,7 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 - [x] `DisponibilidadeProfissional` (fixos semanais) + `ExcecaoAgenda` (horário extra / ausência) + cálculo de disponibilidade, grade de 15 min (D-106) — `DisponibilidadeCalculoTest`, `AgendaConfiguracaoControllerIT` — **CI verde**
 - [~] Bloqueio pelo próprio profissional (ausência com justificativa obrigatória; "Meus horários") (D-113) — `BloqueioHorarioIT`, Vitest, E2E — **executados localmente: backend 153 unitários + 187 integração (cobertura ok), Vitest 98, E2E 5** — aguardando CI
 - [~] Pedido de bloqueio pela recepção, pendente até o profissional aprovar/recusar, com aviso em tempo real; MASTER bloqueia direto e o profissional é notificado (V20) (D-113) — mesmos testes — aguardando CI
-- [ ] Bloqueio de consultório (manutenção), hachurado no calendário, fora da disponibilidade (V21) (D-113)
+- [~] Bloqueio de consultório (manutenção): recepção/MASTER com motivo, fora da disponibilidade de todos, recusado se houver consultas, hachurado na coluna do consultório, desfazer pelo clique (V21) (D-113) — `BloqueioHorarioIT`, `DisponibilidadeCalculoTest`, Vitest, E2E — **executados localmente: backend 154 unitários + 188 integração (cobertura ok), Vitest 101, E2E 5** — aguardando CI
 - [~] Tela inicial da recepção com todas as consultas de hoje (agora, próximas 2 h, mais tarde, já passaram) e "Avisar {profissional}"; lembrete na hora da consulta; botão da lista do dia renomeado (D-112) — Vitest **executado localmente: 94 passaram**, lint e build ok — aguardando CI
 - [x] `Agendamento` com itens (categoria + descrição), status completo, exclusão de conflitos no banco e recusa fora da disponibilidade (D-106); aviso de ficha pendente — V18 — `AgendamentoControllerIT`, `StatusAgendamentoTest` — **CI verde**
 - [x] Marcar / remarcar / cancelar (com motivo), alterar itens, confirmar/check-in/atendimento/falta (backend) — **CI verde**

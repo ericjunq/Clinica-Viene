@@ -118,6 +118,26 @@
   background: #fff;
 }
 
+/* consultório bloqueado (manutenção etc. — D-113): hachura avermelhada, por cima dos horários livres */
+.bloqueado {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 0.2rem 0.4rem;
+  border: none;
+  border-left: 4px solid #a3362b;
+  background: repeating-linear-gradient(45deg, #f8e3df 0 8px, #f1d0c9 8px 16px);
+  color: #7a2a21;
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
 .bloco {
   position: absolute;
   z-index: 2;

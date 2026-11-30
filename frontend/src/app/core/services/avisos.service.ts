@@ -23,7 +23,9 @@ export interface AvisoHorarios {
     | 'BLOQUEIO_DESFEITO'
     | 'PEDIDO_BLOQUEIO'
     | 'PEDIDO_BLOQUEIO_RESPONDIDO'
-    | 'PEDIDO_BLOQUEIO_CANCELADO';
+    | 'PEDIDO_BLOQUEIO_CANCELADO'
+    | 'SOLICITACAO_MASTER'
+    | 'SOLICITACAO_MASTER_RESPONDIDA';
   referenciaId: string;
   texto: string;
 }
@@ -114,11 +116,17 @@ export class AvisosService {
   /** Pedido novo leva à tela de horários ("Ver"); os demais só informam. Sem som: não é urgente como a chegada. */
   private mostrarHorarios(aviso: AvisoHorarios): void {
     this.horariosAlterados.next();
-    const pedido = aviso.tipo === 'PEDIDO_BLOQUEIO';
+    // pedido de bloqueio → tela de horários; pedido de novo MASTER (para o DEV) → usuários (D-114)
+    const destino =
+      aviso.tipo === 'PEDIDO_BLOQUEIO'
+        ? '/agenda/horarios'
+        : aviso.tipo === 'SOLICITACAO_MASTER'
+          ? '/usuarios'
+          : null;
     this.avisos
-      .open(aviso.texto, pedido ? 'Ver' : 'OK', { panelClass: 'aviso-horarios', duration: 15_000 })
+      .open(aviso.texto, destino ? 'Ver' : 'OK', { panelClass: 'aviso-horarios', duration: 15_000 })
       .onAction()
-      .subscribe(() => pedido && void this.router.navigate(['/agenda/horarios']));
+      .subscribe(() => destino && void this.router.navigate([destino]));
   }
 
   /** Dois toques curtos (Web Audio, sem arquivo de som). Navegadores podem bloquear antes da 1ª interação. */

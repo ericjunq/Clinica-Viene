@@ -357,3 +357,22 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
     }),
   ).toBeVisible();
 });
+
+test('MASTER não cria MASTER: pede ao DEV pela tela de usuários (D-114)', async () => {
+  await page.getByRole('link', { name: 'Usuários' }).click();
+  await page.getByRole('button', { name: 'Novo usuário' }).click();
+  await expect(page.locator('#nome')).toBeFocused();
+  await page.locator('#perfil').click();
+  await expect(page.getByRole('option', { name: /MASTER/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Solicitar novo MASTER' }).click();
+  await page.locator('#solicitacao-nome').fill('Socia Ficticia');
+  await page.locator('#solicitacao-cpf').pressSequentially('27518493691');
+  await page.locator('#solicitacao-email').fill('socia.e2e@exemplo.com');
+  await page.locator('#solicitacao-justificativa').fill('Nova sócia da clínica');
+  await page.getByRole('button', { name: 'Enviar pedido ao DEV' }).click();
+  await expect(page.getByTestId('solicitacao-Socia Ficticia')).toContainText('Aguardando o DEV');
+});

@@ -17,9 +17,4 @@ O monograma "V" do sistema é um desenho em SVG que reproduz o logo das imagens.
 
 **Q-013 — resolvida em 2026-11-27**: área escolhida no convite, com a coluna incluída direto no `CREATE TABLE` da V14 (D-101).
 
-**Q-014 — Quem pode criar (e promover a) MASTER** · 2026-11-27
-Hoje DEV **e** MASTER criam MASTER (CONTEXTO §2, `PerfilPermissoes.podeCriar`), e a mesma regra vale para promover um usuário a MASTER (`PATCH /usuarios/{id}/perfil`). O autor levantou a possibilidade de só o DEV criar MASTER. A decidir:
-1. Criar MASTER: só DEV, ou DEV e MASTER (como hoje)?
-2. Promover a MASTER: segue a mesma regra?
-3. Ativar/desativar MASTER: continua com o MASTER (o DEV não desativa MASTER — D-067)?
-Impacto da mudança: `PerfilPermissoes` + `PerfilPermissoesTest`, matriz do `UsuarioControllerIT`, opções de perfil na tela de usuários, CONTEXTO §2 e nova decisão (ajusta D-067).
+**Q-014 — resolvida em 2026-11-30**: só o DEV cria ou promove a MASTER; o MASTER solicita ao DEV por uma seção em Usuários (D-114). Ativar/desativar MASTER segue como estava (D-067).

@@ -85,7 +85,7 @@ class UsuarioControllerIT {
     }
 
     @ParameterizedTest(name = "{0} muda ADMIN para MASTER → {1}")
-    @CsvSource({"DEV, 200", "MASTER, 200", "ADMIN, 403", "PROFISSIONAL, 403"})
+    @CsvSource({"DEV, 200", "MASTER, 403", "ADMIN, 403", "PROFISSIONAL, 403"})
     void mudarPerfil(Perfil perfil, int status) {
         Usuario alvo = criar(Perfil.ADMIN);
         comoUsuario(perfil)

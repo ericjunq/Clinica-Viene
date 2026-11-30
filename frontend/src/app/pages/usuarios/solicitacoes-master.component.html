@@ -1,0 +1,142 @@
+<section class="solicitacoes" aria-labelledby="titulo-solicitacoes">
+  <div class="cabecalho">
+    <h2 id="titulo-solicitacoes">{{ ehDev() ? 'Pedidos de novo MASTER' : 'Novo MASTER' }}</h2>
+    @if (!ehDev() && !pedindo()) {
+      <button mat-stroked-button (click)="abrirPedido()">Solicitar novo MASTER</button>
+    }
+  </div>
+  <p class="nota">
+    @if (ehDev()) {
+      Só o DEV cria MASTER. Confira o pedido, defina a senha provisória e repasse à pessoa (ela
+      troca no primeiro acesso).
+    } @else {
+      Só o DEV cria um novo MASTER (dono/a da clínica). Envie o pedido com a justificativa; você
+      recebe um aviso quando ele responder.
+    }
+  </p>
+
+  @if (pedindo()) {
+    <form [formGroup]="form" (ngSubmit)="enviarPedido()" class="formulario pedido">
+      <mat-form-field appearance="outline">
+        <mat-label>Nome completo</mat-label>
+        <input matInput id="solicitacao-nome" formControlName="nomeCompleto" />
+      </mat-form-field>
+      <div class="linha">
+        <mat-form-field appearance="outline">
+          <mat-label>CPF</mat-label>
+          <input
+            matInput
+            id="solicitacao-cpf"
+            appCpfMask
+            inputmode="numeric"
+            formControlName="cpf"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Telefone (opcional)</mat-label>
+          <input matInput formControlName="telefone" />
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>E-mail</mat-label>
+        <input matInput id="solicitacao-email" type="email" formControlName="email" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Justificativa</mat-label>
+        <textarea
+          matInput
+          id="solicitacao-justificativa"
+          formControlName="justificativa"
+          rows="2"
+        ></textarea>
+      </mat-form-field>
+      <div class="acoes">
+        <button mat-button type="button" (click)="pedindo.set(false)">Cancelar</button>
+        <button mat-flat-button type="submit" [disabled]="ocupado()">Enviar pedido ao DEV</button>
+      </div>
+    </form>
+  }
+
+  @if (erro(); as e) {
+    <p class="alerta erro" role="alert">{{ e }}</p>
+  }
+
+  <ul class="lista">
+    @for (s of pendentes(); track s.id) {
+      <li class="pendente" [attr.data-testid]="'solicitacao-' + s.nomeCompleto">
+        <div>
+          <strong>{{ s.nomeCompleto }}</strong>
+          <span class="nota">{{ s.cpfMascarado }} · {{ s.email }}</span>
+          <div class="nota">
+            Pedido por {{ s.solicitadoPor }} em
+            {{ s.solicitadoEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }} — “{{ s.justificativa }}”
+          </div>
+        </div>
+        <span class="etiqueta">{{ rotulo[s.situacao] }}</span>
+        @if (ehDev()) {
+          @if (atendendo() === s.id) {
+            <div class="resposta">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Senha provisória</mat-label>
+                <input
+                  matInput
+                  id="solicitacao-senha"
+                  type="password"
+                  autocomplete="new-password"
+                  [formControl]="senhaControle"
+                />
+                <mat-hint>12+ caracteres, maiúscula, minúscula e especial.</mat-hint>
+              </mat-form-field>
+              <button mat-button (click)="atendendo.set(null)">Voltar</button>
+              <button mat-flat-button (click)="criarMaster(s)" [disabled]="ocupado()">
+                Criar MASTER
+              </button>
+            </div>
+          } @else if (recusando() === s.id) {
+            <div class="resposta">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Motivo (opcional)</mat-label>
+                <input
+                  matInput
+                  [(ngModel)]="motivoRecusa"
+                  [ngModelOptions]="{ standalone: true }"
+                  maxlength="300"
+                />
+              </mat-form-field>
+              <button mat-button (click)="recusando.set(null)">Voltar</button>
+              <button mat-flat-button (click)="recusar(s)" [disabled]="ocupado()">
+                Recusar pedido
+              </button>
+            </div>
+          } @else {
+            <span class="acoes">
+              <button mat-flat-button (click)="iniciarAtendimento(s)">Criar MASTER</button>
+              <button mat-button (click)="iniciarRecusa(s)">Recusar</button>
+            </span>
+          }
+        } @else {
+          <button mat-button (click)="cancelar(s)">Cancelar pedido</button>
+        }
+      </li>
+    } @empty {
+      <li class="nota">Nenhum pedido aguardando.</li>
+    }
+    @for (s of respondidas(); track s.id) {
+      <li class="respondida">
+        <div>
+          {{ s.nomeCompleto }} <span class="nota">{{ s.cpfMascarado }}</span>
+          @if (s.respostaMotivo) {
+            <div class="nota">Motivo: {{ s.respostaMotivo }}</div>
+          }
+        </div>
+        <span
+          class="etiqueta"
+          [class.ativo]="s.situacao === 'ATENDIDA'"
+          [class.inativo]="s.situacao === 'RECUSADA'"
+          >{{ rotulo[s.situacao] }}</span
+        >
+        <span class="nota">{{ s.respondidoEm | date: 'dd/MM/yyyy' : '-0300' }}</span>
+      </li>
+    }
+  </ul>
+</section>

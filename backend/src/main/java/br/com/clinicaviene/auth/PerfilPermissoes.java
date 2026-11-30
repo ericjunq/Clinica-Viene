@@ -7,7 +7,7 @@ import br.com.clinicaviene.enums.Perfil;
  *
  * <ul>
  *   <li>Nenhum perfil cria DEV (só o inicializador).
- *   <li>DEV e MASTER criam MASTER, ADMIN e PROFISSIONAL.
+ *   <li>Só o DEV cria (ou promove a) MASTER; o MASTER pede ao DEV (D-114). DEV e MASTER criam ADMIN e PROFISSIONAL.
  *   <li>MASTER não vê nem gerencia DEV; DEV não desativa MASTER.
  *   <li>ADMIN e PROFISSIONAL não gerenciam usuários.
  * </ul>
@@ -19,6 +19,9 @@ public final class PerfilPermissoes {
     public static boolean podeCriar(Perfil ator, Perfil novo) {
         if (novo == Perfil.DEV) {
             return false;
+        }
+        if (novo == Perfil.MASTER) {
+            return ator == Perfil.DEV;
         }
         return ator == Perfil.DEV || ator == Perfil.MASTER;
     }

@@ -59,4 +59,33 @@ describe('UsuarioService', () => {
     req.flush({});
     await chamada;
   });
+
+  it('solicita novo MASTER e o DEV atende com a senha provisória (D-114)', async () => {
+    const pedir = firstValueFrom(
+      servico.solicitarMaster({
+        nomeCompleto: 'Sócia',
+        cpf: '529.982.247-25',
+        email: 's@exemplo.com',
+        telefone: null,
+        justificativa: 'Nova sócia',
+      }),
+    );
+    const r1 = http.expectOne('/api/v1/solicitacoes-master');
+    expect(r1.request.method).toBe('POST');
+    expect(r1.request.body.justificativa).toBe('Nova sócia');
+    r1.flush({ id: 's1', situacao: 'PENDENTE' });
+    await pedir;
+
+    const atender = firstValueFrom(servico.atenderSolicitacaoMaster('s1', 'Senha#Provisoria1'));
+    const r2 = http.expectOne('/api/v1/solicitacoes-master/s1/atender');
+    expect(r2.request.body).toEqual({ senhaProvisoria: 'Senha#Provisoria1' });
+    r2.flush({ id: 's1', situacao: 'ATENDIDA' });
+    expect((await atender).situacao).toBe('ATENDIDA');
+
+    const recusar = firstValueFrom(servico.recusarSolicitacaoMaster('s2', null));
+    const r3 = http.expectOne('/api/v1/solicitacoes-master/s2/recusar');
+    expect(r3.request.body).toEqual({ motivo: null });
+    r3.flush({ id: 's2', situacao: 'RECUSADA' });
+    await recusar;
+  });
 });

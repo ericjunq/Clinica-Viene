@@ -7,7 +7,7 @@
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-11-29)
 Estado: **Fases 0–3 concluídas** (Fase 2 aguarda só itens do autor). A Fase 3 (agenda) fechou com semana do profissional (D-109), arrastar para remarcar (D-110), "ciente" do aviso de chegada (D-111), consultas de hoje na tela inicial + lembrete (D-112) e bloqueios do profissional/pedido da recepção/consultório (D-113) — testado localmente e **CI verde** (`3308784`).
 
-**Próximo passo: Fase 4 — Prontuário** (vínculo profissional↔paciente, procedimentos imutáveis com adendo, revisão da anamnese, acesso de emergência, leitura auditada, telas do profissional). Antes de começar, apresentar o plano ao autor (D-088, D-070 — impactos multiprofissionais A CONFIRMAR, ex.: psicologia). Dúvida aberta: Q-014 (quem cria MASTER).
+**Próximo passo: Fase 4 — Prontuário** (vínculo profissional↔paciente, procedimentos imutáveis com adendo, revisão da anamnese, acesso de emergência, leitura auditada, telas do profissional). Antes de começar, apresentar o plano ao autor (D-088, D-070 — impactos multiprofissionais A CONFIRMAR, ex.: psicologia). Q-014 resolvida (D-114).
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
@@ -187,6 +187,9 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 - [x] Testes do calendário: hora da clínica, posições e sobreposição (unitários, `calendario.spec.ts`) + marcar e check-in no navegador (E2E) — **CI verde**
 - [x] E2E de remarcar pelo navegador: arrasta 9h → 10h na semana, confirma com motivo (`cadastro-paciente.spec.ts`) (D-110) — **CI verde**
 - [x] Testes de concorrência de agendamento (4 recepcionistas no mesmo horário → 1 grava) — `AgendamentoControllerIT` — **CI verde**
+
+## Ajustes após a Fase 3
+- [x] Só o DEV cria/promove MASTER; o MASTER solicita ao DEV pela tela de Usuários, o DEV atende (cria com senha provisória) ou recusa; avisos em tempo real (V22) (D-114) — `SolicitacaoMasterIT`, `PerfilPermissoesTest`, `UsuarioServiceIT`, `UsuarioControllerIT`, Vitest, E2E — implementado — testes pendentes de execução
 
 ## Fase 4 — Prontuário
 - [ ] `Prontuario`, `VinculoProfissionalPaciente`, transferência

@@ -92,7 +92,7 @@
       <mat-form-field appearance="outline">
         <mat-label>Perfil</mat-label>
         <mat-select id="perfil" formControlName="perfil">
-          @for (p of perfis; track p.valor) {
+          @for (p of perfis(); track p.valor) {
             <mat-option [value]="p.valor">{{ p.rotulo }}</mat-option>
           }
         </mat-select>
@@ -165,3 +165,7 @@
     </mat-dialog-actions>
   </form>
 </ng-template>
+
+@if (meuPerfil() === 'DEV' || meuPerfil() === 'MASTER') {
+  <app-solicitacoes-master [perfil]="meuPerfil()!" (masterCriado)="carregar()" />
+}

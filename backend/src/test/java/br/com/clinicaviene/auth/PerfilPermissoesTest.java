@@ -6,7 +6,7 @@ import br.com.clinicaviene.enums.Perfil;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** Matriz completa de perfil × perfil (CONTEXTO §2, D-067, D-068). */
+/** Matriz completa de perfil × perfil (CONTEXTO §2, D-067, D-068, D-114: só o DEV cria MASTER). */
 public class PerfilPermissoesTest {
 
     @ParameterizedTest(name = "{0} cria {1}: {2}")
@@ -16,7 +16,7 @@ public class PerfilPermissoesTest {
         "DEV, ADMIN, true",
         "DEV, PROFISSIONAL, true",
         "MASTER, DEV, false",
-        "MASTER, MASTER, true",
+        "MASTER, MASTER, false",
         "MASTER, ADMIN, true",
         "MASTER, PROFISSIONAL, true",
         "ADMIN, DEV, false",

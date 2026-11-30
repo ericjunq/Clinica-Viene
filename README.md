@@ -54,7 +54,7 @@ Por lidar com dados de saúde, o projeto segue a **LGPD** como requisito de prim
 | --- | --- |
 | Login com senha + 2FA (aplicativo autenticador ou código por e-mail), códigos de recuperação | ✅ Concluído |
 | Sessões com renovação rotativa, recuperação de senha, limite de tentativas | ✅ Concluído |
-| Usuários e perfis (DEV, MASTER, ADMIN, PROFISSIONAL) com registro profissional | ✅ Concluído |
+| Usuários e perfis (DEV, MASTER, ADMIN, PROFISSIONAL) com registro profissional; novo MASTER só pelo DEV, a pedido do MASTER | ✅ Concluído |
 | Trilha de auditoria (somente inclusão) | ✅ Concluído |
 | Cadastro de pacientes: busca, pré-cadastro, responsável legal, contato e histórico de alterações | ✅ Concluído |
 | Termos LGPD versionados e consentimentos revogáveis (tela de configuração do MASTER) | ✅ Concluído |
@@ -224,7 +224,7 @@ Na primeira subida, com o banco vazio, o backend cria o usuário **DEV** definid
 1. Entre com o CPF e a senha provisória.
 2. O sistema obriga a **trocar a senha** e a **configurar o 2FA** (aplicativo autenticador ou e-mail).
 3. Guarde os **códigos de recuperação** exibidos.
-4. Crie o usuário **MASTER** (responsável pela clínica) e, depois, remova as linhas `DEV_INICIAL_*` do `.env`.
+4. Crie o usuário **MASTER** (responsável pela clínica — só o DEV cria MASTER; depois, um MASTER pede outro ao DEV pela tela de Usuários) e, depois, remova as linhas `DEV_INICIAL_*` do `.env`.
 5. Entre como MASTER e, em **Configurações**, carregue os textos de exemplo, revise e **publique** a política de privacidade e uma **ficha de saúde** (sem elas, o paciente não consegue concluir o cadastro).
 6. Em **Pacientes**, faça o pré-cadastro e gere o convite: link/QR para o celular do paciente ou **quiosque** num aparelho da clínica.
 

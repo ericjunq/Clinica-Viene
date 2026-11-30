@@ -3,9 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AtualizacaoUsuario,
+  NovaSolicitacaoMaster,
   NovoUsuario,
   Perfil,
   RegistroProfissional,
+  SolicitacaoMaster,
   StatusUsuario,
   Usuario,
 } from '../models/usuario.model';
@@ -36,5 +38,32 @@ export class UsuarioService {
 
   alterarStatus(id: string, status: StatusUsuario): Observable<Usuario> {
     return this.http.patch<Usuario>(`${this.api}/${id}/status`, { status });
+  }
+
+  // --- solicitações de novo MASTER (D-114): o MASTER pede, o DEV atende ou recusa ---
+
+  solicitacoesMaster(): Observable<SolicitacaoMaster[]> {
+    return this.http.get<SolicitacaoMaster[]>('/api/v1/solicitacoes-master');
+  }
+
+  solicitarMaster(pedido: NovaSolicitacaoMaster): Observable<SolicitacaoMaster> {
+    return this.http.post<SolicitacaoMaster>('/api/v1/solicitacoes-master', pedido);
+  }
+
+  /** O DEV cria o MASTER pedido com a senha provisória informada. */
+  atenderSolicitacaoMaster(id: string, senhaProvisoria: string): Observable<SolicitacaoMaster> {
+    return this.http.post<SolicitacaoMaster>(`/api/v1/solicitacoes-master/${id}/atender`, {
+      senhaProvisoria,
+    });
+  }
+
+  recusarSolicitacaoMaster(id: string, motivo: string | null): Observable<SolicitacaoMaster> {
+    return this.http.post<SolicitacaoMaster>(`/api/v1/solicitacoes-master/${id}/recusar`, {
+      motivo,
+    });
+  }
+
+  cancelarSolicitacaoMaster(id: string): Observable<SolicitacaoMaster> {
+    return this.http.post<SolicitacaoMaster>(`/api/v1/solicitacoes-master/${id}/cancelar`, null);
   }
 }

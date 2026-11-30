@@ -55,3 +55,30 @@ export interface NovoUsuario {
   ufRegistro: string | null;
   senhaProvisoria: string;
 }
+
+export type SituacaoSolicitacaoMaster = 'PENDENTE' | 'ATENDIDA' | 'RECUSADA' | 'CANCELADA';
+
+/** Pedido de um MASTER para o DEV criar outro MASTER (D-114). CPF sempre mascarado. */
+export interface SolicitacaoMaster {
+  id: string;
+  nomeCompleto: string;
+  cpfMascarado: string | null;
+  email: string;
+  telefone: string | null;
+  justificativa: string;
+  situacao: SituacaoSolicitacaoMaster;
+  solicitadoPor: string | null;
+  solicitadoEm: string;
+  respondidoPor: string | null;
+  respondidoEm: string | null;
+  respostaMotivo: string | null;
+  usuarioCriadoId: string | null;
+}
+
+export interface NovaSolicitacaoMaster {
+  nomeCompleto: string;
+  cpf: string;
+  email: string;
+  telefone: string | null;
+  justificativa: string;
+}

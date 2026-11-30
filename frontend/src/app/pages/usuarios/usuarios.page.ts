@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, inject, signal, viewChild } from '@angular/core';
+import { Component, OnInit, computed, TemplateRef, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -22,6 +22,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { UsuarioService } from '../../core/services/usuario.service';
 import { senhaForteValidator } from '../../core/validators/senha.validator';
 import { CpfMaskDirective } from '../../shared/cpf-mask/cpf-mask.directive';
+import { SolicitacoesMasterComponent } from './solicitacoes-master.component';
 
 const UFS = [
   'AC',
@@ -66,6 +67,7 @@ const UFS = [
     MatSelectModule,
     MatTableModule,
     CpfMaskDirective,
+    SolicitacoesMasterComponent,
   ],
   templateUrl: './usuarios.page.html',
   styleUrl: './usuarios.page.scss',
@@ -86,11 +88,18 @@ export class UsuariosPage implements OnInit {
   /** Usuário em edição (null = cadastro de novo usuário). */
   protected readonly emEdicao = signal<Usuario | null>(null);
 
-  protected readonly perfis: { rotulo: string; valor: Perfil }[] = [
+  private readonly todosPerfis: { rotulo: string; valor: Perfil }[] = [
     { rotulo: 'Dono(a) da clínica (MASTER)', valor: 'MASTER' },
     { rotulo: 'Recepção (ADMIN)', valor: 'ADMIN' },
     { rotulo: 'Profissional de saúde', valor: 'PROFISSIONAL' },
   ];
+  /** Só o DEV cria (ou promove a) MASTER; o MASTER pede pela seção de solicitações (D-114). */
+  protected readonly perfis = computed(() =>
+    this.eu()?.perfil === 'DEV'
+      ? this.todosPerfis
+      : this.todosPerfis.filter((p) => p.valor !== 'MASTER'),
+  );
+  protected readonly meuPerfil = computed(() => this.eu()?.perfil ?? null);
   protected readonly areas: AreaAtuacao[] = [
     'ODONTOLOGIA',
     'PSICOLOGIA',
@@ -297,7 +306,7 @@ export class UsuariosPage implements OnInit {
     });
   }
 
-  private carregar(): void {
+  protected carregar(): void {
     this.carregando.set(true);
     this.usuarioService.listar().subscribe({
       next: (lista) => {

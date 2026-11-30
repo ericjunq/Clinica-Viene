@@ -82,13 +82,15 @@ public class UsuarioServiceIT {
     }
 
     @Test
-    void devCriaMasterEMasterCriaMaster() {
+    void soDevCriaMaster() {
         UsuarioAutenticado dev = existente(Perfil.DEV);
 
         Usuario master = servico.criar(dados(Perfil.MASTER), dev);
-        Usuario outroMaster = servico.criar(dados(Perfil.MASTER), autenticado(master));
 
-        assertThat(outroMaster.getPerfil()).isEqualTo(Perfil.MASTER);
+        assertThat(master.getPerfil()).isEqualTo(Perfil.MASTER);
+        // D-114: o MASTER pede ao DEV (solicitação), não cria
+        assertThatThrownBy(() -> servico.criar(dados(Perfil.MASTER), autenticado(master)))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     }
 
     @Test

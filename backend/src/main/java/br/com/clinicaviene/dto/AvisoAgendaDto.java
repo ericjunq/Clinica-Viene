@@ -3,8 +3,8 @@ package br.com.clinicaviene.dto;
 import java.util.UUID;
 
 /**
- * Aviso pessoal em tempo real sobre os horários (D-113): bloqueio feito por outra pessoa, pedido de bloqueio novo,
- * respondido ou cancelado. O texto já vem pronto (hora da clínica); sem dado clínico.
+ * Aviso pessoal em tempo real (D-113, D-114): bloqueio feito por outra pessoa, pedido de bloqueio novo, respondido ou
+ * cancelado; solicitação de novo MASTER. O texto já vem pronto (hora da clínica); sem dado clínico.
  */
 public record AvisoAgendaDto(String tipo, UUID referenciaId, String texto) {
 
@@ -13,4 +13,8 @@ public record AvisoAgendaDto(String tipo, UUID referenciaId, String texto) {
     public static final String PEDIDO_BLOQUEIO = "PEDIDO_BLOQUEIO";
     public static final String PEDIDO_BLOQUEIO_RESPONDIDO = "PEDIDO_BLOQUEIO_RESPONDIDO";
     public static final String PEDIDO_BLOQUEIO_CANCELADO = "PEDIDO_BLOQUEIO_CANCELADO";
+    /** Para o DEV: um MASTER pediu a criação de outro MASTER (D-114). */
+    public static final String SOLICITACAO_MASTER = "SOLICITACAO_MASTER";
+    /** Para o MASTER que pediu: o DEV atendeu ou recusou. */
+    public static final String SOLICITACAO_MASTER_RESPONDIDA = "SOLICITACAO_MASTER_RESPONDIDA";
 }

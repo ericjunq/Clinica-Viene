@@ -1,9 +1,9 @@
 package br.com.clinicaviene.dto;
 
-import jakarta.validation.constraints.NotBlank;
 
 /** O DEV cria o MASTER pedido, definindo a senha provisória (trocada no primeiro acesso). */
-public record AtenderSolicitacaoMasterRequest(@NotBlank String senhaProvisoria) {
+/** {@code senhaProvisoria}: obrigatória no pedido de novo MASTER; ignorada na promoção (o usuário já tem senha). */
+public record AtenderSolicitacaoMasterRequest(String senhaProvisoria) {
 
     @Override
     public String toString() {

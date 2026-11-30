@@ -2,6 +2,7 @@ package br.com.clinicaviene.controller;
 
 import br.com.clinicaviene.auth.UsuarioAutenticadoProvider;
 import br.com.clinicaviene.dto.AtenderSolicitacaoMasterRequest;
+import br.com.clinicaviene.dto.NovaPromocaoMasterRequest;
 import br.com.clinicaviene.dto.NovaSolicitacaoMasterRequest;
 import br.com.clinicaviene.dto.RecusarSolicitacaoMasterRequest;
 import br.com.clinicaviene.dto.SolicitacaoMasterResponse;
@@ -37,6 +38,14 @@ public class SolicitacaoMasterController {
     @ResponseStatus(HttpStatus.CREATED)
     public SolicitacaoMasterResponse solicitar(@Valid @RequestBody NovaSolicitacaoMasterRequest request) {
         return solicitacaoService.solicitar(request, usuarioAutenticadoProvider.obter());
+    }
+
+    /** Promover um ADMIN a MASTER (D-117): o DEV aprova ou recusa como nos demais pedidos. */
+    @PostMapping("/promocao")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SolicitacaoMasterResponse solicitarPromocao(@Valid @RequestBody NovaPromocaoMasterRequest request) {
+        return solicitacaoService.solicitarPromocao(
+                request.usuarioId(), request.justificativa(), usuarioAutenticadoProvider.obter());
     }
 
     @PostMapping("/{id}/atender")

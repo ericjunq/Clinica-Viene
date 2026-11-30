@@ -11,6 +11,9 @@ import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.enums.SituacaoSolicitacaoMaster;
+import br.com.clinicaviene.enums.StatusUsuario;
+import br.com.clinicaviene.enums.TipoSolicitacaoMaster;
+import br.com.clinicaviene.exceptions.ConflitoException;
 import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.SolicitacaoMasterRepository;
@@ -28,6 +31,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SolicitacaoMasterService {
 
     private static final String ENTIDADE = "SolicitacaoMaster";
+    private static final String PENDENTE_MESMA_PESSOA = "Já existe uma solicitação pendente para esta pessoa.";
 
     /** Evento para os avisos em tempo real (só o id: os eventos ficam guardados — D-108). */
     public record SolicitacaoMasterAlterada(UUID solicitacaoId) {}
@@ -67,17 +72,60 @@ public class SolicitacaoMasterService {
         if (usuarioRepository.existsByCpfHash(hash)) {
             throw new RegraNegocioException("Já existe um usuário com este CPF.");
         }
-        if (solicitacaoRepository.existsByCpfHashAndSituacao(hash, SituacaoSolicitacaoMaster.PENDENTE)) {
-            throw new RegraNegocioException("Já existe uma solicitação pendente para este CPF.");
+        String email = pedido.email().trim().toLowerCase();
+        // conferido já aqui (e de novo ao atender): o DEV não descobre só na hora de criar
+        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
+            throw new RegraNegocioException("Já existe um usuário com este e-mail.");
         }
+        exigirSemPendente(hash);
         String telefone = pedido.telefone() == null || pedido.telefone().isBlank() ? null : pedido.telefone().trim();
-        SolicitacaoMaster s = solicitacaoRepository.save(new SolicitacaoMaster(
-                pedido.nomeCompleto().trim(), cpf, hash, pedido.email().trim().toLowerCase(), telefone,
-                pedido.justificativa().trim(), ator.id(), agora()));
-        auditoriaService.registrar(
-                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.SOLICITACAO_MASTER_CRIADA, ENTIDADE, s.getId()));
+        return registrar(new SolicitacaoMaster(
+                pedido.nomeCompleto().trim(), cpf, hash, email, telefone, pedido.justificativa().trim(), ator.id(),
+                agora()));
+    }
+
+    /** O MASTER pede ao DEV que promova um ADMIN ativo a MASTER (D-117). */
+    @Transactional
+    public SolicitacaoMasterResponse solicitarPromocao(UUID usuarioId, String justificativa, UsuarioAutenticado ator) {
+        if (ator.perfil() != Perfil.MASTER) {
+            throw new AccessDeniedException("Só o MASTER solicita um novo MASTER");
+        }
+        Usuario admin = adminAtivo(usuarioId);
+        exigirSemPendente(admin.getCpfHash());
+        return registrar(SolicitacaoMaster.promocao(admin, admin.getCpfHash(), justificativa.trim(), ator.id(), agora()));
+    }
+
+    /**
+     * Grava, audita e avisa. Duas solicitações para a mesma pessoa ao mesmo tempo: o índice único do banco segura a
+     * segunda, que vira 409 com a mesma mensagem da conferência.
+     */
+    private SolicitacaoMasterResponse registrar(SolicitacaoMaster nova) {
+        SolicitacaoMaster s;
+        try {
+            s = solicitacaoRepository.saveAndFlush(nova);
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflitoException(PENDENTE_MESMA_PESSOA);
+        }
+        auditoriaService.registrar(RegistroAuditoria.sobre(
+                s.getSolicitadoPor(), AcaoAuditoria.SOLICITACAO_MASTER_CRIADA, ENTIDADE, s.getId()));
         eventos.publishEvent(new SolicitacaoMasterAlterada(s.getId()));
         return respostas(List.of(s)).getFirst();
+    }
+
+    private void exigirSemPendente(String cpfHash) {
+        if (solicitacaoRepository.existsByCpfHashAndSituacao(cpfHash, SituacaoSolicitacaoMaster.PENDENTE)) {
+            throw new RegraNegocioException(PENDENTE_MESMA_PESSOA);
+        }
+    }
+
+    /** Só um ADMIN ativo pode ser promovido (PROFISSIONAL perderia registro e agenda — D-117). */
+    private Usuario adminAtivo(UUID id) {
+        Usuario u = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
+        if (u.getPerfil() != Perfil.ADMIN || u.getStatus() != StatusUsuario.ATIVO) {
+            throw new RegraNegocioException("Só um usuário ADMIN ativo pode ser promovido a MASTER.");
+        }
+        return u;
     }
 
     /** DEV: todas (as pendentes primeiro na tela); MASTER: as que ele fez. */
@@ -90,7 +138,11 @@ public class SolicitacaoMasterService {
         };
     }
 
-    /** O DEV cria o MASTER com os dados da solicitação (mesmas regras do cadastro de usuário). */
+    /**
+     * Novo MASTER: o DEV cria o usuário com os dados da solicitação e a senha provisória (mesmas regras do cadastro de
+     * usuário). Promoção: o DEV muda o perfil do ADMIN para MASTER (mesmas regras da mudança de perfil; as sessões
+     * dele caem — D-086).
+     */
     @Transactional
     public SolicitacaoMasterResponse atender(UUID id, String senhaProvisoria, UsuarioAutenticado ator) {
         exigirDev(ator);
@@ -98,12 +150,23 @@ public class SolicitacaoMasterService {
         if (s.getSituacao() != SituacaoSolicitacaoMaster.PENDENTE) {
             throw new RegraNegocioException("Esta solicitação já foi respondida ou cancelada.");
         }
-        Usuario criado = usuarioService.criar(
-                new NovoUsuarioDto(
-                        s.getNomeCompleto(), s.getCpf(), s.getEmail(), s.getTelefone(), Perfil.MASTER, null, null, null,
-                        null, senhaProvisoria),
-                ator);
-        s.atender(ator.id(), criado.getId(), agora());
+        UUID criado = null;
+        if (s.getTipo() == TipoSolicitacaoMaster.PROMOCAO) {
+            // o ADMIN pode ter sido desativado ou mudado de perfil enquanto o pedido esperava
+            adminAtivo(s.getUsuarioAlvoId());
+            usuarioService.alterarPerfil(s.getUsuarioAlvoId(), Perfil.MASTER, null, ator);
+        } else {
+            if (senhaProvisoria == null || senhaProvisoria.isBlank()) {
+                throw new RegraNegocioException("Defina a senha provisória do novo MASTER.");
+            }
+            criado = usuarioService.criar(
+                            new NovoUsuarioDto(
+                                    s.getNomeCompleto(), s.getCpf(), s.getEmail(), s.getTelefone(), Perfil.MASTER, null,
+                                    null, null, null, senhaProvisoria),
+                            ator)
+                    .getId();
+        }
+        s.atender(ator.id(), criado, agora());
         solicitacaoRepository.flush();
         auditoriaService.registrar(
                 RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.SOLICITACAO_MASTER_ATENDIDA, ENTIDADE, id));
@@ -159,7 +222,7 @@ public class SolicitacaoMasterService {
                 .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
         return lista.stream()
                 .map(s -> new SolicitacaoMasterResponse(
-                        s.getId(), s.getNomeCompleto(), UsuarioResponse.mascararCpf(s.getCpf()), s.getEmail(),
+                        s.getId(), s.getTipo(), s.getUsuarioAlvoId(), s.getNomeCompleto(), UsuarioResponse.mascararCpf(s.getCpf()), s.getEmail(),
                         s.getTelefone(), s.getJustificativa(), s.getSituacao(), nomes.get(s.getSolicitadoPor()),
                         s.getSolicitadoEm(), s.getRespondidoPor() == null ? null : nomes.get(s.getRespondidoPor()),
                         s.getRespondidoEm(), s.getRespostaMotivo(), s.getUsuarioCriadoId()))

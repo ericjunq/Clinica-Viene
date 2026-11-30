@@ -167,5 +167,9 @@
 </ng-template>
 
 @if (meuPerfil() === 'DEV' || meuPerfil() === 'MASTER') {
-  <app-solicitacoes-master [perfil]="meuPerfil()!" (masterCriado)="carregar()" />
+  <app-solicitacoes-master
+    [perfil]="meuPerfil()!"
+    [usuarios]="usuarios()"
+    (masterCriado)="carregar()"
+  />
 }

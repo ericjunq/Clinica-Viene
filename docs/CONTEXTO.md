@@ -34,7 +34,7 @@ O sistema será construído **em partes** (ver `docs/CHECKLIST.md`), não de uma
 Regras:
 
 - Usuários internos fazem login com **CPF + senha**, com **2FA** (TOTP ou código por e-mail). O usuário é localizado pelo `cpf_hash` do CPF informado (D-061).
-- Somente DEV e MASTER criam usuários ADMIN/PROFISSIONAL. **Só o DEV cria (ou promove a) MASTER**; o MASTER **solicita** um novo MASTER ao DEV (nome, CPF, e-mail, justificativa), que atende — o usuário é criado com esses dados e a senha provisória definida pelo DEV — ou recusa (D-114). **Nenhum endpoint cria DEV** (D-067).
+- Somente DEV e MASTER criam usuários ADMIN/PROFISSIONAL. **Só o DEV cria (ou promove a) MASTER**; o MASTER **solicita** um novo MASTER ao DEV (nome, CPF, e-mail, justificativa), que atende — o usuário é criado com esses dados e a senha provisória definida pelo DEV — ou recusa (D-114); ou pede a **promoção de um ADMIN** ativo, que o DEV aprova ou recusa (D-117). **Nenhum endpoint cria DEV** (D-067).
 - **Primeiro acesso (D-048)**: o inicializador cria o usuário DEV a partir de variáveis de ambiente, uma única vez, só com o banco sem usuários (auditado); o DEV cria o MASTER pelo sistema. Senha provisória → troca e cadastro de 2FA obrigatórios no primeiro login.
 - **Status (D-068)**: apenas `ATIVO` e `INATIVO`; usuário nunca é apagado. MASTER ativa/desativa qualquer usuário exceto DEV; DEV ativa/desativa ADMIN e PROFISSIONAL. Desativar revoga todas as sessões na hora, e o status é checado a cada requisição — inativo não acessa nada. Desativar um MASTER: só manualmente no banco, pelo DEV (fora do sistema, registrar o motivo).
 - **Edição e mudança de perfil (D-086)**: edita nome/e-mail/telefone/registro quem pode alterar o status (e o próprio gestor nos próprios dados); **CPF não muda**. Mudar perfil: nunca de/para DEV, nunca o próprio, exige poder criar o perfil novo; derruba as sessões. O perfil usado nas regras vem do banco a cada requisição (não do token).
@@ -337,7 +337,7 @@ AdendoProcedimento(id, procedimento_id, autor_id, texto, documento_id, createdAt
 Consultorio(id, nome, ativo)
 DisponibilidadeProfissional(id, profissional_id, consultorio_id, diaSemana, horaInicio, horaFim, vigenciaInicio, vigenciaFim)
 ExcecaoAgenda(id, profissional_id, consultorio_id?, inicio, fim, tipo, motivo)
-SolicitacaoMaster(id, nomeCompleto, cpf (cifrado), cpf_hash, email, telefone?, justificativa, situacao PENDENTE|ATENDIDA|RECUSADA|CANCELADA, solicitadoPor, solicitadoEm, respondidoPor?, respondidoEm?, respostaMotivo?, usuarioCriado_id?)   (D-114)
+SolicitacaoMaster(id, tipo NOVO|PROMOCAO, usuarioAlvo_id? (promoção), nomeCompleto, cpf (cifrado), cpf_hash, email, telefone?, justificativa, situacao PENDENTE|ATENDIDA|RECUSADA|CANCELADA, solicitadoPor, solicitadoEm, respondidoPor?, respondidoEm?, respostaMotivo?, usuarioCriado_id? (novo atendido))   (D-114, D-117)
 PedidoBloqueio(id, profissional_id, consultorio_id?, inicio, fim, motivo, situacao PENDENTE|APROVADO|RECUSADO|CANCELADO, pedidoPor, pedidoEm, respondidoPor?, respondidoEm?, excecao_id?)   (D-113)
 BloqueioConsultorio(id, consultorio_id, inicio, fim, motivo, criadoPor, criadoEm, canceladoPor?, canceladoEm?)   (D-113)
 Agendamento(id, paciente_id, profissional_id, consultorio_id, periodo tstzrange, categoriaPrevista, status, motivoCancelamento, agendamentoOrigem_id?, createdAt)

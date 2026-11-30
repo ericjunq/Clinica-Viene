@@ -58,9 +58,15 @@ export interface NovoUsuario {
 
 export type SituacaoSolicitacaoMaster = 'PENDENTE' | 'ATENDIDA' | 'RECUSADA' | 'CANCELADA';
 
-/** Pedido de um MASTER para o DEV criar outro MASTER (D-114). CPF sempre mascarado. */
+/** NOVO: criar um MASTER; PROMOCAO: promover um ADMIN existente (D-117). */
+export type TipoSolicitacaoMaster = 'NOVO' | 'PROMOCAO';
+
+/** Pedido de um MASTER para o DEV criar outro MASTER ou promover um ADMIN (D-114, D-117). CPF sempre mascarado. */
 export interface SolicitacaoMaster {
   id: string;
+  tipo: TipoSolicitacaoMaster;
+  /** ADMIN a promover (só no tipo PROMOCAO). */
+  usuarioAlvoId: string | null;
   nomeCompleto: string;
   cpfMascarado: string | null;
   email: string;

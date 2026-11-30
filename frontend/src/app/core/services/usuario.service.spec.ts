@@ -88,4 +88,18 @@ describe('UsuarioService', () => {
     r3.flush({ id: 's2', situacao: 'RECUSADA' });
     await recusar;
   });
+
+  it('pede a promoção de um ADMIN e o DEV aprova sem senha (D-117)', async () => {
+    const pedir = firstValueFrom(servico.solicitarPromocaoMaster('u1', 'Vai dividir a gestão'));
+    const r1 = http.expectOne('/api/v1/solicitacoes-master/promocao');
+    expect(r1.request.body).toEqual({ usuarioId: 'u1', justificativa: 'Vai dividir a gestão' });
+    r1.flush({ id: 's3', tipo: 'PROMOCAO', situacao: 'PENDENTE' });
+    expect((await pedir).tipo).toBe('PROMOCAO');
+
+    const aprovar = firstValueFrom(servico.atenderSolicitacaoMaster('s3', null));
+    const r2 = http.expectOne('/api/v1/solicitacoes-master/s3/atender');
+    expect(r2.request.body).toEqual({ senhaProvisoria: null });
+    r2.flush({ id: 's3', situacao: 'ATENDIDA' });
+    await aprovar;
+  });
 });

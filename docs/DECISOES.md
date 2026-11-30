@@ -489,6 +489,13 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - Toda leitura e gravação auditada; ADMIN, MASTER e DEV nunca leem conteúdo clínico (D-088); regra ArchUnit para cada repository novo de dado de saúde (D-105).
 - Ordem: 4A vínculo + leitura/revisão da ficha de saúde · 4B configuração por área · 4C registro de atendimento + adendo · 4D acesso de emergência · 4E telas do profissional, bloqueios e E2E.
 
+**D-117 — Promover ADMIN a MASTER, com autorização do DEV; ajustes da solicitação** · 2026-11-30 · Detalha a D-114
+- Pedido do autor: além de pedir um MASTER novo, o MASTER pode pedir ao DEV a **promoção de um ADMIN** a MASTER (`POST /api/v1/solicitacoes-master/promocao`: usuário + justificativa). Só **ADMIN ativo** (PROFISSIONAL ficaria sem registro e agenda — outra conversa, se um dia precisar). Nome, CPF (cifrado) e e-mail são copiados do ADMIN no momento do pedido.
+- O DEV **aprova** (sem senha: o perfil muda pela mesma regra da mudança de perfil — sessões dele caem, auditoria `USUARIO_PERFIL_ALTERADO`, D-086) ou recusa. Se o ADMIN foi desativado ou mudou de perfil enquanto o pedido esperava, a aprovação é recusada.
+- **Um pedido pendente por pessoa**, de qualquer tipo (o índice por CPF vale para os dois).
+- **Schema**: aprovado pelo autor editar o `CREATE TABLE` da V22 (colunas `tipo` e `usuario_alvo_id`) em vez de um `ALTER` — só há dados fictícios. Banco local que já rodou a V22 acusa checksum diferente no Flyway: recriar com `docker compose down -v` (mesma exceção da D-101; a regra geral da D-047 continua).
+- **Ajustes da revisão da D-114**: (1) e-mail de usuário existente é recusado já no pedido (antes só ao atender); (2) duas solicitações simultâneas para a mesma pessoa: a segunda, barrada pelo índice único, vira **409** com mensagem clara (`ConflitoException`, genérica para conflitos de gravação) em vez de erro genérico; (3) senha provisória só é exigida no pedido de MASTER novo.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 
@@ -555,6 +562,7 @@ Critérios: custo por documento, API, assinatura presencial em tablet, pacote de
 **D-039 — Prazo de validade da anamnese** · ~~A CONFIRMAR~~ → 12 meses, configurável (D-092)
 
 **D-040 — Prazo de retenção do prontuário e política de retenção dos demais dados** · A CONFIRMAR com advogado
+Incluir na política (anotado em 2026-11-30): **solicitações de MASTER recusadas/canceladas** guardam nome, CPF cifrado e e-mail indefinidamente (D-114/D-117) — definir prazo e limpeza/anonimização por job quando a política existir.
 
 **D-041 — Hospedagem (provedor, região) e backups** · A CONFIRMAR
 

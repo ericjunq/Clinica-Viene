@@ -1,6 +1,7 @@
 package br.com.clinicaviene.entity;
 
 import br.com.clinicaviene.enums.SituacaoSolicitacaoMaster;
+import br.com.clinicaviene.enums.TipoSolicitacaoMaster;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.util.CampoCriptografadoConverter;
 import br.com.clinicaviene.util.IdUtils;
@@ -28,6 +29,14 @@ public class SolicitacaoMaster {
 
     @Id
     private UUID id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10, updatable = false)
+    private TipoSolicitacaoMaster tipo;
+
+    /** ADMIN a promover (só no tipo PROMOCAO — D-117). */
+    @Column(name = "usuario_alvo_id", updatable = false)
+    private UUID usuarioAlvoId;
 
     @Column(name = "nome_completo", nullable = false, length = 150, updatable = false)
     private String nomeCompleto;
@@ -75,6 +84,7 @@ public class SolicitacaoMaster {
     @Column(nullable = false)
     private long versao;
 
+    /** Pedido de novo MASTER. */
     public SolicitacaoMaster(
             String nomeCompleto,
             String cpf,
@@ -84,7 +94,31 @@ public class SolicitacaoMaster {
             String justificativa,
             UUID solicitadoPor,
             Instant agora) {
+        this(TipoSolicitacaoMaster.NOVO, null, nomeCompleto, cpf, cpfHash, email, telefone, justificativa, solicitadoPor, agora);
+    }
+
+    /** Pedido de promoção de um ADMIN a MASTER (D-117): nome, CPF e e-mail copiados do ADMIN no momento do pedido. */
+    public static SolicitacaoMaster promocao(
+            Usuario admin, String cpfHash, String justificativa, UUID solicitadoPor, Instant agora) {
+        return new SolicitacaoMaster(
+                TipoSolicitacaoMaster.PROMOCAO, admin.getId(), admin.getNomeCompleto(), admin.getCpf(), cpfHash,
+                admin.getEmail(), admin.getTelefone(), justificativa, solicitadoPor, agora);
+    }
+
+    private SolicitacaoMaster(
+            TipoSolicitacaoMaster tipo,
+            UUID usuarioAlvoId,
+            String nomeCompleto,
+            String cpf,
+            String cpfHash,
+            String email,
+            String telefone,
+            String justificativa,
+            UUID solicitadoPor,
+            Instant agora) {
         this.id = IdUtils.novoId();
+        this.tipo = tipo;
+        this.usuarioAlvoId = usuarioAlvoId;
         this.nomeCompleto = nomeCompleto;
         this.cpf = cpf;
         this.cpfHash = cpfHash;
@@ -96,6 +130,7 @@ public class SolicitacaoMaster {
         this.solicitadoEm = agora;
     }
 
+    /** {@code usuarioCriado}: o MASTER criado (tipo NOVO); nulo na promoção (o usuário é o alvo). */
     public void atender(UUID dev, UUID usuarioCriado, Instant agora) {
         responder(SituacaoSolicitacaoMaster.ATENDIDA, dev, null, agora);
         this.usuarioCriadoId = usuarioCriado;

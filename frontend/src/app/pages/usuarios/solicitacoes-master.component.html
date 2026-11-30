@@ -1,17 +1,19 @@
 <section class="solicitacoes" aria-labelledby="titulo-solicitacoes">
   <div class="cabecalho">
-    <h2 id="titulo-solicitacoes">{{ ehDev() ? 'Pedidos de novo MASTER' : 'Novo MASTER' }}</h2>
-    @if (!ehDev() && !pedindo()) {
+    <h2 id="titulo-solicitacoes">{{ ehDev() ? 'Pedidos de MASTER' : 'Novo MASTER' }}</h2>
+    @if (!ehDev() && !pedindo() && !promovendo()) {
       <button mat-stroked-button (click)="abrirPedido()">Solicitar novo MASTER</button>
+      <button mat-stroked-button (click)="abrirPromocao()">Promover um ADMIN</button>
     }
   </div>
   <p class="nota">
     @if (ehDev()) {
-      Só o DEV cria MASTER. Confira o pedido, defina a senha provisória e repasse à pessoa (ela
-      troca no primeiro acesso).
+      Só o DEV cria ou promove MASTER. Novo MASTER: confira o pedido, defina a senha provisória e
+      repasse à pessoa (ela troca no primeiro acesso). Promoção: o ADMIN vira MASTER e entra de
+      novo.
     } @else {
-      Só o DEV cria um novo MASTER (dono/a da clínica). Envie o pedido com a justificativa; você
-      recebe um aviso quando ele responder.
+      Só o DEV cria um novo MASTER (dono/a da clínica) ou promove um ADMIN. Envie o pedido com a
+      justificativa; você recebe um aviso quando ele responder.
     }
   </p>
 
@@ -57,6 +59,37 @@
     </form>
   }
 
+  @if (promovendo()) {
+    <form class="formulario pedido" (ngSubmit)="enviarPromocao()">
+      <mat-form-field appearance="outline">
+        <mat-label>ADMIN a promover</mat-label>
+        <mat-select id="promocao-usuario" name="usuario" [(ngModel)]="promocao.usuarioId">
+          @for (u of admins(); track u.id) {
+            <mat-option [value]="u.id">{{ u.nomeCompleto }}</mat-option>
+          }
+        </mat-select>
+        @if (!admins().length) {
+          <mat-hint>Nenhum ADMIN ativo.</mat-hint>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Justificativa</mat-label>
+        <textarea
+          matInput
+          id="promocao-justificativa"
+          name="justificativa"
+          [(ngModel)]="promocao.justificativa"
+          maxlength="500"
+          rows="2"
+        ></textarea>
+      </mat-form-field>
+      <div class="acoes">
+        <button mat-button type="button" (click)="promovendo.set(false)">Cancelar</button>
+        <button mat-flat-button type="submit" [disabled]="ocupado()">Enviar pedido ao DEV</button>
+      </div>
+    </form>
+  }
+
   @if (erro(); as e) {
     <p class="alerta erro" role="alert">{{ e }}</p>
   }
@@ -65,6 +98,9 @@
     @for (s of pendentes(); track s.id) {
       <li class="pendente" [attr.data-testid]="'solicitacao-' + s.nomeCompleto">
         <div>
+          @if (s.tipo === 'PROMOCAO') {
+            <span class="etiqueta">promoção de ADMIN</span>
+          }
           <strong>{{ s.nomeCompleto }}</strong>
           <span class="nota">{{ s.cpfMascarado }} · {{ s.email }}</span>
           <div class="nota">
@@ -110,7 +146,13 @@
             </div>
           } @else {
             <span class="acoes">
-              <button mat-flat-button (click)="iniciarAtendimento(s)">Criar MASTER</button>
+              @if (s.tipo === 'PROMOCAO') {
+                <button mat-flat-button (click)="aprovarPromocao(s)" [disabled]="ocupado()">
+                  Aprovar promoção
+                </button>
+              } @else {
+                <button mat-flat-button (click)="iniciarAtendimento(s)">Criar MASTER</button>
+              }
               <button mat-button (click)="iniciarRecusa(s)">Recusar</button>
             </span>
           }
@@ -124,7 +166,8 @@
     @for (s of respondidas(); track s.id) {
       <li class="respondida">
         <div>
-          {{ s.nomeCompleto }} <span class="nota">{{ s.cpfMascarado }}</span>
+          {{ s.tipo === 'PROMOCAO' ? 'Promoção:' : 'Novo:' }} {{ s.nomeCompleto }}
+          <span class="nota">{{ s.cpfMascarado }}</span>
           @if (s.respostaMotivo) {
             <div class="nota">Motivo: {{ s.respostaMotivo }}</div>
           }

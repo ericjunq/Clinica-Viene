@@ -50,8 +50,19 @@ export class UsuarioService {
     return this.http.post<SolicitacaoMaster>('/api/v1/solicitacoes-master', pedido);
   }
 
-  /** O DEV cria o MASTER pedido com a senha provisória informada. */
-  atenderSolicitacaoMaster(id: string, senhaProvisoria: string): Observable<SolicitacaoMaster> {
+  /** O MASTER pede ao DEV a promoção de um ADMIN a MASTER (D-117). */
+  solicitarPromocaoMaster(usuarioId: string, justificativa: string): Observable<SolicitacaoMaster> {
+    return this.http.post<SolicitacaoMaster>('/api/v1/solicitacoes-master/promocao', {
+      usuarioId,
+      justificativa,
+    });
+  }
+
+  /** O DEV cria o MASTER pedido (com a senha provisória) ou aprova a promoção (sem senha). */
+  atenderSolicitacaoMaster(
+    id: string,
+    senhaProvisoria: string | null,
+  ): Observable<SolicitacaoMaster> {
     return this.http.post<SolicitacaoMaster>(`/api/v1/solicitacoes-master/${id}/atender`, {
       senhaProvisoria,
     });

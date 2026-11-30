@@ -4,6 +4,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable } from 'rxjs';
 import { mensagemDeErro } from '../../core/models/erro.model';
@@ -11,6 +12,7 @@ import {
   Perfil,
   SituacaoSolicitacaoMaster,
   SolicitacaoMaster,
+  Usuario,
 } from '../../core/models/usuario.model';
 import { UsuarioService } from '../../core/services/usuario.service';
 import { senhaForteValidator } from '../../core/validators/senha.validator';
@@ -18,14 +20,15 @@ import { CpfMaskDirective } from '../../shared/cpf-mask/cpf-mask.directive';
 
 export const ROTULO_SITUACAO_SOLICITACAO: Record<SituacaoSolicitacaoMaster, string> = {
   PENDENTE: 'Aguardando o DEV',
-  ATENDIDA: 'MASTER criado',
+  ATENDIDA: 'Atendida',
   RECUSADA: 'Recusada',
   CANCELADA: 'Cancelada',
 };
 
 /**
- * Solicitações de novo MASTER (D-114). Só o DEV cria MASTER: o MASTER pede aqui (com justificativa) e acompanha; o
- * DEV vê os pedidos, cria o MASTER definindo a senha provisória ou recusa.
+ * Solicitações de MASTER (D-114, D-117). Só o DEV cria ou promove MASTER: o MASTER pede aqui um novo MASTER ou a
+ * promoção de um ADMIN (com justificativa) e acompanha; o DEV vê os pedidos e cria o MASTER (definindo a senha
+ * provisória), aprova a promoção ou recusa.
  */
 @Component({
   selector: 'app-solicitacoes-master',
@@ -36,20 +39,30 @@ export const ROTULO_SITUACAO_SOLICITACAO: Record<SituacaoSolicitacaoMaster, stri
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     CpfMaskDirective,
   ],
   templateUrl: './solicitacoes-master.component.html',
   styleUrl: './solicitacoes-master.component.scss',
 })
 export class SolicitacoesMasterComponent implements OnInit {
-  private readonly usuarios = inject(UsuarioService);
+  private readonly usuarioService = inject(UsuarioService);
   private readonly avisos = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
 
   /** Perfil de quem está na tela: MASTER pede; DEV atende. */
   readonly perfil = input.required<Perfil>();
-  /** Um MASTER foi criado: a lista de usuários recarrega. */
+  /** Usuários da tela (o MASTER escolhe o ADMIN a promover). */
+  readonly usuarios = input<Usuario[]>([]);
+  /** Um MASTER foi criado ou promovido: a lista de usuários recarrega. */
   readonly masterCriado = output<void>();
+
+  protected readonly admins = computed(() =>
+    this.usuarios().filter((u) => u.perfil === 'ADMIN' && u.status === 'ATIVO'),
+  );
+  /** Formulário aberto pelo MASTER: pedido de novo MASTER ou de promoção. */
+  protected readonly promovendo = signal(false);
+  protected promocao = { usuarioId: '', justificativa: '' };
 
   protected readonly rotulo = ROTULO_SITUACAO_SOLICITACAO;
   protected readonly solicitacoes = signal<SolicitacaoMaster[]>([]);
@@ -91,7 +104,39 @@ export class SolicitacoesMasterComponent implements OnInit {
   protected abrirPedido(): void {
     this.form.reset();
     this.erro.set(null);
+    this.promovendo.set(false);
     this.pedindo.set(true);
+  }
+
+  protected abrirPromocao(): void {
+    this.promocao = { usuarioId: '', justificativa: '' };
+    this.erro.set(null);
+    this.pedindo.set(false);
+    this.promovendo.set(true);
+  }
+
+  protected enviarPromocao(): void {
+    const p = this.promocao;
+    if (!p.usuarioId || !p.justificativa.trim()) {
+      this.erro.set('Escolha o ADMIN e escreva a justificativa.');
+      return;
+    }
+    this.executar(
+      this.usuarioService.solicitarPromocaoMaster(p.usuarioId, p.justificativa.trim()),
+      'Pedido de promoção enviado ao DEV.',
+      () => this.promovendo.set(false),
+    );
+  }
+
+  /** O DEV aprova a promoção: o ADMIN vira MASTER (as sessões dele caem). */
+  protected aprovarPromocao(s: SolicitacaoMaster): void {
+    if (!window.confirm(`Promover ${s.nomeCompleto} a MASTER? A pessoa precisará entrar de novo.`))
+      return;
+    this.executar(
+      this.usuarioService.atenderSolicitacaoMaster(s.id, null),
+      `${s.nomeCompleto} agora é MASTER.`,
+      () => this.masterCriado.emit(),
+    );
   }
 
   protected enviarPedido(): void {
@@ -101,7 +146,7 @@ export class SolicitacoesMasterComponent implements OnInit {
     }
     const v = this.form.getRawValue();
     this.executar(
-      this.usuarios.solicitarMaster({
+      this.usuarioService.solicitarMaster({
         nomeCompleto: v.nomeCompleto.trim(),
         cpf: v.cpf,
         email: v.email.trim(),
@@ -115,7 +160,7 @@ export class SolicitacoesMasterComponent implements OnInit {
 
   protected cancelar(s: SolicitacaoMaster): void {
     if (!window.confirm(`Cancelar o pedido de novo MASTER (${s.nomeCompleto})?`)) return;
-    this.executar(this.usuarios.cancelarSolicitacaoMaster(s.id), 'Pedido cancelado.');
+    this.executar(this.usuarioService.cancelarSolicitacaoMaster(s.id), 'Pedido cancelado.');
   }
 
   protected iniciarAtendimento(s: SolicitacaoMaster): void {
@@ -130,7 +175,7 @@ export class SolicitacoesMasterComponent implements OnInit {
       return;
     }
     this.executar(
-      this.usuarios.atenderSolicitacaoMaster(s.id, this.senhaControle.value),
+      this.usuarioService.atenderSolicitacaoMaster(s.id, this.senhaControle.value),
       `MASTER ${s.nomeCompleto} criado. Repasse a senha provisória (troca obrigatória no primeiro acesso).`,
       () => {
         this.atendendo.set(null);
@@ -147,7 +192,7 @@ export class SolicitacoesMasterComponent implements OnInit {
 
   protected recusar(s: SolicitacaoMaster): void {
     this.executar(
-      this.usuarios.recusarSolicitacaoMaster(s.id, this.motivoRecusa.trim() || null),
+      this.usuarioService.recusarSolicitacaoMaster(s.id, this.motivoRecusa.trim() || null),
       'Pedido recusado.',
       () => this.recusando.set(null),
     );
@@ -155,7 +200,7 @@ export class SolicitacoesMasterComponent implements OnInit {
 
   /** Recarrega (chamado também quando chega um aviso de solicitação). */
   carregar(): void {
-    this.usuarios.solicitacoesMaster().subscribe({
+    this.usuarioService.solicitacoesMaster().subscribe({
       next: (lista) => this.solicitacoes.set(lista),
       error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
     });

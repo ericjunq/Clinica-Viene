@@ -316,5 +316,26 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await dentista.getByRole('button', { name: 'Iniciar atendimento' }).click();
   await expect(dentista.getByRole('button', { name: 'Concluir' })).toBeVisible();
   await dentista.getByRole('button', { name: 'Fechar' }).click();
+
+  // a MASTER bloqueia um horário da dentista (com justificativa) e ela é avisada na hora (D-113)
+  await page.getByRole('link', { name: 'Horários dos profissionais' }).click();
+  await page.locator('#horarios-profissional').click();
+  await page.getByRole('option', { name: 'Dentista Ficticia' }).click();
+  await page.locator('#excecao-tipo').click();
+  await page.getByRole('option', { name: /^Bloqueio/ }).click();
+  await page.locator('#excecao-data-inicio').fill(alvo);
+  await page.locator('#excecao-hora-inicio').fill('16:00');
+  await page.locator('#excecao-data-fim').fill(alvo);
+  await page.locator('#excecao-hora-fim').fill('17:00');
+  await page.locator('#excecao-motivo').fill('Manutenção do equipamento');
+  await page.getByRole('button', { name: 'Bloquear', exact: true }).click();
+  await expect(page.getByText('Horário bloqueado.')).toBeVisible();
+  await expect(dentista.getByText(/bloqueou seu horário de .*16:00–17:00/)).toBeVisible({
+    timeout: 10_000,
+  });
+  // em "Meus horários" ela vê o bloqueio, mas não desfaz o que a MASTER fez
+  await dentista.getByRole('link', { name: 'Meus horários' }).click();
+  await expect(dentista.getByText('Manutenção do equipamento')).toBeVisible();
+  await expect(dentista.getByRole('button', { name: 'Desfazer' })).toHaveCount(0);
   await contextoDentista.close();
 });

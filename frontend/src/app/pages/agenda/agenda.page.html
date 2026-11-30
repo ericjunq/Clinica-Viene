@@ -1,9 +1,9 @@
 <div class="cabecalho">
   <h1>Agenda</h1>
-  @if (gestao()) {
+  @if (gestao() || ehProfissional()) {
     <a mat-stroked-button routerLink="/agenda/horarios">
       <mat-icon fontSet="material-symbols-outlined">schedule</mat-icon>
-      Horários dos profissionais
+      {{ ehProfissional() ? 'Meus horários' : 'Horários dos profissionais' }}
     </a>
   }
 </div>

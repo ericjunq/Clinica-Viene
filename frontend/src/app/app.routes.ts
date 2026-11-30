@@ -83,7 +83,8 @@ export const routes: Routes = [
       {
         path: 'agenda/horarios',
         loadComponent: () => import('./pages/agenda/horarios.page').then((m) => m.HorariosPage),
-        canActivate: [perfilGuard('ADMIN', 'MASTER')],
+        // o profissional vê "Meus horários": bloqueia os próprios e responde aos pedidos (D-113)
+        canActivate: [perfilGuard('ADMIN', 'MASTER', 'PROFISSIONAL')],
         title: 'Horários dos profissionais — ClinicaViene',
       },
       {

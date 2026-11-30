@@ -54,6 +54,33 @@ export interface ExcecaoAgenda {
   inicio: string;
   fim: string;
   motivo: string | null;
+  /** Bloqueio feito pelo próprio profissional (ou pedido que ele aprovou): só esses ele desfaz (D-113). */
+  feitaPeloProfissional: boolean;
+}
+
+export type SituacaoPedidoBloqueio = 'PENDENTE' | 'APROVADO' | 'RECUSADO' | 'CANCELADO';
+
+export const ROTULO_SITUACAO_PEDIDO: Record<SituacaoPedidoBloqueio, string> = {
+  PENDENTE: 'Aguardando o profissional',
+  APROVADO: 'Aprovado',
+  RECUSADO: 'Recusado',
+  CANCELADO: 'Cancelado',
+};
+
+/** Pedido de bloqueio feito pela recepção, que o profissional aprova ou recusa (D-113). */
+export interface PedidoBloqueio {
+  id: string;
+  profissionalId: string;
+  consultorioId: string | null;
+  inicio: string;
+  fim: string;
+  motivo: string;
+  situacao: SituacaoPedidoBloqueio;
+  pedidoPorNome: string | null;
+  pedidoEm: string;
+  respondidoPorNome: string | null;
+  respondidoEm: string | null;
+  respostaMotivo: string | null;
 }
 
 export interface HorariosProfissional {

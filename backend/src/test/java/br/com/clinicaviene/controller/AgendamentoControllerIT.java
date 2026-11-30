@@ -335,9 +335,11 @@ class AgendamentoControllerIT {
     void naoTiraHorarioComConsultaMarcada() {
         marcar(paciente, profissional, sala, hora(16, 0), 30);
 
-        como(recepcao)
+        como(novoUsuario(Perfil.MASTER, null))
                 .contentType(ContentType.JSON)
-                .body(Map.of("tipo", "AUSENCIA", "inicio", hora(15, 0).toString(), "fim", hora(17, 0).toString()))
+                .body(Map.of(
+                        "tipo", "AUSENCIA", "inicio", hora(15, 0).toString(), "fim", hora(17, 0).toString(),
+                        "motivo", "Reunião"))
                 .post("/api/v1/profissionais/" + profissional.getId() + "/excecoes")
                 .then()
                 .statusCode(422)

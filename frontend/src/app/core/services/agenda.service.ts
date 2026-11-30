@@ -12,6 +12,7 @@ import {
   IntervaloDisponivel,
   ItemAgendamento,
   NovoAgendamento,
+  PedidoBloqueio,
   Profissional,
   StatusAgendamento,
   TipoExcecao,
@@ -127,6 +128,36 @@ export class AgendaService {
       `/api/v1/profissionais/${profissionalId}/excecoes/${excecaoId}/cancelar`,
       null,
     );
+  }
+
+  // --- pedidos de bloqueio (D-113) ---
+
+  pedidosBloqueio(profissionalId: string): Observable<PedidoBloqueio[]> {
+    return this.http.get<PedidoBloqueio[]>(
+      `/api/v1/profissionais/${profissionalId}/pedidos-bloqueio`,
+    );
+  }
+
+  pedirBloqueio(
+    profissionalId: string,
+    pedido: { consultorioId: string | null; inicio: string; fim: string; motivo: string },
+  ): Observable<PedidoBloqueio> {
+    return this.http.post<PedidoBloqueio>(
+      `/api/v1/profissionais/${profissionalId}/pedidos-bloqueio`,
+      pedido,
+    );
+  }
+
+  aprovarPedidoBloqueio(id: string): Observable<PedidoBloqueio> {
+    return this.http.post<PedidoBloqueio>(`/api/v1/pedidos-bloqueio/${id}/aprovar`, {});
+  }
+
+  recusarPedidoBloqueio(id: string, motivo: string | null): Observable<PedidoBloqueio> {
+    return this.http.post<PedidoBloqueio>(`/api/v1/pedidos-bloqueio/${id}/recusar`, { motivo });
+  }
+
+  cancelarPedidoBloqueio(id: string): Observable<PedidoBloqueio> {
+    return this.http.post<PedidoBloqueio>(`/api/v1/pedidos-bloqueio/${id}/cancelar`, {});
   }
 
   disponibilidade(

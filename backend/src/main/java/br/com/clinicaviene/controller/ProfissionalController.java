@@ -8,8 +8,11 @@ import br.com.clinicaviene.dto.HorariosProfissionalResponse;
 import br.com.clinicaviene.dto.IntervaloDisponivelDto;
 import br.com.clinicaviene.dto.NovaExcecaoAgendaRequest;
 import br.com.clinicaviene.dto.NovoHorarioFixoRequest;
+import br.com.clinicaviene.dto.NovoPedidoBloqueioRequest;
+import br.com.clinicaviene.dto.PedidoBloqueioResponse;
 import br.com.clinicaviene.dto.ProfissionalResumoResponse;
 import br.com.clinicaviene.service.DisponibilidadeService;
+import br.com.clinicaviene.service.PedidoBloqueioService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
@@ -33,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProfissionalController {
 
     private final DisponibilidadeService disponibilidadeService;
+    private final PedidoBloqueioService pedidoBloqueioService;
     private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
     @GetMapping
@@ -79,5 +83,18 @@ public class ProfissionalController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate) {
         return disponibilidadeService.disponiveis(id, de, ate, usuarioAutenticadoProvider.obter());
+    }
+
+    /** Pedidos de bloqueio do profissional ainda não terminados (D-113). */
+    @GetMapping("/{id}/pedidos-bloqueio")
+    public List<PedidoBloqueioResponse> pedidosBloqueio(@PathVariable UUID id) {
+        return pedidoBloqueioService.listar(id, usuarioAutenticadoProvider.obter());
+    }
+
+    /** A recepção pede para bloquear um horário; o profissional aprova ou recusa (D-113). */
+    @PostMapping("/{id}/pedidos-bloqueio")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PedidoBloqueioResponse pedirBloqueio(@PathVariable UUID id, @Valid @RequestBody NovoPedidoBloqueioRequest request) {
+        return pedidoBloqueioService.pedir(id, request, usuarioAutenticadoProvider.obter());
     }
 }

@@ -175,7 +175,7 @@ class AgendaConfiguracaoControllerIT {
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
                 .statusCode(201);
-        como(novoUsuario(Perfil.ADMIN))
+        como(novoUsuario(Perfil.MASTER))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
                         "tipo", "AUSENCIA", "inicio", local(segunda, 12).toString(), "fim", local(segunda, 13).toString(),
@@ -254,9 +254,11 @@ class AgendaConfiguracaoControllerIT {
                 .statusCode(200)
                 .body("", hasSize(0));
 
-        String ausencia = como(novoUsuario(Perfil.ADMIN))
+        String ausencia = como(novoUsuario(Perfil.MASTER))
                 .contentType(ContentType.JSON)
-                .body(Map.of("tipo", "AUSENCIA", "inicio", local(hoje.plusDays(1), 0).toString(), "fim", local(hoje.plusDays(2), 0).toString()))
+                .body(Map.of(
+                        "tipo", "AUSENCIA", "inicio", local(hoje.plusDays(1), 0).toString(),
+                        "fim", local(hoje.plusDays(2), 0).toString(), "motivo", "Curso"))
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
                 .statusCode(201)

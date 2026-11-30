@@ -30,10 +30,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +53,7 @@ public class DisponibilidadeService {
     private static final int MAXIMO_DIAS = 62;
     /** "Sem fim" nas consultas ao banco (LocalDate.MAX não cabe numa coluna DATE). */
     private static final LocalDate SEM_FIM = LocalDate.of(9999, 12, 31);
+    private static final DateTimeFormatter FORMATO_CONSULTA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
     private final DisponibilidadeProfissionalRepository disponibilidadeRepository;
     private final ExcecaoAgendaRepository excecaoRepository;
@@ -59,6 +62,7 @@ public class DisponibilidadeService {
     private final ConsultorioService consultorioService;
     private final AuditoriaService auditoriaService;
     private final AgendaProperties agenda;
+    private final ApplicationEventPublisher eventos;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -137,13 +141,22 @@ public class DisponibilidadeService {
                 ator.id(), AcaoAuditoria.DISPONIBILIDADE_ENCERRADA, ENTIDADE, profissionalId.toString(), "horário fixo " + horarioId));
     }
 
+    /**
+     * Horário extra: recepção e MASTER. Ausência (bloqueio — D-113), sempre com justificativa: o próprio profissional
+     * ou o MASTER, direto (o profissional é avisado quando não foi ele); a recepção faz um pedido de bloqueio
+     * ({@link PedidoBloqueioService}), que o profissional aprova.
+     */
     @Transactional
     public ExcecaoAgenda criarExcecao(UUID profissionalId, NovaExcecaoAgendaRequest pedido, UsuarioAutenticado ator) {
+        if (pedido.tipo() == TipoExcecaoAgenda.AUSENCIA) {
+            exigirQuemBloqueia(profissionalId, ator);
+            profissional(profissionalId);
+            return registrarAusencia(
+                    profissionalId, pedido.consultorioId(), pedido.inicio(), pedido.fim(), pedido.motivo(), ator.id());
+        }
         exigirGestao(ator);
         profissional(profissionalId);
-        if (!pedido.fim().isAfter(pedido.inicio())) {
-            throw new RegraNegocioException("O fim precisa ser depois do início.");
-        }
+        exigirPeriodo(pedido.inicio(), pedido.fim());
         if (pedido.consultorioId() != null) {
             consultorioService.ativo(pedido.consultorioId());
         }
@@ -162,20 +175,54 @@ public class DisponibilidadeService {
         String motivo = pedido.motivo() == null || pedido.motivo().isBlank() ? null : pedido.motivo().trim();
         ExcecaoAgenda e = excecaoRepository.saveAndFlush(new ExcecaoAgenda(
                 profissionalId, pedido.consultorioId(), pedido.tipo(), pedido.inicio(), pedido.fim(), motivo, ator.id(), agora()));
-        if (pedido.tipo() == TipoExcecaoAgenda.AUSENCIA) {
-            exigirConsultasDentroDosHorarios(profissionalId);
-        }
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(), AcaoAuditoria.EXCECAO_AGENDA_CRIADA, ENTIDADE, profissionalId.toString(), pedido.tipo() + " " + e.getId()));
         return e;
     }
 
+    /**
+     * Grava a ausência (bloqueio) já autorizada — pelo próprio profissional, pelo MASTER ou na aprovação de um pedido
+     * da recepção (D-113). Recusa se houver consulta em aberto no período, dizendo quais. Avisa o profissional quando
+     * quem bloqueou foi outra pessoa.
+     */
+    @Transactional
+    public ExcecaoAgenda registrarAusencia(
+            UUID profissionalId, UUID consultorioId, Instant inicio, Instant fim, String motivo, UUID autorId) {
+        exigirPeriodo(inicio, fim);
+        if (motivo == null || motivo.isBlank()) {
+            throw new RegraNegocioException("Informe a justificativa do bloqueio.");
+        }
+        if (consultorioId != null) {
+            consultorioService.ativo(consultorioId);
+        }
+        exigirSemConsultasNoPeriodo(profissionalId, consultorioId, inicio, fim);
+        ExcecaoAgenda e = excecaoRepository.saveAndFlush(new ExcecaoAgenda(
+                profissionalId, consultorioId, TipoExcecaoAgenda.AUSENCIA, inicio, fim, motivo.trim(), autorId, agora()));
+        exigirConsultasDentroDosHorarios(profissionalId);
+        auditoriaService.registrar(new RegistroAuditoria(
+                autorId, AcaoAuditoria.EXCECAO_AGENDA_CRIADA, ENTIDADE, profissionalId.toString(),
+                TipoExcecaoAgenda.AUSENCIA + " " + e.getId()));
+        if (!autorId.equals(profissionalId)) {
+            eventos.publishEvent(new AvisosAgendaService.HorarioBloqueado(e.getId()));
+        }
+        return e;
+    }
+
+    /**
+     * Horário extra: recepção e MASTER. Ausência: também o próprio profissional (desfazer o próprio bloqueio); se foi
+     * outra pessoa, o profissional é avisado.
+     */
     @Transactional
     public void cancelarExcecao(UUID profissionalId, UUID excecaoId, UsuarioAutenticado ator) {
-        exigirGestao(ator);
         ExcecaoAgenda e = excecaoRepository.findById(excecaoId)
                 .filter(x -> x.getProfissionalId().equals(profissionalId) && x.ativa())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Exceção não encontrada."));
+        // o profissional desfaz só os bloqueios que ele mesmo fez (os próprios e os pedidos que aprovou), não os do MASTER
+        boolean proprio = ator.perfil() == Perfil.PROFISSIONAL && ator.id().equals(profissionalId)
+                && ator.id().equals(e.getCriadoPor());
+        if (!AgendaPermissoes.gerenciaAgenda(ator.perfil()) && !(proprio && e.getTipo() == TipoExcecaoAgenda.AUSENCIA)) {
+            throw new AccessDeniedException("Sem permissão para desfazer este horário");
+        }
         e.cancelar(ator.id(), agora());
         if (e.getTipo() == TipoExcecaoAgenda.HORARIO_EXTRA) {
             excecaoRepository.flush();
@@ -183,6 +230,42 @@ public class DisponibilidadeService {
         }
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(), AcaoAuditoria.EXCECAO_AGENDA_CANCELADA, ENTIDADE, profissionalId.toString(), e.getTipo() + " " + excecaoId));
+        if (e.getTipo() == TipoExcecaoAgenda.AUSENCIA && !proprio) {
+            eventos.publishEvent(new AvisosAgendaService.BloqueioDesfeito(e.getId()));
+        }
+    }
+
+    /**
+     * Consultas em aberto do profissional que caem no período (num consultório, se informado) impedem o bloqueio: a
+     * recepção remarca ou cancela antes (D-113). A mensagem diz quais horários.
+     */
+    public void exigirSemConsultasNoPeriodo(UUID profissionalId, UUID consultorioId, Instant inicio, Instant fim) {
+        List<String> horarios = agendamentoRepository.emAbertoDoProfissionalEntre(profissionalId, inicio, fim).stream()
+                .filter(a -> consultorioId == null || a.getConsultorioId().equals(consultorioId))
+                .map(a -> FORMATO_CONSULTA.format(a.getInicio().atZone(agenda.fuso())))
+                .toList();
+        if (!horarios.isEmpty()) {
+            throw new RegraNegocioException("Há " + horarios.size() + " consulta(s) marcada(s) nesse período ("
+                    + String.join(", ", horarios) + "). Remarque ou cancele antes de bloquear.");
+        }
+    }
+
+    /** O próprio profissional e o MASTER bloqueiam direto; a recepção pede (D-113); os demais, nada. */
+    private static void exigirQuemBloqueia(UUID profissionalId, UsuarioAutenticado ator) {
+        if (ator.perfil() == Perfil.ADMIN) {
+            throw new RegraNegocioException(
+                    "A recepção não bloqueia direto: faça um pedido de bloqueio, que o profissional aprova.");
+        }
+        boolean proprio = ator.perfil() == Perfil.PROFISSIONAL && ator.id().equals(profissionalId);
+        if (ator.perfil() != Perfil.MASTER && !proprio) {
+            throw new AccessDeniedException("Sem permissão para bloquear horários deste profissional");
+        }
+    }
+
+    private static void exigirPeriodo(Instant inicio, Instant fim) {
+        if (!fim.isAfter(inicio)) {
+            throw new RegraNegocioException("O fim precisa ser depois do início.");
+        }
     }
 
     /** Trechos em que o profissional atende entre os dias {@code de} e {@code ate} (inclusive, hora local). */

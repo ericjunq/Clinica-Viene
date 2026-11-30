@@ -35,6 +35,20 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, UUID> 
             @Param("consultorio") UUID consultorioId,
             @Param("ignorar") UUID ignorar);
 
+    /**
+     * Consultas em aberto (agendadas/confirmadas) do profissional que tocam [de, ate), em ordem de horário — para
+     * recusar um bloqueio e dizer quais consultas atrapalham (D-113).
+     */
+    @Query("""
+            select a from Agendamento a
+            where a.profissionalId = :profissional
+              and a.status in (br.com.clinicaviene.enums.StatusAgendamento.AGENDADO,
+                               br.com.clinicaviene.enums.StatusAgendamento.CONFIRMADO)
+              and a.inicio < :ate and a.fim > :de
+            order by a.inicio""")
+    List<Agendamento> emAbertoDoProfissionalEntre(
+            @Param("profissional") UUID profissionalId, @Param("de") Instant de, @Param("ate") Instant ate);
+
     /** Consultas futuras ainda em aberto do profissional (para conferir mudanças de horário). */
     List<Agendamento> findByProfissionalIdAndStatusInAndInicioGreaterThanEqual(
             UUID profissionalId, Collection<StatusAgendamento> status, Instant aPartirDe);

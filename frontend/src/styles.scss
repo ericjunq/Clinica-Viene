@@ -190,3 +190,10 @@ a {
   --mat-snack-bar-supporting-text-color: #fff;
   --mat-snack-bar-button-color: #fff;
 }
+
+/* Avisos sobre horários (D-113): bloqueio feito por outra pessoa, pedido de bloqueio, resposta */
+.mat-mdc-snack-bar-container.aviso-horarios {
+  --mat-snack-bar-container-color: var(--viene-caramelo-escuro);
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}

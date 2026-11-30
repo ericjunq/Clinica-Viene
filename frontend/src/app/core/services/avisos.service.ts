@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 import { Client } from '@stomp/stompjs';
 import { Subject } from 'rxjs';
 import { AgendaService } from './agenda.service';
@@ -13,6 +14,18 @@ export interface AvisoChegada {
   consultorioNome: string;
   inicio: string;
   chegadaEm: string;
+}
+
+/** Aviso pessoal sobre os horários (D-113): bloqueio feito por outra pessoa, pedido de bloqueio, resposta. */
+export interface AvisoHorarios {
+  tipo:
+    | 'HORARIO_BLOQUEADO'
+    | 'BLOQUEIO_DESFEITO'
+    | 'PEDIDO_BLOQUEIO'
+    | 'PEDIDO_BLOQUEIO_RESPONDIDO'
+    | 'PEDIDO_BLOQUEIO_CANCELADO';
+  referenciaId: string;
+  texto: string;
 }
 
 /** Endereço do WebSocket na mesma origem do app (o nginx/proxy encaminha /api ao backend). */
@@ -40,10 +53,14 @@ export class AvisosService {
   private readonly auth = inject(AuthService);
   private readonly avisos = inject(MatSnackBar);
   private readonly agenda = inject(AgendaService);
+  private readonly router = inject(Router);
   private cliente: Client | null = null;
 
   /** Data (aaaa-mm-dd) de um dia da agenda que mudou: as telas abertas recarregam. */
   readonly agendaAlterada = new Subject<string>();
+
+  /** Horários ou pedidos de bloqueio mudaram (D-113): a tela de horários recarrega. */
+  readonly horariosAlterados = new Subject<void>();
 
   conectar(): void {
     const perfil = this.auth.usuario()?.perfil;
@@ -59,7 +76,7 @@ export class AvisosService {
       },
       onConnect: () => {
         cliente.subscribe('/user/queue/avisos', (m) =>
-          this.mostrar(JSON.parse(m.body) as AvisoChegada),
+          this.mostrar(JSON.parse(m.body) as AvisoChegada | AvisoHorarios),
         );
         if (usaAgenda) {
           cliente.subscribe('/topic/agenda', (m) =>
@@ -78,8 +95,11 @@ export class AvisosService {
   }
 
   /** Mostra o aviso até "Ciente"; ao clicar, registra no sistema que o profissional viu (D-111). */
-  private mostrar(aviso: AvisoChegada): void {
-    if (aviso.tipo !== 'PACIENTE_CHEGOU') return;
+  private mostrar(aviso: AvisoChegada | AvisoHorarios): void {
+    if (aviso.tipo !== 'PACIENTE_CHEGOU') {
+      this.mostrarHorarios(aviso);
+      return;
+    }
     this.tocarSom();
     this.avisos
       .open(textoDoAviso(aviso), 'Ciente', { panelClass: 'aviso-chegada' })
@@ -89,6 +109,16 @@ export class AvisosService {
         // só fica sem a confirmação registrada
         this.agenda.avisoChegadaCiente(aviso.agendamentoId).subscribe({ error: () => undefined }),
       );
+  }
+
+  /** Pedido novo leva à tela de horários ("Ver"); os demais só informam. Sem som: não é urgente como a chegada. */
+  private mostrarHorarios(aviso: AvisoHorarios): void {
+    this.horariosAlterados.next();
+    const pedido = aviso.tipo === 'PEDIDO_BLOQUEIO';
+    this.avisos
+      .open(aviso.texto, pedido ? 'Ver' : 'OK', { panelClass: 'aviso-horarios', duration: 15_000 })
+      .onAction()
+      .subscribe(() => pedido && void this.router.navigate(['/agenda/horarios']));
   }
 
   /** Dois toques curtos (Web Audio, sem arquivo de som). Navegadores podem bloquear antes da 1ª interação. */

@@ -89,6 +89,8 @@ export class CadastroPage implements OnInit, OnDestroy {
   protected readonly metodo = signal<MetodoAssinatura>('DESENHO');
   protected readonly desenho = signal<string | null>(null);
   protected readonly declaracao = signal(false);
+  /** Validade escolhida (D-118): começa no padrão da clínica; o paciente pode escolher um prazo menor. */
+  protected readonly validadeMeses = signal<number | null>(null);
   protected readonly assinada = signal<FichaAssinada | null>(null);
   protected readonly nomeDigitado = this.fb.control('', Validators.maxLength(150));
 
@@ -236,7 +238,8 @@ export class CadastroPage implements OnInit, OnDestroy {
       this.metodo() === 'DESENHO'
         ? { metodo: 'DESENHO', imagem: this.desenho(), nomeDigitado: null }
         : { metodo: 'NOME_DIGITADO', imagem: null, nomeDigitado: this.nomeDigitado.value.trim() };
-    this.executar(this.servico.assinar(ficha, assinatura), (assinada) => {
+    const comValidade: FichaCadastro = { ...ficha, validadeMeses: this.validadeMeses() };
+    this.executar(this.servico.assinar(comValidade, assinatura), (assinada) => {
       this.assinada.set(assinada);
       this.etapa.set('assinado');
       // nada do preenchimento fica na memória do aparelho (pode ser o quiosque da clínica)
@@ -265,6 +268,7 @@ export class CadastroPage implements OnInit, OnDestroy {
       next: (f) => {
         this.preencher(f);
         this.formulario.set(f);
+        this.validadeMeses.set(f.validade.padraoMeses);
         this.etapa.set('preenchendo');
         this.enviando.set(false);
       },

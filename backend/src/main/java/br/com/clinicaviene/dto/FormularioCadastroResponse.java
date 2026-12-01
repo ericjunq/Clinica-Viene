@@ -12,7 +12,15 @@ import java.util.UUID;
  * @param menorDeIdade quem preenche e assina é o responsável legal (LGPD art. 14)
  */
 public record FormularioCadastroResponse(
-        ModoConvite modo, boolean menorDeIdade, DadosCadastroDto dados, Anamnese anamnese, List<Termo> termos) {
+        ModoConvite modo,
+        boolean menorDeIdade,
+        DadosCadastroDto dados,
+        Anamnese anamnese,
+        List<Termo> termos,
+        Validade validade) {
+
+    /** Validade da ficha (D-118): o padrão da clínica, os prazos que o paciente pode escolher e o texto de ciência. */
+    public record Validade(int padraoMeses, List<Integer> opcoesMeses, String ciencia) {}
 
     public record Anamnese(UUID id, String titulo, int versao, List<PerguntaAnamneseDto> perguntas) {}
 

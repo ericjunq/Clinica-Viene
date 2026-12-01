@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -68,6 +69,14 @@ public class FichaAnamnese {
     @Column(name = "criada_em", nullable = false)
     private Instant criadaEm;
 
+    /** Prazo escolhido ao assinar (D-118). */
+    @Column(name = "validade_meses", nullable = false)
+    private short validadeMeses;
+
+    /** Até quando a ficha vale (data da clínica). Vencida, continua guardada: só pede uma nova. */
+    @Column(name = "valida_ate", nullable = false)
+    private LocalDate validaAte;
+
     public FichaAnamnese(
             UUID pacienteId,
             UUID modeloAnamneseId,
@@ -78,6 +87,8 @@ public class FichaAnamnese {
             String respostas,
             String alertas,
             String acompanhante,
+            int validadeMeses,
+            LocalDate validaAte,
             Instant agora) {
         this.id = IdUtils.novoId();
         this.pacienteId = pacienteId;
@@ -90,6 +101,8 @@ public class FichaAnamnese {
         this.alertas = alertas;
         this.acompanhante = acompanhante;
         this.criadaEm = agora;
+        this.validadeMeses = (short) validadeMeses;
+        this.validaAte = validaAte;
     }
 
     @Override

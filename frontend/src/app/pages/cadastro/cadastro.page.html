@@ -353,6 +353,32 @@
             </mat-form-field>
           }
 
+          @if (formulario()?.validade; as v) {
+            <section class="validade" aria-labelledby="titulo-validade">
+              <h3 id="titulo-validade">Validade desta ficha</h3>
+              <mat-form-field appearance="outline">
+                <mat-label>Vale por</mat-label>
+                <mat-select
+                  id="validade-ficha"
+                  [value]="validadeMeses()"
+                  (selectionChange)="validadeMeses.set($event.value)"
+                >
+                  @for (m of v.opcoesMeses; track m) {
+                    <mat-option [value]="m">
+                      {{ m }} meses{{ m === v.padraoMeses ? ' (padrão da clínica)' : '' }}
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <p class="nota" data-testid="ciencia-validade">
+                Esta ficha de saúde vale por {{ validadeMeses() }} meses a partir da assinatura.
+                Depois disso, ou antes de cirurgias e novos tratamentos, a clínica pedirá que você a
+                preencha de novo. Você pode atualizá-la a qualquer momento. A ficha assinada faz
+                parte do seu prontuário e é guardada pelo prazo exigido em lei.
+              </p>
+            </section>
+          }
+
           <mat-checkbox
             [checked]="declaracao()"
             (change)="declaracao.set($event.checked)"

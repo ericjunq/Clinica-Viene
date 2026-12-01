@@ -97,6 +97,8 @@ export interface FormularioCadastro {
   dados: DadosCadastro;
   anamnese: { id: string; titulo: string; versao: number; perguntas: PerguntaAnamnese[] };
   termos: TermoFormulario[];
+  /** Validade da ficha (D-118): padrão da clínica, prazos que o paciente pode escolher e texto de ciência. */
+  validade: { padraoMeses: number; opcoesMeses: number[]; ciencia: string };
 }
 
 export interface FichaCadastro {
@@ -105,6 +107,8 @@ export interface FichaCadastro {
   respostas: Record<string, RespostaAnamnese>;
   termos: { termoVersaoId: string; aceito: boolean }[];
   acompanhante: { nome: string; motivo: string | null } | null;
+  /** Prazo escolhido (vazio = padrão da clínica; só o padrão ou menos). */
+  validadeMeses?: number | null;
 }
 
 export interface RevisaoCadastro {

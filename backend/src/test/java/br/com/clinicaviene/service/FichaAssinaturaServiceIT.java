@@ -142,6 +142,15 @@ class FichaAssinaturaServiceIT {
 
         assertThat(assinada.sha256()).hasSize(64);
         assertThat(assinada.entregaEnviadaPara()).isEqualTo("j***@exemplo.com");
+        // validade (D-118): sem escolha, o padrão da clínica (18 meses a partir da assinatura); opções só menores
+        assertThat(formulario.validade().padraoMeses()).isEqualTo(18);
+        assertThat(formulario.validade().opcoesMeses()).containsExactly(18, 12, 6, 3);
+        assertThat(formulario.validade().ciencia()).contains("18 meses a partir da assinatura");
+        assertThat(jdbc.queryForObject("SELECT validade_meses FROM ficha_anamnese WHERE id = ?", Integer.class, assinada.fichaId()))
+                .isEqualTo(18);
+        assertThat(jdbc.queryForObject("SELECT valida_ate FROM ficha_anamnese WHERE id = ?", java.time.LocalDate.class, assinada.fichaId()))
+                // data da clínica (America/Bahia) do momento da assinatura + 18 meses
+                .isEqualTo(assinada.assinadoEm().atZone(java.time.ZoneId.of("America/Bahia")).toLocalDate().plusMonths(18));
 
         // ficha imutável, respostas cifradas, documento no storage cifrado e conferível pelo hash
         Map<String, Object> linha = jdbc.queryForMap(
@@ -206,7 +215,7 @@ class FichaAssinaturaServiceIT {
         FichaAssinadaResponse assinada = cadastroPublicoService.assinar(
                 convite, sessao,
                 new AssinarFichaRequest(
-                        FichasDeTeste.completa(formulario, "77999990000"),
+                        comValidade(FichasDeTeste.completa(formulario, "77999990000"), 6),
                         new AssinaturaRequest(MetodoAssinatura.DESENHO, AssinaturasDeTeste.desenhada(), null),
                         true),
                 IP, APARELHO);
@@ -221,6 +230,9 @@ class FichaAssinaturaServiceIT {
         assertThat(jdbc.queryForObject(
                         "SELECT origem FROM ficha_anamnese WHERE id = ?", String.class, assinada.fichaId()))
                 .isEqualTo("PACIENTE_QUIOSQUE");
+        // o responsável escolheu um prazo menor que o padrão
+        assertThat(jdbc.queryForObject("SELECT validade_meses FROM ficha_anamnese WHERE id = ?", Integer.class, assinada.fichaId()))
+                .isEqualTo(6);
         // menor sem CPF: o download pede o CPF do responsável
         assertThatCode(() -> entregaDocumentoService.baixar(linkDeDownload(emailMae), cpfMae, IP))
                 .doesNotThrowAnyException();
@@ -242,6 +254,13 @@ class FichaAssinaturaServiceIT {
         assertThatThrownBy(() -> cadastroPublicoService.assinar(
                         convite, sessao, new AssinarFichaRequest(ficha, digitado("Outra Pessoa"), true), IP, APARELHO))
                 .isInstanceOf(RegraNegocioException.class);
+        // validade maior que o padrão da clínica não é aceita (D-118)
+        assertThatThrownBy(() -> cadastroPublicoService.assinar(
+                        convite, sessao,
+                        new AssinarFichaRequest(comValidade(ficha, 24), digitado(formulario.dados().nomeCompleto()), true),
+                        IP, APARELHO))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("validade de até 18 meses");
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM ficha_anamnese WHERE paciente_id = ?", Integer.class, paciente))
                 .isZero();
@@ -365,5 +384,9 @@ class FichaAssinaturaServiceIT {
                 })
                 .reduce((primeira, segunda) -> segunda)
                 .orElseThrow(() -> new AssertionError("Nenhum e-mail para " + email));
+    }
+
+    private static FichaCadastroRequest comValidade(FichaCadastroRequest f, int meses) {
+        return new FichaCadastroRequest(f.dados(), f.modeloAnamneseId(), f.respostas(), f.termos(), f.acompanhante(), meses);
     }
 }

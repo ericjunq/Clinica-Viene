@@ -46,6 +46,10 @@ CREATE TABLE ficha_anamnese
     alertas            TEXT                     NOT NULL,
     acompanhante       TEXT,
     criada_em          TIMESTAMP WITH TIME ZONE NOT NULL,
+    -- validade escolhida ao assinar (padrão da clínica ou menor — D-118) e a data até quando vale (hora da clínica)
+    validade_meses     SMALLINT                 NOT NULL,
+    valida_ate         DATE                     NOT NULL,
+    CONSTRAINT ficha_anamnese_validade_ck CHECK (validade_meses > 0),
     CONSTRAINT ficha_anamnese_convite_uk UNIQUE (convite_id),
     CONSTRAINT ficha_anamnese_documento_uk UNIQUE (documento_id)
 );

@@ -277,11 +277,11 @@ class CadastroPublicoServiceIT {
                 "termos foram atualizados");
 
         FichaCadastroRequest modeloAntigo = new FichaCadastroRequest(
-                completa.dados(), UUID.randomUUID(), completa.respostas(), completa.termos(), null);
+                completa.dados(), UUID.randomUUID(), completa.respostas(), completa.termos(), null, null);
         assertRecusa(convite, sessao, modeloAntigo, "ficha de saúde foi atualizada");
 
         FichaCadastroRequest semRespostas = new FichaCadastroRequest(
-                completa.dados(), completa.modeloAnamneseId(), Map.of(), completa.termos(), null);
+                completa.dados(), completa.modeloAnamneseId(), Map.of(), completa.termos(), null, null);
         assertThatThrownBy(() -> cadastroPublicoService.revisar(convite, sessao, semRespostas))
                 .isInstanceOf(RegraNegocioException.class);
 
@@ -356,11 +356,13 @@ class CadastroPublicoServiceIT {
     }
 
     private static FichaCadastroRequest comDados(FichaCadastroRequest f, DadosCadastroDto dados) {
-        return new FichaCadastroRequest(dados, f.modeloAnamneseId(), f.respostas(), f.termos(), f.acompanhante());
+        return new FichaCadastroRequest(
+                dados, f.modeloAnamneseId(), f.respostas(), f.termos(), f.acompanhante(), f.validadeMeses());
     }
 
     private static FichaCadastroRequest comTermos(FichaCadastroRequest f, List<DecisaoTermoRequest> termos) {
-        return new FichaCadastroRequest(f.dados(), f.modeloAnamneseId(), f.respostas(), termos, f.acompanhante());
+        return new FichaCadastroRequest(
+                f.dados(), f.modeloAnamneseId(), f.respostas(), termos, f.acompanhante(), f.validadeMeses());
     }
 
     /** Responde tudo com a resposta "normal", completa o endereço, aceita a política e recusa o resto. */
@@ -384,7 +386,7 @@ class CadastroPublicoServiceIT {
         List<DecisaoTermoRequest> termos = formulario.termos().stream()
                 .map(t -> new DecisaoTermoRequest(t.id(), t.obrigatorio()))
                 .toList();
-        return new FichaCadastroRequest(dados, formulario.anamnese().id(), respostas, termos, null);
+        return new FichaCadastroRequest(dados, formulario.anamnese().id(), respostas, termos, null, null);
     }
 
     private String convite(UUID paciente, ModoConvite modo) {

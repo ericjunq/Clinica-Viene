@@ -43,6 +43,6 @@ public final class FichasDeTeste {
         List<DecisaoTermoRequest> termos = formulario.termos().stream()
                 .map(t -> new DecisaoTermoRequest(t.id(), t.obrigatorio()))
                 .toList();
-        return new FichaCadastroRequest(dados, formulario.anamnese().id(), respostas, termos, null);
+        return new FichaCadastroRequest(dados, formulario.anamnese().id(), respostas, termos, null, null);
     }
 }

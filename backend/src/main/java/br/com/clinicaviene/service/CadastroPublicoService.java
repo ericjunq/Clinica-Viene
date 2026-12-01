@@ -14,6 +14,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import br.com.clinicaviene.config.CadastroPublicoProperties;
+import br.com.clinicaviene.config.ProntuarioProperties;
 import br.com.clinicaviene.config.EnvioCodigoProperties;
 import br.com.clinicaviene.dto.CodigoCadastroEnviadoResponse;
 import br.com.clinicaviene.dto.ConviteAbertoResponse;
@@ -90,6 +91,7 @@ public class CadastroPublicoService {
     private final AuditoriaService auditoriaService;
     private final LimiteTentativasService limiteTentativasService;
     private final CadastroPublicoProperties propriedades;
+    private final ProntuarioProperties prontuario;
     private final EnvioCodigoProperties regrasCodigo;
     private final Clock clock;
 
@@ -205,7 +207,10 @@ public class CadastroPublicoService {
                 dados,
                 new FormularioCadastroResponse.Anamnese(
                         modelo.getId(), modelo.getTitulo(), modelo.getVersao(), modeloAnamneseService.perguntas(modelo)),
-                termos);
+                termos,
+                new FormularioCadastroResponse.Validade(
+                        prontuario.validadeFichaMeses(), prontuario.opcoesValidadeFicha(),
+                        FichaAnamneseService.cienciaValidade(prontuario.validadeFichaMeses(), null)));
     }
 
     /**
@@ -224,6 +229,7 @@ public class CadastroPublicoService {
         RespostasAnamneseValidator.validar(modeloAnamneseService.perguntas(modelo), ficha.respostas());
 
         validarTermos(ficha.termos());
+        validadeEscolhida(ficha.validadeMeses());
         auditoriaService.registrar(
                 RegistroAuditoria.sobre(null, AcaoAuditoria.CADASTRO_REVISADO, ENTIDADE, convite.getPacienteId()));
         return new RevisaoCadastroResponse(true, menor(dados));
@@ -257,6 +263,7 @@ public class CadastroPublicoService {
         Map<String, RespostaAnamneseDto> respostas = ficha.respostas() == null ? Map.of() : ficha.respostas();
         List<String> alertas = RespostasAnamneseValidator.validar(perguntas, respostas);
         validarTermos(ficha.termos());
+        int validadeMeses = validadeEscolhida(ficha.validadeMeses());
         List<TermoVersao> termos = termosVigentes();
         Set<UUID> aceitos = ficha.termos().stream()
                 .filter(DecisaoTermoRequest::aceitou)
@@ -303,13 +310,26 @@ public class CadastroPublicoService {
                 assinatura,
                 identidade(convite, sessao, emailConfirmacao),
                 evidencias,
-                agora));
+                agora,
+                validadeMeses,
+                agora.atZone(FUSO_CLINICA).toLocalDate().plusMonths(validadeMeses)));
         convite.marcarUsado(agora);
         String entregaPara = entregaDocumentoService
                 .enviarFichaAssinada(pacienteId, assinada.documentoId(), peloResponsavel)
                 .orElse(null);
         return new FichaAssinadaResponse(
                 assinada.fichaId(), assinada.documentoId(), assinada.sha256(), assinada.assinadoEm(), entregaPara);
+    }
+
+    /** Prazo da ficha (D-118): vazio = padrão da clínica; o paciente só escolhe o padrão ou um prazo menor. */
+    private int validadeEscolhida(Integer meses) {
+        if (meses == null) {
+            return prontuario.validadeFichaMeses();
+        }
+        if (!prontuario.opcoesValidadeFicha().contains(meses)) {
+            throw new RegraNegocioException("Escolha uma validade de até " + prontuario.validadeFichaMeses() + " meses.");
+        }
+        return meses;
     }
 
     private static String identidade(ConviteCadastro convite, SessaoCadastro sessao, String emailConfirmacao) {

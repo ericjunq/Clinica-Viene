@@ -106,7 +106,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - **Quem preenche**: sempre o paciente (ou acompanhante com ele). **Quem lê**: só os profissionais de saúde vinculados ao paciente (Fase 4) — **ADMIN, MASTER e DEV nunca leem** (D-088). Toda leitura auditada.
 - Modelos **configuráveis** pelo MASTER, versionados por área de atuação, com exemplo completo de ficha odontológica como rascunho (D-089). Rascunho editável → publicado imutável (garantido no banco); tipos de pergunta: Sim/Não, Sim/Não com detalhe, texto curto/longo, escolha única/múltipla, data, número; perguntas de **alerta clínico** (nas de escolha, a primeira opção é a "normal") — D-096. API: `/api/v1/modelos-anamnese`.
 - **Imutável.** Paciente atualiza → nova ficha; as anteriores permanecem.
-- **Validade**: nova ficha exigida a cada novo tratamento, antes de qualquer `CIRURGIA`/`IMPLANTE`, e quando a última tiver mais de 12 meses (configurável — D-092).
+- **Validade** (D-118): a ficha vale **18 meses a partir da assinatura** (configurável pela clínica); o paciente pode escolher um prazo **menor** (12, 6 ou 3 meses), com ciência na tela e no PDF assinado. Nova ficha exigida quando vence, a cada novo tratamento e antes de `CIRURGIA`/`IMPLANTE`. Vencida, continua guardada (prazo legal do prontuário).
 - O profissional registra que **revisou** a ficha com o paciente antes do procedimento (data/hora + usuário).
 - Alerta visual de alergias/condições relevantes no topo do prontuário.
 
@@ -327,7 +327,7 @@ PacienteVersao(id, paciente_id, dados (cifrados), alteradoPor, origem, createdAt
 ConviteCadastro(id, paciente_id, tokenHash, modo LINK|QUIOSQUE, areaAtuacao, criadoPor, criadoEm, expiraEm, enviadoPorEmailEm?, documentoConferidoPor?, usadoEm?, canceladoEm?)
 SessaoCadastro(id, convite_id, codigoHash?, codigoExpiraEm?, tentativasCodigo, codigoEnviadoEm?, tokenHash?, criadaEm, confirmadaEm?, expiraEm?, ip, dispositivo)
 ModeloAnamnese(id, areaAtuacao, versao, perguntas jsonb, status RASCUNHO|PUBLICADO, publicadoEm)
-FichaAnamnese(id, paciente_id, modelo_id, convite_id UK, documento_id UK, origem, peloResponsavel, respostas, alertas, acompanhante? (cifrados), criadaEm)   (somente inclusão — D-102)
+FichaAnamnese(id, paciente_id, modelo_id, convite_id UK, documento_id UK, origem, peloResponsavel, respostas, alertas, acompanhante? (cifrados), criadaEm, validadeMeses, validaAte)   (somente inclusão — D-102, D-118)
 RevisaoAnamnese(id, ficha_id, profissional_id, revisadoEm)
 Prontuario(id, paciente_id UK, createdAt)
 VinculoProfissionalPaciente(id, paciente_id, profissional_id, origem CHECKIN|MANUAL|TRANSFERENCIA, inicio, criadoPor, motivo, vinculoAnterior_id?, fim?, encerradoPor?, motivoEncerramento?)   (D-118)

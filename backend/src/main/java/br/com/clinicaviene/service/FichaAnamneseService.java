@@ -105,11 +105,22 @@ public class FichaAnamneseService {
                 jsonMapper.writeValueAsString(new TreeMap<>(ficha.respostas())),
                 jsonMapper.writeValueAsString(ficha.alertas()),
                 ficha.acompanhante() == null ? null : jsonMapper.writeValueAsString(ficha.acompanhante()),
+                ficha.validadeMeses(),
+                ficha.validaAte(),
                 ficha.assinadoEm()));
         auditoriaService.registrar(new RegistroAuditoria(
                 null, AcaoAuditoria.FICHA_ASSINADA, "Paciente", ficha.pacienteId().toString(),
                 "ficha " + registrada.getId() + " assinada pelo " + (ficha.peloResponsavel() ? "responsável" : "paciente")));
         return new FichaAssinadaResponse(registrada.getId(), documentoId, sha256, ficha.assinadoEm(), null);
+    }
+
+    /** Ciência da validade (D-118), na tela do paciente e no PDF assinado. */
+    public static String cienciaValidade(int meses, String ate) {
+        return "Esta ficha de saúde vale por " + meses + " meses a partir da assinatura"
+                + (ate == null ? "" : " (até " + ate + ")")
+                + ". Depois disso, ou antes de cirurgias e novos tratamentos, a clínica pedirá que você a preencha de"
+                + " novo. Você pode atualizá-la a qualquer momento. A ficha assinada faz parte do seu prontuário e é"
+                + " guardada pelo prazo exigido em lei.";
     }
 
     static String nomeSignatario(NovaFichaDto ficha) {
@@ -128,6 +139,9 @@ public class FichaAnamneseService {
                 .sorted()
                 .toList());
         conteudo.put("acompanhante", f.acompanhante());
+        // a validade faz parte do que o paciente assinou (D-118)
+        conteudo.put("validadeMeses", f.validadeMeses());
+        conteudo.put("validaAte", f.validaAte().toString());
         conteudo.put("metodo", f.assinatura().metodo());
         conteudo.put("assinatura", f.assinatura().metodo() == MetodoAssinatura.DESENHO
                 ? sha256(f.assinatura().imagemDataUri().getBytes(StandardCharsets.UTF_8))
@@ -169,6 +183,7 @@ public class FichaAnamneseService {
                         "texto", t.getTexto()))
                 .toList());
         m.put("declaracao", DECLARACAO);
+        m.put("validade", cienciaValidade(f.validadeMeses(), DATA.format(f.validaAte())));
         AssinaturaColetada a = f.assinatura();
         Map<String, Object> assinatura = new LinkedHashMap<>();
         assinatura.put("imagem", a.imagemDataUri());

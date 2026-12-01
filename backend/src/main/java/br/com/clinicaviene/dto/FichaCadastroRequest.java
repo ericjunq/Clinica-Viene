@@ -15,12 +15,14 @@ import java.util.UUID;
  * @param termos uma decisão para cada termo vigente mostrado
  * @param acompanhante opcional
  */
+/** {@code validadeMeses}: prazo escolhido pelo paciente (vazio = padrão da clínica; só o padrão ou menos — D-118). */
 public record FichaCadastroRequest(
         @NotNull @Valid DadosCadastroDto dados,
         @NotNull UUID modeloAnamneseId,
         Map<String, RespostaAnamneseDto> respostas,
         @NotNull List<@NotNull @Valid DecisaoTermoRequest> termos,
-        @Valid AcompanhanteDto acompanhante) {
+        @Valid AcompanhanteDto acompanhante,
+        Integer validadeMeses) {
 
     @Override
     public String toString() {

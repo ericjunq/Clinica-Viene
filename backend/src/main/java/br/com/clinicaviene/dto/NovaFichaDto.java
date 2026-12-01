@@ -4,6 +4,7 @@ import br.com.clinicaviene.entity.ModeloAnamnese;
 import br.com.clinicaviene.entity.TermoVersao;
 import br.com.clinicaviene.enums.OrigemAlteracao;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,7 +35,9 @@ public record NovaFichaDto(
         AssinaturaColetada assinatura,
         String identidade,
         Map<String, Object> evidencias,
-        Instant assinadoEm) {
+        Instant assinadoEm,
+        int validadeMeses,
+        LocalDate validaAte) {
 
     @Override
     public String toString() {

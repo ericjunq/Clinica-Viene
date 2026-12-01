@@ -38,6 +38,7 @@ import {
   respostasPreenchidas,
   respostasVazias,
 } from './anamnese-form.component';
+import { pendenciasDaFicha } from './pendencias-ficha';
 
 type Etapa =
   'carregando' | 'invalido' | 'codigo' | 'quiosque' | 'preenchendo' | 'revisado' | 'assinado';
@@ -249,6 +250,15 @@ export class CadastroPage implements OnInit, OnDestroy {
       this.fichaRevisada.set(null);
       this.desenho.set(null);
     });
+  }
+
+  /**
+   * O que ainda falta para conferir a ficha (Melhorias): "Conferir ficha" fica bloqueado enquanto houver pendência, e
+   * a lista aparece logo abaixo do botão. O backend confere tudo de novo.
+   */
+  protected pendenciasFicha(): string[] {
+    const f = this.formulario();
+    return f ? pendenciasDaFicha(f, this.dados.valid, this.respostas, this.decisoes) : [];
   }
 
   protected politicaAceita(): boolean {

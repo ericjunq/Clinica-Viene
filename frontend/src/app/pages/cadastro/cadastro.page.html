@@ -292,13 +292,25 @@
               @if (erro(); as mensagem) {
                 <div class="alerta erro" role="alert">{{ mensagem }}</div>
               }
+              @if (pendenciasFicha(); as faltando) {
+                @if (faltando.length) {
+                  <div class="alerta info" data-testid="pendencias-ficha">
+                    <strong>Para conferir a ficha, falta:</strong>
+                    <ul>
+                      @for (p of faltando; track $index) {
+                        <li>{{ p }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              }
               <div class="acoes-passo">
                 <button mat-button matStepperPrevious type="button">Voltar</button>
                 <button
                   mat-flat-button
                   type="button"
                   class="botao-principal"
-                  [disabled]="enviando()"
+                  [disabled]="enviando() || pendenciasFicha().length > 0"
                   (click)="revisar()"
                 >
                   Conferir ficha

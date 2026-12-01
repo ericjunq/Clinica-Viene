@@ -195,6 +195,11 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 - [x] Painel de avisos empilhados (chegada, horários, solicitações, lembretes) no lugar do snackbar; lembretes todos juntos e fechados quando a chegada é registrada; estilo da lista do dia separado (limite de tamanho) (D-115) — Vitest, E2E — **CI verde**
 - [x] Só o DEV cria/promove MASTER; o MASTER solicita ao DEV pela tela de Usuários, o DEV atende (cria com senha provisória) ou recusa; avisos em tempo real (V22) (D-114) — `SolicitacaoMasterIT`, `PerfilPermissoesTest`, `UsuarioServiceIT`, `UsuarioControllerIT`, Vitest, E2E — **CI verde**
 
+## Melhorias do autor (D-119)
+- [~] "Conferir ficha" bloqueado até dados, perguntas obrigatórias e política de privacidade estarem completos, com a lista do que falta (inclui política não publicada pela clínica) — Vitest (`pendencias-ficha.spec.ts`) **116 passaram**, lint e build — aguardando CI
+- [ ] Pergunta condicional na ficha de saúde (ex.: intensidade da dor só se "sentindo dor agora" = Sim)
+- [ ] Preencher endereço pelo CEP
+
 ## Fase 4 — Prontuário
 Plano aprovado em 2026-11-30 (D-116).
 - [x] 4A. `VinculoProfissionalPaciente` (V23): automático no check-in; recepção/MASTER criam, encerram e transferem com motivo; encerramento automático diário após 18 meses sem atendimento e sem consulta marcada; aba "Vínculos" na ficha do paciente (D-118) — `VinculoIT`, Vitest — **executados localmente: VinculoIT 3, AgendamentoControllerIT 8, AvisosTempoRealIT 2, CamadasArchTest; Vitest 111, lint e build** — **CI verde**

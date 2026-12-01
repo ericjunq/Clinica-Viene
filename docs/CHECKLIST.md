@@ -25,6 +25,7 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 - [ ] Formatar o backend (Spotless/palantir) e ligar `spotless:check` no CI (D-063) — pode ser feito pelo próprio CI
 - [ ] Fonte completa no PDF da ficha (hoje caracteres fora do português, como emoji, saem como `#`) — só se fizer falta (D-102)
 - [x] E2E instável (falhou em `c564152`, `69a330a`, `1b75b1e`): reproduzido localmente — a busca de pacientes era digitada enquanto a tela recém-aberta ainda era montada e o texto se perdia; o teste agora espera a navegação e repete a busca até achar o paciente — **5 E2E passaram localmente** (ambiente isolado)
+- [ ] E2E intermitente de novo em `007c2c2` (1ª tentativa vermelha, re-run verde; 3 rodadas locais verdes). Na próxima falha, ler o log com `gh run view <id> --attempt 1 --log-failed` (o `gh` está instalado na máquina do autor; falta `gh auth login`)
 - [ ] E2E do botão "Abrir neste aparelho" (encerra a sessão da recepção e abre o quiosque) — o E2E atual abre o link do convite direto (D-104)
 
 ## Fase 0 — Fundação do repositório
@@ -196,8 +197,8 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 
 ## Fase 4 — Prontuário
 Plano aprovado em 2026-11-30 (D-116).
-- [~] 4A. `VinculoProfissionalPaciente` (V23): automático no check-in; recepção/MASTER criam, encerram e transferem com motivo; encerramento automático diário após 18 meses sem atendimento e sem consulta marcada; aba "Vínculos" na ficha do paciente (D-118) — `VinculoIT`, Vitest — **executados localmente: VinculoIT 3, AgendamentoControllerIT 8, AvisosTempoRealIT 2, CamadasArchTest; Vitest 111, lint e build** — aguardando CI
-- [~] 4A. Validade da ficha de saúde: 18 meses a partir da assinatura (configurável), paciente escolhe prazo menor, ciência na tela e no PDF (`validade_meses`/`valida_ate` na V16, editada com aprovação) (D-118) — `FichaAssinaturaServiceIT`, `CadastroPublicoServiceIT`, `CadastroPublicoControllerIT`, `MigracoesIT`, Vitest, E2E — **executados localmente: ITs verdes, Vitest 111, lint, build, E2E 6** — aguardando CI
+- [x] 4A. `VinculoProfissionalPaciente` (V23): automático no check-in; recepção/MASTER criam, encerram e transferem com motivo; encerramento automático diário após 18 meses sem atendimento e sem consulta marcada; aba "Vínculos" na ficha do paciente (D-118) — `VinculoIT`, Vitest — **executados localmente: VinculoIT 3, AgendamentoControllerIT 8, AvisosTempoRealIT 2, CamadasArchTest; Vitest 111, lint e build** — **CI verde**
+- [x] 4A. Validade da ficha de saúde: 18 meses a partir da assinatura (configurável), paciente escolhe prazo menor, ciência na tela e no PDF (`validade_meses`/`valida_ate` na V16, editada com aprovação) (D-118) — `FichaAssinaturaServiceIT`, `CadastroPublicoServiceIT`, `CadastroPublicoControllerIT`, `MigracoesIT`, Vitest, E2E — **executados localmente: ITs verdes, Vitest 111, lint, build, E2E 6** — **CI verde** (E2E falhou na 1ª tentativa e passou no re-run sem mudança — intermitente; ver item de E2E instável)
 - [ ] 4A. Leitura da ficha de saúde (anamnese) pelo profissional vinculado, auditada, com alertas em destaque + revisão registrada "Revisei com o paciente" (D-025, D-088, D-118)
 - [ ] 4A. `Prontuario` (1 por paciente) — junto do 4C, quando houver registro de atendimento
 - [ ] 4B. Configuração do prontuário por área (campos pré-definidos por flag, sigilo reforçado, emergência permitida) com exemplos de odontologia e psicologia — MASTER

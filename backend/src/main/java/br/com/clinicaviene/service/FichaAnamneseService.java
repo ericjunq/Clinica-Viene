@@ -21,6 +21,7 @@ import br.com.clinicaviene.entity.RevisaoAnamnese;
 import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.entity.TermoVersao;
 import br.com.clinicaviene.enums.AcaoAuditoria;
+import br.com.clinicaviene.enums.AlertaFicha;
 import br.com.clinicaviene.enums.MetodoAssinatura;
 import br.com.clinicaviene.enums.OrigemAlteracao;
 import br.com.clinicaviene.enums.Parentesco;
@@ -232,6 +233,27 @@ public class FichaAnamneseService {
         RevisaoAnamnese r = revisaoRepository.save(new RevisaoAnamnese(fichaId, ator.id(), agendamentoId, agora()));
         auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_REVISADA, "FichaAnamnese", fichaId));
         return resumo(f, r.getRevisadaEm(), true);
+    }
+
+    /**
+     * Situação da ficha de saúde que pede atenção antes de cirurgia/implante (D-118, D-121): sem ficha, vencida ou
+     * mais recente ainda não revisada; {@code null} se está em dia. Não revela respostas — quem chama (prontuário) já
+     * conferiu o acesso ao paciente.
+     */
+    @Transactional(readOnly = true)
+    public AlertaFicha alertaParaProcedimento(UUID pacienteId) {
+        List<FichaAnamnese> fichas = fichaAnamneseRepository.findByPacienteIdOrderByCriadaEmDesc(pacienteId);
+        if (fichas.isEmpty()) {
+            return AlertaFicha.SEM_FICHA;
+        }
+        FichaAnamnese recente = fichas.getFirst();
+        if (recente.getValidaAte().isBefore(LocalDate.now(clock.withZone(FUSO_CLINICA)))) {
+            return AlertaFicha.FICHA_VENCIDA;
+        }
+        if (revisaoRepository.findByFichaIdInOrderByRevisadaEmDesc(List.of(recente.getId())).isEmpty()) {
+            return AlertaFicha.FICHA_NAO_REVISADA;
+        }
+        return null;
     }
 
     /** Só o profissional com vínculo ativo lê a ficha de saúde; ADMIN, MASTER e DEV nunca (D-088). */

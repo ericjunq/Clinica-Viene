@@ -521,6 +521,17 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Texto do sigilo reforçado** (provisório, a validar com o advogado — Q-015): "Sigilo reforçado: registre apenas o necessário ao acompanhamento do paciente. Evite detalhes íntimos, falas literais e informações sobre terceiros que não sejam indispensáveis ao cuidado."
 - **Quem vê**: só o MASTER lista e altera (`GET/PUT /api/v1/configuracoes-prontuario[/{area}]`, `GET …/exemplos`); o PROFISSIONAL lê só a da própria área (vai precisar para registrar); ADMIN e DEV, 403. Não tem dado de saúde. Auditoria `CONFIGURACAO_PRONTUARIO_ALTERADA` (id da versão).
 
+**D-121 — 4C: registro de atendimento e adendo** · 2026-12-01 · Detalha D-025, D-088, D-116, D-118, D-120
+- **Tabelas** (V26, só `CREATE`, todas somente inclusão por trigger): `prontuario` (um por paciente, nasce no primeiro registro), `registro_atendimento` e `adendo_registro`.
+- **Registro**: só o **PROFISSIONAL com vínculo ativo** registra e lê (ADMIN, MASTER e DEV → 403, D-088). Aceita só os campos ligados na configuração da área do profissional (D-120) — campo desligado preenchido → 422; precisa ter algo escrito. Procedimento: categoria **da área** + descrição (+ dente/região se ligado); a categoria é copiada (código e nome) para o registro não mudar se ela for renomeada.
+- **Conteúdo cifrado** (AES-GCM, JSON com os campos da área que valiam na hora + o texto) e **hash SHA-256** (id, paciente, profissional, data do atendimento e conteúdo), conferido a cada leitura (`integro`). Guarda também a versão da configuração usada, IP e navegador. "Assinado" = gravado pelo profissional autenticado (provedor interno: hash + trilha de evidências, D-116); a assinatura do paciente por procedimento fica para a Fase 6.
+- **Com consulta** (opcional): só a do próprio profissional com o paciente e **depois da chegada** (chegou, em atendimento ou concluída); um registro por consulta (índice único — segunda tentativa → 409 "use um adendo"). A data do atendimento vem do início do atendimento, ou da chegada, ou do horário marcado. Sem consulta: agora.
+- **Cirurgia/implante** (categorias de código `CIRURGIA` ou `IMPLANTE`): se a ficha de saúde **falta, venceu ou a mais recente não foi revisada**, o registro só passa com a confirmação "estou ciente" (`cienteAlertaFicha`), e o alerta fica gravado no registro (`alerta_ficha`). Não bloqueia o atendimento (D-118). A leitura do prontuário traz o alerta atual para a tela avisar antes.
+- **Adendo**: correção/complemento; **só o autor** do registro, ainda vinculado; texto cifrado com hash; o registro original nunca muda.
+- **Outras áreas** (decisão conservadora, a confirmar — Q-016): o profissional vê o **conteúdo** só dos registros da **própria área**; de outras áreas vê apenas que houve atendimento (data, área, profissional), sem texto nem adendos. Ex.: o dentista não lê a sessão de psicologia.
+- **Auditoria**: `PRONTUARIO_LIDO` (toda leitura), `REGISTRO_ATENDIMENTO_CRIADO`, `ADENDO_REGISTRO_CRIADO`. Regra ArchUnit: só o `ProntuarioService` usa os três repositories (D-105).
+- **API**: `GET /api/v1/pacientes/{id}/prontuario`, `POST …/prontuario/registros`, `POST /api/v1/registros-atendimento/{id}/adendos`. Telas na 4E.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

@@ -17,6 +17,9 @@ O monograma "V" do sistema é um desenho em SVG que reproduz o logo das imagens.
 
 **Q-013 — resolvida em 2026-11-27**: área escolhida no convite, com a coluna incluída direto no `CREATE TABLE` da V14 (D-101).
 
+**Q-016 — Profissional de uma área lê registros de outra?** · 2026-12-01
+O prontuário é um só por paciente. Hoje (D-121, conservador) o profissional vinculado lê o **conteúdo** só dos registros da própria área; dos outros vê apenas que houve atendimento (data, área, profissional). Opções: (a) manter assim; (b) todos os vinculados leem tudo, exceto áreas com sigilo reforçado (ex.: psicologia); (c) todos leem tudo. Sugestão: (b) quando a clínica tiver mais de uma área atendendo, validado com o advogado — e a ficha de saúde (alergias, medicações) continua visível a todos os vinculados.
+
 **Q-015 — Sigilo reforçado e emergência na psicologia (para o advogado)** · 2026-12-01
 Na configuração do prontuário (D-120) ficaram provisórios: (1) o texto do aviso de sigilo reforçado ("registre apenas o necessário ao acompanhamento do paciente. Evite detalhes íntimos, falas literais e informações sobre terceiros…"); (2) se o acesso de emergência pode ser ligado na psicologia (Resolução CFP 01/2009 e Código de Ética) — hoje o exemplo vem desligado e a tela alerta se o MASTER ligar, sem bloquear. Sugestão: levar os dois ao advogado junto da política de privacidade; se ele recomendar, passamos a **bloquear** emergência na psicologia.
 

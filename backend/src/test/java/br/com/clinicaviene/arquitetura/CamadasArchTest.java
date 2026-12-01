@@ -3,9 +3,13 @@ package br.com.clinicaviene.arquitetura;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.clinicaviene.repository.AdendoRegistroRepository;
 import br.com.clinicaviene.repository.FichaAnamneseRepository;
+import br.com.clinicaviene.repository.ProntuarioRepository;
+import br.com.clinicaviene.repository.RegistroAtendimentoRepository;
 import br.com.clinicaviene.repository.RevisaoAnamneseRepository;
 import br.com.clinicaviene.service.FichaAnamneseService;
+import br.com.clinicaviene.service.ProntuarioService;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -45,6 +49,24 @@ class CamadasArchTest {
             .because("dado de saúde só passa pelo service do assunto, que confere a permissão e registra a"
                     + " auditoria (D-078, D-088)");
 
+    /** Prontuário, registros de atendimento e adendos só passam pelo ProntuarioService (D-105, D-121). */
+    static final ArchRule PRONTUARIO_SO_PELO_SERVICE = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(ProntuarioService.class.getName())
+            .and()
+            .resideOutsideOfPackage("..repository..")
+            .should()
+            .dependOnClassesThat()
+            .areAssignableTo(RegistroAtendimentoRepository.class)
+            .orShould()
+            .dependOnClassesThat()
+            .areAssignableTo(AdendoRegistroRepository.class)
+            .orShould()
+            .dependOnClassesThat()
+            .areAssignableTo(ProntuarioRepository.class)
+            .because("dado de saúde só passa pelo service do assunto, que confere a permissão e registra a"
+                    + " auditoria (D-078, D-088)");
+
     /** Controller é fino: converte e delega ao service, nunca acessa repository. */
     static final ArchRule CONTROLLER_SEM_REPOSITORY = noClasses()
             .that()
@@ -55,7 +77,9 @@ class CamadasArchTest {
             .because("controllers só delegam a services, que aplicam regras, permissões e auditoria (D-078)");
 
     static final List<ArchRule> REGRAS =
-            List.of(ANAMNESE_SO_PELO_SERVICE, REVISAO_ANAMNESE_SO_PELO_SERVICE, CONTROLLER_SEM_REPOSITORY);
+            List.of(
+                    ANAMNESE_SO_PELO_SERVICE, REVISAO_ANAMNESE_SO_PELO_SERVICE, PRONTUARIO_SO_PELO_SERVICE,
+                    CONTROLLER_SEM_REPOSITORY);
 
     private static final JavaClasses CODIGO_DA_APLICACAO = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

@@ -100,5 +100,10 @@ public enum AcaoAuditoria {
     ANAMNESE_REVISADA,
 
     // Configuração do prontuário por área (D-120)
-    CONFIGURACAO_PRONTUARIO_ALTERADA
+    CONFIGURACAO_PRONTUARIO_ALTERADA,
+
+    // Prontuário: leitura, registro de atendimento e adendo (D-121)
+    PRONTUARIO_LIDO,
+    REGISTRO_ATENDIMENTO_CRIADO,
+    ADENDO_REGISTRO_CRIADO
 }

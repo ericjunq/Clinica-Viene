@@ -22,6 +22,7 @@ import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.ModeloAnamnese;
 import br.com.clinicaviene.entity.TermoVersao;
 import br.com.clinicaviene.entity.Usuario;
+import br.com.clinicaviene.enums.AlertaFicha;
 import br.com.clinicaviene.enums.AreaAtuacao;
 import br.com.clinicaviene.enums.ConselhoProfissional;
 import br.com.clinicaviene.enums.MetodoAssinatura;
@@ -34,6 +35,7 @@ import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.util.CpfHasher;
 import br.com.clinicaviene.validation.RespostasAnamneseValidator;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -167,7 +169,10 @@ class FichaSaudeIT {
 
         assertThatThrownBy(() -> fichaAnamneseService.revisar(primeira, null, usuario(Perfil.PROFISSIONAL)))
                 .isInstanceOf(AccessDeniedException.class);
+        // antes de cirurgia/implante (D-121): sem revisão, alerta
+        assertThat(fichaAnamneseService.alertaParaProcedimento(paciente)).isEqualTo(AlertaFicha.FICHA_NAO_REVISADA);
         FichaSaudeResumoResponse revisada = fichaAnamneseService.revisar(primeira, null, profissional);
+        assertThat(fichaAnamneseService.alertaParaProcedimento(paciente)).isNull();
         assertThat(revisada.ultimaRevisaoEm()).isNotNull();
         assertThat(fichaAnamneseService.ler(primeira, profissional).revisoes()).hasSize(1);
         assertThat(auditoria("ANAMNESE_REVISADA", primeira)).isEqualTo(1);
@@ -185,6 +190,12 @@ class FichaSaudeIT {
         assertThatThrownBy(() -> fichaAnamneseService.revisar(primeira, null, profissional))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("mais recente");
+        // ficha nova ainda não revisada; depois de vencida, o alerta muda
+        assertThat(fichaAnamneseService.alertaParaProcedimento(paciente)).isEqualTo(AlertaFicha.FICHA_NAO_REVISADA);
+        fichaAnamneseService.revisar(fichas.getFirst().id(), null, profissional);
+        relogio.avancar(Duration.ofDays(400));
+        assertThat(fichaAnamneseService.alertaParaProcedimento(paciente)).isEqualTo(AlertaFicha.FICHA_VENCIDA);
+        assertThat(fichaAnamneseService.alertaParaProcedimento(UUID.randomUUID())).isEqualTo(AlertaFicha.SEM_FICHA);
     }
 
     // --- apoio ---

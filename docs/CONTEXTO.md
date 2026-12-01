@@ -118,7 +118,8 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - **Configuração por área** (D-120): o MASTER escolhe os campos pré-definidos do registro de atendimento (queixa, evolução, conduta, procedimentos, dente/região, encaminhamento), o aviso de sigilo reforçado e se o acesso de emergência é permitido. Versões somente inclusão; área não configurada = só evolução, sem emergência. O registro guarda os campos da versão usada.
 - Acesso do profissional via `VinculoProfissionalPaciente` (início, fim, criado por, motivo). Um paciente pode ter **vários vínculos ativos** (ex.: ortodontia com A, implante com B). Nasce no **check-in** da consulta (falta/cancelamento não criam); recepção/MASTER criam, encerram e transferem com motivo; encerra sozinho após **18 meses** sem atendimento **se não houver consulta marcada** com aquele profissional (D-118).
 - Transferência pela recepção/master = encerrar vínculo + abrir novo, com motivo. Histórico preservado.
-- `Procedimento`: categoria, descrição clínica, dente/região, profissional executor, data, status de assinatura. **Imutável** após assinatura; correção via `AdendoProcedimento`.
+- **Registro de atendimento** (D-121): o profissional vinculado registra o atendimento (com ou sem consulta; com consulta, só depois da chegada e um por consulta) com os campos da área e os procedimentos (categoria + descrição + dente/região). **Imutável**, conteúdo cifrado com hash SHA-256 conferido na leitura; correção por **adendo** (só o autor). Antes de cirurgia/implante com ficha de saúde faltando, vencida ou não revisada, exige ciência, que fica gravada. Registros de **outras áreas** aparecem sem conteúdo (só data, área e profissional) — a confirmar (Q-016).
+- `Procedimento` com assinatura do paciente (documento por procedimento) fica para a Fase 6; hoje os procedimentos vivem dentro do registro de atendimento.
 - Cada procedimento gera documento assinado pelo **profissional e pelo paciente** (§9).
 - **Acesso de emergência** (só **profissional** sem vínculo, ex.: colega de férias — nunca MASTER/ADMIN/DEV, D-088): exige justificativa escrita, concede acesso temporário (ex.: 24h), registra em auditoria e notifica o MASTER.
 - Toda leitura de prontuário é auditada (quem, quando, o quê).
@@ -333,6 +334,8 @@ RevisaoAnamnese(id, ficha_id, profissional_id, agendamento_id?, revisadaEm)   (s
 Prontuario(id, paciente_id UK, createdAt)
 ConfiguracaoProntuario(id, areaAtuacao, campoQueixa, campoEvolucao, campoConduta, campoProcedimentos, campoDenteRegiao, campoEncaminhamento, sigiloReforcado, emergenciaPermitida, criadoPor, criadoEm)   (somente inclusão; vale a mais recente da área — D-120)
 VinculoProfissionalPaciente(id, paciente_id, profissional_id, origem CHECKIN|MANUAL|TRANSFERENCIA, inicio, criadoPor, motivo, vinculoAnterior_id?, fim?, encerradoPor?, motivoEncerramento?)   (D-118)
+RegistroAtendimento(id, prontuario_id, paciente_id, profissional_id, areaAtuacao, agendamento_id? UK, configuracao_id?, conteudo (cifrado: campos + textos + procedimentos), hashConteudo, alertaFicha?, atendidoEm, assinadoEm, ip, dispositivo)   (somente inclusão — D-121)
+AdendoRegistro(id, registro_id, profissional_id, texto (cifrado), hashConteudo, criadoEm, ip, dispositivo)   (somente inclusão — D-121)
 AcessoEmergencia(id, profissional_id, paciente_id, justificativa, inicio, fim)
 Procedimento(id, prontuario_id, profissional_id, itemOrcamento_id?, categoria, descricao, denteRegiao, realizadoEm, documento_id, statusAssinatura)
 AdendoProcedimento(id, procedimento_id, autor_id, texto, documento_id, createdAt)

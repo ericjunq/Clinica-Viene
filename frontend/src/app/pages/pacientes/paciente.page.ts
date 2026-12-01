@@ -26,6 +26,7 @@ import {
 } from '../../core/models/paciente.model';
 import { AreaAtuacao } from '../../core/models/usuario.model';
 import { AuthService } from '../../core/services/auth.service';
+import { CepService, cepCompleto, preencherVazios } from '../../core/services/cep.service';
 import { PacienteService } from '../../core/services/paciente.service';
 import { VinculosPacienteComponent } from './vinculos-paciente.component';
 
@@ -64,6 +65,7 @@ const AREAS: AreaAtuacao[] = [
 })
 export class PacientePage implements OnInit {
   private readonly pacienteService = inject(PacienteService);
+  private readonly cep = inject(CepService);
   private readonly auth = inject(AuthService);
   private readonly avisos = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
@@ -105,6 +107,16 @@ export class PacientePage implements OnInit {
     cidade: ['', Validators.maxLength(80)],
     uf: ['', Validators.maxLength(2)],
   });
+
+  private ultimoCep: string | null = null;
+
+  /** CEP completo (8 números): preenche rua, bairro, cidade e UF que estiverem vazios (D-119). */
+  protected buscarCep(): void {
+    const cep = cepCompleto(this.contato.get('cep')?.value);
+    if (!cep || cep === this.ultimoCep) return;
+    this.ultimoCep = cep;
+    this.cep.buscar(cep, false).subscribe((e) => e && preencherVazios(this.contato, e));
+  }
 
   // --- convite ---
   protected readonly convite = this.fb.nonNullable.group({

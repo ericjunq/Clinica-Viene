@@ -9,6 +9,9 @@ spring:
     locations: classpath:db/migration,classpath:db/testdata
 
 clinicaviene:
+  # testes nunca consultam serviço de CEP na internet (CepServiceTest usa um servidor local)
+  cep:
+    habilitado: false
   cripto:
     # Chaves FICTÍCIAS, exclusivas dos testes. Nunca usar em outro ambiente.
     chaves: v1:bD0OJ2DQDhuJo7PkAai3cvLzjA9fxxy9naHXWJ03xQs=,v2:ZAYglggI6eGQbS+w/JkBpg0+KjODXI5NP4YHTuMGugw=

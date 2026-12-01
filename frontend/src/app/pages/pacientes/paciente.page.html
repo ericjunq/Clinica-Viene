@@ -77,7 +77,7 @@
             <div class="linha">
               <mat-form-field appearance="outline" class="curto">
                 <mat-label>CEP</mat-label>
-                <input matInput formControlName="cep" />
+                <input matInput formControlName="cep" inputmode="numeric" (input)="buscarCep()" />
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>Logradouro</mat-label>

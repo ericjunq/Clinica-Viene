@@ -166,6 +166,7 @@ Por fim, edite o `.env` e preencha:
 | `JWT_CHAVE_PRIVADA` | Chave RSA que assina o token de acesso |
 | `APP_URL_PUBLICA` | Endereço do frontend usado nos links enviados aos pacientes |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_CHAVE_ACESSO`, `S3_CHAVE_SECRETA` | Storage dos documentos (PDFs vão cifrados); em dev, o SeaweedFS do compose |
+| `CEP_HABILITADO` | Preenche o endereço pelo CEP (consulta ao ViaCEP feita pelo backend, só com os 8 dígitos); `false` desliga |
 | `ZAPSIGN_HABILITADO`, `ZAPSIGN_URL_API`, `ZAPSIGN_TOKEN` | Plataforma de assinatura ZapSign — **desligada** por padrão (`false`); a URL padrão é a do sandbox |
 | `OPENAPI_HABILITADO` | Liga o Swagger UI (só em desenvolvimento) |
 | `DEV_INICIAL_CPF`, `_NOME`, `_EMAIL`, `_SENHA` | Primeiro usuário, criado só com o banco vazio |

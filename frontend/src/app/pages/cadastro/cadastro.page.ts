@@ -28,6 +28,7 @@ import {
 } from '../../core/models/cadastro.model';
 import { formatarEspera, mensagemDeErro } from '../../core/models/erro.model';
 import { CadastroPublicoService } from '../../core/services/cadastro-publico.service';
+import { CepService, cepCompleto, preencherVazios } from '../../core/services/cep.service';
 import { CpfMaskDirective, formatarCpf } from '../../shared/cpf-mask/cpf-mask.directive';
 import { QuadroAssinaturaComponent } from '../../shared/assinatura/quadro-assinatura.component';
 import { LogoComponent } from '../../shared/logo/logo.component';
@@ -73,6 +74,7 @@ type Etapa =
   styleUrls: ['../pagina-publica.scss', './cadastro.page.scss'],
 })
 export class CadastroPage implements OnInit, OnDestroy {
+  private readonly cep = inject(CepService);
   private readonly servico = inject(CadastroPublicoService);
   private readonly rota = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder).nonNullable;
@@ -256,6 +258,17 @@ export class CadastroPage implements OnInit, OnDestroy {
    * O que ainda falta para conferir a ficha (Melhorias): "Conferir ficha" fica bloqueado enquanto houver pendência, e
    * a lista aparece logo abaixo do botão. O backend confere tudo de novo.
    */
+  private ultimoCep: string | null = null;
+
+  /** CEP completo (8 números): preenche rua, bairro, cidade e UF que estiverem vazios (D-119). */
+  protected buscarCep(): void {
+    const grupo = this.dados.get('endereco');
+    const cep = cepCompleto(grupo?.get('cep')?.value);
+    if (!grupo || !cep || cep === this.ultimoCep) return;
+    this.ultimoCep = cep;
+    this.cep.buscar(cep, true).subscribe((e) => e && preencherVazios(grupo, e));
+  }
+
   protected pendenciasFicha(): string[] {
     const f = this.formulario();
     return f ? pendenciasDaFicha(f, this.dados.valid, this.respostas, this.decisoes) : [];

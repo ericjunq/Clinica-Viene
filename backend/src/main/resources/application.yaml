@@ -117,6 +117,12 @@ clinicaviene:
     grade: 15m
     duracao-padrao: 30m
     fuso: America/Bahia
+  cep:
+    # D-119 — endereço pelo CEP, consultado pelo backend (o serviço recebe só os 8 dígitos, nunca o IP do paciente).
+    # Desligado ou fora do ar: a pessoa digita o endereço.
+    habilitado: ${CEP_HABILITADO:true}
+    url-base: ${CEP_URL_BASE:https://viacep.com.br/ws}
+    tempo-limite: 3s
   zapsign:
     # D-090/D-103 — estrutura pronta, desligada: nenhuma chamada sai enquanto habilitado=false.
     # Sandbox (sem validade jurídica, não cobra): https://sandbox.api.zapsign.com.br/api/v1

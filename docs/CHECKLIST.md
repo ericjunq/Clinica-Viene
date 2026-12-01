@@ -198,7 +198,7 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 ## Melhorias do autor (D-119)
 - [x] "Conferir ficha" bloqueado até dados, perguntas obrigatórias e política de privacidade estarem completos, com a lista do que falta (inclui política não publicada pela clínica) — Vitest (`pendencias-ficha.spec.ts`) **116 passaram**, lint e build — **CI verde** (`84d3854`)
 - [x] Pergunta condicional na ficha de saúde (`mostrarSe`; ex.: intensidade da dor só se "sentindo dor agora" = Sim), validada no modelo e nas respostas, editor do MASTER, leitura e PDF sem as que não se aplicaram (D-119) — `RespostasAnamneseValidatorTest`, `ModeloAnamneseValidatorTest`, ITs da ficha, Vitest **118**, E2E **6** — **CI verde** (`84d3854`)
-- [ ] Preencher endereço pelo CEP
+- [~] Preencher endereço pelo CEP (ViaCEP pelo backend, só campos vazios, cadastro público e recepção; `CEP_HABILITADO`) (D-119) — `CepServiceTest` (servidor local), `CepControllerIT`, Vitest **121**, E2E **6**, consulta real conferida (01001-000) — aguardando CI
 
 ## Fase 4 — Prontuário
 Plano aprovado em 2026-11-30 (D-116).

@@ -197,7 +197,7 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 
 ## Melhorias do autor (D-119)
 - [~] "Conferir ficha" bloqueado até dados, perguntas obrigatórias e política de privacidade estarem completos, com a lista do que falta (inclui política não publicada pela clínica) — Vitest (`pendencias-ficha.spec.ts`) **116 passaram**, lint e build — aguardando CI
-- [ ] Pergunta condicional na ficha de saúde (ex.: intensidade da dor só se "sentindo dor agora" = Sim)
+- [~] Pergunta condicional na ficha de saúde (`mostrarSe`; ex.: intensidade da dor só se "sentindo dor agora" = Sim), validada no modelo e nas respostas, editor do MASTER, leitura e PDF sem as que não se aplicaram (D-119) — `RespostasAnamneseValidatorTest`, `ModeloAnamneseValidatorTest`, ITs da ficha, Vitest **118**, E2E **6** — aguardando CI
 - [ ] Preencher endereço pelo CEP
 
 ## Fase 4 — Prontuário

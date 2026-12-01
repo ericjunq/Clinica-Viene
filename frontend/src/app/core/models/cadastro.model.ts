@@ -74,6 +74,8 @@ export interface PerguntaAnamnese {
   alertaClinico: boolean | null;
   detalheObrigatorioQuandoSim: boolean | null;
   ajuda: string | null;
+  /** Só aparece se a pergunta {@code codigo} (anterior) recebeu a resposta {@code valor} (D-119). */
+  mostrarSe?: { codigo: string; valor: string } | null;
 }
 
 export interface RespostaAnamnese {

@@ -26,6 +26,9 @@ import { ConfiguracaoService } from '../../core/services/configuracao.service';
 /** Pergunta em edição: opções como texto (uma por linha). */
 interface PerguntaEditavel extends PerguntaAnamnese {
   opcoesTexto: string;
+  /** "Mostrar só se" (D-119): a pergunta anterior de que esta depende e a resposta que a faz aparecer. */
+  condicaoBase: PerguntaEditavel | null;
+  condicaoValor: string;
 }
 
 interface Edicao {
@@ -109,7 +112,14 @@ export class ModelosAnamneseComponent implements OnInit {
       id: m.id,
       areaAtuacao: m.areaAtuacao,
       titulo: m.titulo,
-      perguntas: m.perguntas.map((p) => ({ ...p, opcoesTexto: (p.opcoes ?? []).join('\n') })),
+      perguntas: comCondicoes(
+        m.perguntas.map((p) => ({
+          ...p,
+          opcoesTexto: (p.opcoes ?? []).join('\n'),
+          condicaoBase: null,
+          condicaoValor: p.mostrarSe?.valor ?? '',
+        })),
+      ),
     });
   }
 
@@ -147,6 +157,8 @@ export class ModelosAnamneseComponent implements OnInit {
         detalheObrigatorioQuandoSim: null,
         ajuda: null,
         opcoesTexto: '',
+        condicaoBase: null,
+        condicaoValor: '',
       },
     ];
     this.edicao.set({ ...e });
@@ -155,7 +167,15 @@ export class ModelosAnamneseComponent implements OnInit {
   protected remover(i: number): void {
     const e = this.edicao();
     if (!e) return;
+    const removida = e.perguntas[i];
     e.perguntas = e.perguntas.filter((_, j) => j !== i);
+    // quem dependia da removida volta a aparecer sempre
+    e.perguntas.forEach((p) => {
+      if (p.condicaoBase === removida) {
+        p.condicaoBase = null;
+        p.condicaoValor = '';
+      }
+    });
     this.edicao.set({ ...e });
   }
 
@@ -179,15 +199,57 @@ export class ModelosAnamneseComponent implements OnInit {
   /** Converte o editor no formato da API, gerando código para perguntas novas. */
   protected perguntasParaSalvar(e: Edicao): PerguntaAnamnese[] {
     const usados = new Set(e.perguntas.map((p) => p.codigo).filter((c) => !!c));
-    return e.perguntas.map((p) => {
+    const codigos = new Map<PerguntaEditavel, string>();
+    e.perguntas.forEach((p) => {
       let codigo = p.codigo;
       if (!codigo) {
         codigo = codigoDaPergunta(p.texto, usados);
         usados.add(codigo);
       }
-      const { opcoesTexto, ...pergunta } = p;
-      return normalizarPergunta({ ...pergunta, codigo, opcoes: opcoesTexto.split('\n') });
+      codigos.set(p, codigo);
     });
+    return e.perguntas.map((p) => {
+      const { opcoesTexto, condicaoBase, condicaoValor, ...pergunta } = p;
+      const mostrarSe =
+        condicaoBase && condicaoValor
+          ? { codigo: codigos.get(condicaoBase) ?? condicaoBase.codigo, valor: condicaoValor }
+          : null;
+      return normalizarPergunta({
+        ...pergunta,
+        codigo: codigos.get(p) ?? p.codigo,
+        opcoes: opcoesTexto.split('\n'),
+        mostrarSe,
+      });
+    });
+  }
+
+  /** Perguntas anteriores de Sim/Não ou escolha, que podem controlar se esta aparece (D-119). */
+  protected basesPossiveis(e: Edicao, i: number): PerguntaEditavel[] {
+    return e.perguntas
+      .slice(0, i)
+      .filter((p) => p.tipo === 'SIM_NAO' || p.tipo === 'SIM_NAO_DETALHE' || temOpcoes(p.tipo));
+  }
+
+  /** Respostas possíveis da pergunta de base: Sim/Não ou as opções dela. */
+  protected valoresDaBase(base: PerguntaEditavel | null): { valor: string; rotulo: string }[] {
+    if (!base) return [];
+    if (base.tipo === 'SIM_NAO' || base.tipo === 'SIM_NAO_DETALHE') {
+      return [
+        { valor: 'SIM', rotulo: 'Sim' },
+        { valor: 'NAO', rotulo: 'Não' },
+      ];
+    }
+    return base.opcoesTexto
+      .split('\n')
+      .map((o) => o.trim())
+      .filter((o) => o.length > 0)
+      .map((o) => ({ valor: o, rotulo: o }));
+  }
+
+  protected mudouBase(p: PerguntaEditavel, base: PerguntaEditavel | null): void {
+    p.condicaoBase = base;
+    p.condicaoValor =
+      base && (base.tipo === 'SIM_NAO' || base.tipo === 'SIM_NAO_DETALHE') ? 'SIM' : '';
   }
 
   protected salvar(): void {
@@ -226,4 +288,14 @@ export class ModelosAnamneseComponent implements OnInit {
       error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
     });
   }
+}
+
+/** Liga cada "mostrar só se" (código) ao objeto da pergunta de base, para o editor (D-119). */
+function comCondicoes(perguntas: PerguntaEditavel[]): PerguntaEditavel[] {
+  perguntas.forEach((p) => {
+    p.condicaoBase = p.mostrarSe
+      ? (perguntas.find((b) => b.codigo === p.mostrarSe?.codigo) ?? null)
+      : null;
+  });
+  return perguntas;
 }

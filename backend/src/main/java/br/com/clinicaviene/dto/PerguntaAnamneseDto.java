@@ -1,6 +1,7 @@
 package br.com.clinicaviene.dto;
 
 import br.com.clinicaviene.enums.TipoPergunta;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -25,7 +26,22 @@ public record PerguntaAnamneseDto(
         List<@NotBlank @Size(max = 120) String> opcoes,
         Boolean alertaClinico,
         Boolean detalheObrigatorioQuandoSim,
-        @Size(max = 300) String ajuda) {
+        @Size(max = 300) String ajuda,
+        @Valid CondicaoPergunta mostrarSe) {
+
+    /** Pergunta sem condição (aparece sempre). */
+    public PerguntaAnamneseDto(
+            String codigo,
+            String secao,
+            String texto,
+            TipoPergunta tipo,
+            Boolean obrigatoria,
+            List<String> opcoes,
+            Boolean alertaClinico,
+            Boolean detalheObrigatorioQuandoSim,
+            String ajuda) {
+        this(codigo, secao, texto, tipo, obrigatoria, opcoes, alertaClinico, detalheObrigatorioQuandoSim, ajuda, null);
+    }
 
     public boolean ehObrigatoria() {
         return Boolean.TRUE.equals(obrigatoria);

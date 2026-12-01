@@ -16,12 +16,39 @@ export function respostasVazias(perguntas: PerguntaAnamnese[]): Record<string, R
   );
 }
 
-/** Perguntas obrigatórias ainda sem resposta (ou Sim sem o "qual?"), para avisar antes de enviar. */
+/**
+ * A pergunta aparece para o paciente? Sem condição, sempre; com condição, só se a pergunta de que depende está visível
+ * e recebeu a resposta indicada (em escolha múltipla, se a opção foi marcada) — D-119.
+ */
+export function visivel(
+  p: PerguntaAnamnese,
+  perguntas: PerguntaAnamnese[],
+  respostas: Record<string, RespostaAnamnese>,
+): boolean {
+  const c = p.mostrarSe;
+  if (!c) {
+    return true;
+  }
+  const base = perguntas.find((x) => x.codigo === c.codigo);
+  if (!base || base === p || !visivel(base, perguntas, respostas)) {
+    return false;
+  }
+  const r = respostas[c.codigo];
+  if (!r) {
+    return false;
+  }
+  return r.valores && r.valores.length ? r.valores.includes(c.valor) : r.valor === c.valor;
+}
+
+/** Perguntas obrigatórias visíveis ainda sem resposta (ou Sim sem o "qual?"), para avisar antes de enviar. */
 export function pendentes(
   perguntas: PerguntaAnamnese[],
   respostas: Record<string, RespostaAnamnese>,
 ): PerguntaAnamnese[] {
   return perguntas.filter((p) => {
+    if (!visivel(p, perguntas, respostas)) {
+      return false;
+    }
     const r = respostas[p.codigo];
     const vazia = !r || (!r.valor?.trim() && !(r.valores && r.valores.length));
     if (vazia) {
@@ -31,13 +58,21 @@ export function pendentes(
   });
 }
 
-/** Só envia o que foi respondido (o backend confere tudo de novo contra o modelo). */
+/**
+ * Só envia o que foi respondido — e, com as perguntas, deixa de fora as que não se aplicam pela resposta anterior
+ * (D-119). O backend confere tudo de novo contra o modelo.
+ */
 export function respostasPreenchidas(
   respostas: Record<string, RespostaAnamnese>,
+  perguntas?: PerguntaAnamnese[],
 ): Record<string, RespostaAnamnese> {
+  const escondidas = new Set(
+    (perguntas ?? []).filter((p) => !visivel(p, perguntas ?? [], respostas)).map((p) => p.codigo),
+  );
   return Object.fromEntries(
     Object.entries(respostas).filter(
-      ([, r]) => !!r.valor?.trim() || !!(r.valores && r.valores.length),
+      ([codigo, r]) =>
+        !escondidas.has(codigo) && (!!r.valor?.trim() || !!(r.valores && r.valores.length)),
     ),
   );
 }
@@ -69,7 +104,12 @@ export class AnamneseFormComponent {
   });
 
   protected pendente(p: PerguntaAnamnese): boolean {
-    return this.mostrarPendentes() && pendentes([p], this.respostas()).length > 0;
+    return this.mostrarPendentes() && pendentes(this.perguntas(), this.respostas()).includes(p);
+  }
+
+  /** Pergunta condicional aparece só quando a resposta anterior pede (D-119). */
+  protected aparece(p: PerguntaAnamnese): boolean {
+    return visivel(p, this.perguntas(), this.respostas());
   }
 
   protected marcada(p: PerguntaAnamnese, opcao: string): boolean {

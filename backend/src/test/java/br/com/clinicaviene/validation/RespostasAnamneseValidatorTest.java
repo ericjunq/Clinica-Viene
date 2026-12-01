@@ -3,6 +3,7 @@ package br.com.clinicaviene.validation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.clinicaviene.dto.CondicaoPergunta;
 import br.com.clinicaviene.dto.PerguntaAnamneseDto;
 import br.com.clinicaviene.dto.RespostaAnamneseDto;
 import br.com.clinicaviene.enums.TipoPergunta;
@@ -12,6 +13,49 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class RespostasAnamneseValidatorTest {
+
+    /** D-119: intensidade só aparece (e só é obrigatória) se sente dor; não aceita resposta quando não se aplica. */
+    @Test
+    void perguntaCondicionalSoValeQuandoACondicaoAcontece() {
+        List<PerguntaAnamneseDto> perguntas = List.of(
+                new PerguntaAnamneseDto("dor_atual", "M", "Dor agora?", TipoPergunta.SIM_NAO, true, null, false, false, null),
+                new PerguntaAnamneseDto(
+                        "intensidade", "M", "Intensidade?", TipoPergunta.NUMERO, true, null, false, false, null,
+                        new CondicaoPergunta("dor_atual", "SIM")));
+
+        // sem dor: a intensidade não aparece, não é exigida e não aceita resposta
+        assertThat(RespostasAnamneseValidator.validar(
+                        perguntas, Map.of("dor_atual", new RespostaAnamneseDto("NAO", null, null))))
+                .isEmpty();
+        assertThatThrownBy(() -> RespostasAnamneseValidator.validar(perguntas, Map.of(
+                        "dor_atual", new RespostaAnamneseDto("NAO", null, null),
+                        "intensidade", new RespostaAnamneseDto("5", null, null))))
+                .hasMessageContaining("não se aplica");
+        // com dor: passa a ser obrigatória
+        assertThatThrownBy(() -> RespostasAnamneseValidator.validar(
+                        perguntas, Map.of("dor_atual", new RespostaAnamneseDto("SIM", null, null))))
+                .hasMessageContaining("responda: Intensidade?");
+        assertThat(RespostasAnamneseValidator.validar(perguntas, Map.of(
+                        "dor_atual", new RespostaAnamneseDto("SIM", null, null),
+                        "intensidade", new RespostaAnamneseDto("7", null, null))))
+                .isEmpty();
+    }
+
+    @Test
+    void condicaoEmEscolhaMultiplaOlhaAsOpcoesMarcadas() {
+        PerguntaAnamneseDto habitos = new PerguntaAnamneseDto(
+                "habitos", "S", "Hábitos?", TipoPergunta.MULTIPLA_ESCOLHA, true, List.of("Nenhum", "Fuma"), false, false, null);
+        PerguntaAnamneseDto cigarros = new PerguntaAnamneseDto(
+                "cigarros", "S", "Quantos por dia?", TipoPergunta.NUMERO, true, null, false, false, null,
+                new CondicaoPergunta("habitos", "Fuma"));
+        assertThat(RespostasAnamneseValidator.visivel(
+                        cigarros, Map.of("habitos", new RespostaAnamneseDto(null, List.of("Fuma"), null))))
+                .isTrue();
+        assertThat(RespostasAnamneseValidator.visivel(
+                        cigarros, Map.of("habitos", new RespostaAnamneseDto(null, List.of("Nenhum"), null))))
+                .isFalse();
+        assertThat(RespostasAnamneseValidator.visivel(habitos, Map.of())).isTrue();
+    }
 
     private static final List<PerguntaAnamneseDto> PERGUNTAS = List.of(
             new PerguntaAnamneseDto("alergia", "S", "Tem alergia?", TipoPergunta.SIM_NAO_DETALHE, true, null, true, true, null),

@@ -175,6 +175,9 @@ public class FichaAnamneseService {
         Map<String, List<FichaSaudeResponse.Item>> porSecao = new LinkedHashMap<>();
         List<FichaSaudeResponse.Item> alertas = new ArrayList<>();
         for (PerguntaAnamneseDto p : perguntas) {
+            if (!RespostasAnamneseValidator.visivel(p, respostas)) {
+                continue; // pergunta condicional que não se aplicou (D-119)
+            }
             boolean alerta = codigosAlerta.contains(p.codigo());
             FichaSaudeResponse.Item item = new FichaSaudeResponse.Item(p.texto(), resposta(p, respostas.get(p.codigo())), alerta);
             porSecao.computeIfAbsent(Objects.requireNonNullElse(p.secao(), ""), s -> new ArrayList<>()).add(item);
@@ -362,6 +365,9 @@ public class FichaAnamneseService {
             List<PerguntaAnamneseDto> perguntas, Map<String, RespostaAnamneseDto> respostas) {
         Map<String, List<Map<String, Object>>> porSecao = new LinkedHashMap<>();
         for (PerguntaAnamneseDto p : perguntas) {
+            if (!RespostasAnamneseValidator.visivel(p, respostas)) {
+                continue; // pergunta condicional que não se aplicou (D-119)
+            }
             porSecao.computeIfAbsent(Objects.requireNonNullElse(p.secao(), ""), s -> new ArrayList<>())
                     .add(Map.of("pergunta", p.texto(), "resposta", resposta(p, respostas.get(p.codigo()))));
         }

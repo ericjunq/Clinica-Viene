@@ -1,5 +1,6 @@
 package br.com.clinicaviene.validation;
 
+import br.com.clinicaviene.dto.CondicaoPergunta;
 import br.com.clinicaviene.dto.PerguntaAnamneseDto;
 import br.com.clinicaviene.dto.RespostaAnamneseDto;
 import br.com.clinicaviene.enums.TipoPergunta;
@@ -35,6 +36,13 @@ public final class RespostasAnamneseValidator {
         for (PerguntaAnamneseDto p : perguntas) {
             conhecidas.add(p.codigo());
             RespostaAnamneseDto resposta = r.get(p.codigo());
+            if (!visivel(p, r)) {
+                // pergunta condicional que não se aplica (D-119): não é obrigatória e não aceita resposta
+                if (!vazia(resposta)) {
+                    erros.add(p.texto() + " — não se aplica pela resposta anterior");
+                }
+                continue;
+            }
             if (vazia(resposta)) {
                 if (p.ehObrigatoria()) {
                     erros.add("responda: " + p.texto());
@@ -57,6 +65,26 @@ public final class RespostasAnamneseValidator {
             throw new RegraNegocioException("Anamnese incompleta ou inválida: " + String.join("; ", erros) + ".");
         }
         return alertas;
+    }
+
+    /**
+     * A pergunta aparece para o paciente? Sem condição, sempre; com condição, só se a pergunta de que depende recebeu
+     * a resposta indicada (em escolha múltipla, se a opção foi marcada). Uma pergunta escondida não tem resposta, então
+     * as que dependem dela também ficam escondidas (D-119).
+     */
+    public static boolean visivel(PerguntaAnamneseDto p, Map<String, RespostaAnamneseDto> respostas) {
+        CondicaoPergunta c = p.mostrarSe();
+        if (c == null) {
+            return true;
+        }
+        RespostaAnamneseDto base = respostas == null ? null : respostas.get(c.codigo());
+        if (base == null) {
+            return false;
+        }
+        if (base.valores() != null && !base.valores().isEmpty()) {
+            return base.valores().contains(c.valor());
+        }
+        return base.valor() != null && base.valor().trim().equals(c.valor());
     }
 
     private static String validarUma(PerguntaAnamneseDto p, RespostaAnamneseDto resposta) {

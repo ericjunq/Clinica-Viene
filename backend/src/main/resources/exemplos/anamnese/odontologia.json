@@ -22,10 +22,11 @@
     {
       "codigo": "intensidade_dor",
       "secao": "Motivo da consulta",
-      "texto": "Se sente dor, qual a intensidade (0 = nenhuma, 10 = insuportável)?",
+      "texto": "Qual a intensidade da dor (0 = nenhuma, 10 = insuportável)?",
       "tipo": "NUMERO",
-      "obrigatoria": false,
-      "alertaClinico": false
+      "obrigatoria": true,
+      "alertaClinico": false,
+      "mostrarSe": { "codigo": "dor_atual", "valor": "SIM" }
     },
     {
       "codigo": "em_tratamento_medico",

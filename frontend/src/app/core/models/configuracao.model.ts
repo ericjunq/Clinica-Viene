@@ -87,6 +87,9 @@ export function problemasDoModelo(titulo: string, perguntas: PerguntaAnamnese[])
     } else if (codigos.has(p.codigo)) {
       problemas.push(`Pergunta ${n}: código repetido (${p.codigo}).`);
     }
+    if (p.mostrarSe && !codigos.has(p.mostrarSe.codigo)) {
+      problemas.push(`Pergunta ${n}: "mostrar só se" precisa apontar para uma pergunta anterior.`);
+    }
     codigos.add(p.codigo);
     if (temOpcoes(p.tipo)) {
       const opcoes = p.opcoes ?? [];
@@ -119,5 +122,6 @@ export function normalizarPergunta(p: PerguntaAnamnese): PerguntaAnamnese {
     alertaClinico: !!p.alertaClinico,
     detalheObrigatorioQuandoSim:
       p.tipo === 'SIM_NAO_DETALHE' ? !!p.detalheObrigatorioQuandoSim : null,
+    mostrarSe: p.mostrarSe?.codigo && p.mostrarSe.valor ? p.mostrarSe : null,
   };
 }

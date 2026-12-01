@@ -64,4 +64,14 @@ describe('editor de ficha de saúde', () => {
         .detalheObrigatorioQuandoSim,
     ).toBe(true);
   });
+
+  it('"mostrar só se" precisa apontar para uma pergunta anterior (D-119)', () => {
+    const problemas = problemasDoModelo('Ficha', [
+      pergunta({ codigo: 'intensidade', mostrarSe: { codigo: 'dor', valor: 'SIM' } }),
+      pergunta({ codigo: 'dor' }),
+    ]);
+    expect(problemas).toContain(
+      'Pergunta 1: "mostrar só se" precisa apontar para uma pergunta anterior.',
+    );
+  });
 });

@@ -97,6 +97,33 @@
               <span class="nota">código: {{ p.codigo }}</span>
             }
           </div>
+          @if (basesPossiveis(e, i).length) {
+            <div class="linha condicao">
+              <mat-form-field appearance="outline">
+                <mat-label>Mostrar só se (opcional)</mat-label>
+                <mat-select
+                  [ngModel]="p.condicaoBase"
+                  (ngModelChange)="mudouBase(p, $event)"
+                  [attr.data-testid]="'condicao-' + i"
+                >
+                  <mat-option [value]="null">Sempre mostrar</mat-option>
+                  @for (b of basesPossiveis(e, i); track $index) {
+                    <mat-option [value]="b">{{ b.texto || '(pergunta sem texto)' }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              @if (p.condicaoBase) {
+                <mat-form-field appearance="outline">
+                  <mat-label>…for respondida</mat-label>
+                  <mat-select [(ngModel)]="p.condicaoValor">
+                    @for (v of valoresDaBase(p.condicaoBase); track v.valor) {
+                      <mat-option [value]="v.valor">{{ v.rotulo }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+            </div>
+          }
         </div>
       }
 

@@ -361,7 +361,7 @@ export class CadastroPage implements OnInit, OnDestroy {
     return {
       dados,
       modeloAnamneseId: f.anamnese.id,
-      respostas: respostasPreenchidas(this.respostas),
+      respostas: respostasPreenchidas(this.respostas, f.anamnese.perguntas),
       termos: f.termos.map((t) => ({ termoVersaoId: t.id, aceito: !!this.decisoes[t.id] })),
       acompanhante:
         v.comAcompanhante && v.acompanhanteNome.trim()

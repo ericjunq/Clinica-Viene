@@ -104,6 +104,11 @@ clinicaviene:
     validade: 7d
     maximo-downloads: 5
     tentativas-cpf: 5
+  prontuario:
+    # D-118 — sem atendimento há este tempo e sem consulta futura com o profissional, o vínculo encerra sozinho.
+    inatividade-vinculo: P18M
+    # todo dia às 3h (hora da clínica) encerra os vínculos inativos
+    encerramento-vinculos-cron: "0 0 3 * * *"
   agenda:
     # D-106 — horários começam de 15 em 15 min; consulta vem com 30 min (a recepção ajusta).
     grade: 15m

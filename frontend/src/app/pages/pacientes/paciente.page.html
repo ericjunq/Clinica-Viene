@@ -356,6 +356,13 @@
       </section>
     </mat-tab>
 
+    <!-- VÍNCULOS (D-118): carregado só ao abrir a aba (a consulta é auditada) -->
+    <mat-tab label="Vínculos">
+      <ng-template matTabContent>
+        <app-vinculos-paciente [pacienteId]="p.id" />
+      </ng-template>
+    </mat-tab>
+
     <!-- HISTÓRICO -->
     <mat-tab label="Histórico">
       <section class="cartao">

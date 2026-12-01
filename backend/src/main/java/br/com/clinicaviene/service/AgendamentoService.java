@@ -68,6 +68,7 @@ public class AgendamentoService {
     private final ConsultorioRepository consultorioRepository;
     private final CategoriaProcedimentoRepository categoriaRepository;
     private final DisponibilidadeService disponibilidadeService;
+    private final VinculoService vinculoService;
     private final ConsultorioService consultorioService;
     private final CategoriaProcedimentoService categoriaService;
     private final DocumentoService documentoService;
@@ -166,6 +167,8 @@ public class AgendamentoService {
                 ator.id(), AcaoAuditoria.AGENDAMENTO_STATUS_ALTERADO, ENTIDADE, id.toString(), novo.name()));
         avisarMudanca(a);
         if (novo == StatusAgendamento.PACIENTE_CHEGOU) {
+            // a chegada abre o vínculo (acesso à ficha de saúde e ao prontuário) se ainda não houver — D-118
+            vinculoService.registrarCheckIn(a.getPacienteId(), a.getProfissionalId(), ator.id());
             eventos.publishEvent(new AvisosAgendaService.ChegadaRegistrada(a.getId()));
         }
         return respostas(List.of(a)).getFirst();

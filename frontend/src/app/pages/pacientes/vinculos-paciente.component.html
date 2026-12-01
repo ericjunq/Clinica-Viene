@@ -1,0 +1,99 @@
+<section class="cartao">
+  <p class="nota">
+    Profissionais com acesso à ficha de saúde e ao prontuário deste paciente. O vínculo nasce na
+    chegada à primeira consulta e encerra sozinho depois de um tempo sem atendimento e sem consulta
+    marcada. A recepção não vê o conteúdo clínico.
+  </p>
+
+  <h3>Ativos</h3>
+  <ul class="lista">
+    @for (v of ativos(); track v.id) {
+      <li [attr.data-testid]="'vinculo-' + v.profissionalNome">
+        <span>
+          <strong>{{ v.profissionalNome }}</strong>
+          @if (v.areaAtuacao) {
+            <span class="nota">· {{ rotuloArea[v.areaAtuacao] }}</span>
+          }
+          <br />
+          <span class="nota">
+            desde {{ v.inicio | date: 'dd/MM/yyyy' : '-0300' }} · {{ rotuloOrigem[v.origem] }}
+            @if (v.criadoPorNome) {
+              por {{ v.criadoPorNome }}
+            }
+            — {{ v.motivo }}
+          </span>
+        </span>
+        <span class="acoes">
+          <button mat-button (click)="abrir({ tipo: 'transferir', vinculo: v })">Transferir</button>
+          <button mat-button (click)="abrir({ tipo: 'encerrar', vinculo: v })">Encerrar</button>
+        </span>
+      </li>
+    } @empty {
+      <li class="nota">Nenhum profissional com acesso.</li>
+    }
+  </ul>
+
+  @if (acao(); as a) {
+    <div class="alerta info">
+      <p>
+        @switch (a.tipo) {
+          @case ('novo') {
+            Dar a um profissional acesso à ficha de saúde e ao prontuário deste paciente.
+          }
+          @case ('encerrar') {
+            Encerrar o acesso de <strong>{{ a.vinculo.profissionalNome }}</strong>.
+          }
+          @case ('transferir') {
+            Transferir o paciente de <strong>{{ a.vinculo.profissionalNome }}</strong> para outro
+            profissional (o acesso dele é encerrado).
+          }
+        }
+      </p>
+      @if (a.tipo !== 'encerrar') {
+        <mat-form-field appearance="outline" class="largura-total">
+          <mat-label>Profissional</mat-label>
+          <mat-select id="vinculo-profissional" [(ngModel)]="form.profissionalId">
+            @for (p of semVinculo(); track p.id) {
+              <mat-option [value]="p.id">{{ p.nomeCompleto }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline" class="largura-total">
+        <mat-label>Motivo</mat-label>
+        <input matInput id="vinculo-motivo" [(ngModel)]="form.motivo" maxlength="300" />
+      </mat-form-field>
+      <div class="acoes">
+        <button mat-button (click)="acao.set(null)">Voltar</button>
+        <button mat-flat-button (click)="confirmar()" [disabled]="ocupado()">Confirmar</button>
+      </div>
+    </div>
+  } @else {
+    <button mat-stroked-button (click)="abrir({ tipo: 'novo' })">
+      Dar acesso a um profissional
+    </button>
+  }
+
+  @if (erro(); as e) {
+    <p class="alerta erro" role="alert">{{ e }}</p>
+  }
+
+  @if (encerrados().length) {
+    <h3>Encerrados</h3>
+    <ul class="lista">
+      @for (v of encerrados(); track v.id) {
+        <li>
+          <span>
+            {{ v.profissionalNome }}
+            <span class="nota">
+              {{ v.inicio | date: 'dd/MM/yyyy' : '-0300' }} a
+              {{ v.fim | date: 'dd/MM/yyyy' : '-0300' }} ·
+              {{ v.encerradoPorNome ? 'por ' + v.encerradoPorNome : 'automático' }} —
+              {{ v.motivoEncerramento }}
+            </span>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</section>

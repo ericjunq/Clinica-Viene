@@ -27,6 +27,7 @@ import {
 import { AreaAtuacao } from '../../core/models/usuario.model';
 import { AuthService } from '../../core/services/auth.service';
 import { PacienteService } from '../../core/services/paciente.service';
+import { VinculosPacienteComponent } from './vinculos-paciente.component';
 
 const AREAS: AreaAtuacao[] = [
   'ODONTOLOGIA',
@@ -56,6 +57,7 @@ const AREAS: AreaAtuacao[] = [
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
+    VinculosPacienteComponent,
   ],
   templateUrl: './paciente.page.html',
   styleUrl: './paciente.page.scss',

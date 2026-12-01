@@ -5,6 +5,7 @@ import br.com.clinicaviene.enums.StatusAgendamento;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -59,6 +60,25 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, UUID> 
             order by a.inicio""")
     List<Agendamento> emAbertoDoConsultorioEntre(
             @Param("consultorio") UUID consultorioId, @Param("de") Instant de, @Param("ate") Instant ate);
+
+    /** Início do último atendimento (chegada registrada) do paciente com o profissional — vínculo (D-118). */
+    @Query("""
+            select max(a.inicio) from Agendamento a
+            where a.pacienteId = :paciente and a.profissionalId = :profissional
+              and a.status in (br.com.clinicaviene.enums.StatusAgendamento.PACIENTE_CHEGOU,
+                               br.com.clinicaviene.enums.StatusAgendamento.EM_ATENDIMENTO,
+                               br.com.clinicaviene.enums.StatusAgendamento.CONCLUIDO)""")
+    Optional<Instant> ultimoAtendimento(@Param("paciente") UUID pacienteId, @Param("profissional") UUID profissionalId);
+
+    /** Há consulta agendada/confirmada do paciente com o profissional que ainda não acabou? (mantém o vínculo) */
+    @Query("""
+            select count(a) > 0 from Agendamento a
+            where a.pacienteId = :paciente and a.profissionalId = :profissional
+              and a.status in (br.com.clinicaviene.enums.StatusAgendamento.AGENDADO,
+                               br.com.clinicaviene.enums.StatusAgendamento.CONFIRMADO)
+              and a.fim > :agora""")
+    boolean temConsultaFuturaEmAberto(
+            @Param("paciente") UUID pacienteId, @Param("profissional") UUID profissionalId, @Param("agora") Instant agora);
 
     /** Consultas futuras ainda em aberto do profissional (para conferir mudanças de horário). */
     List<Agendamento> findByProfissionalIdAndStatusInAndInicioGreaterThanEqual(

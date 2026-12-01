@@ -115,7 +115,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 ## 6. Prontuário
 
 - **1 prontuário por paciente** (pertence ao paciente, não ao profissional).
-- Acesso do profissional via `VinculoProfissionalPaciente` (início, fim, criado por, motivo). Um paciente pode ter **vários vínculos ativos** (ex.: ortodontia com A, implante com B).
+- Acesso do profissional via `VinculoProfissionalPaciente` (início, fim, criado por, motivo). Um paciente pode ter **vários vínculos ativos** (ex.: ortodontia com A, implante com B). Nasce no **check-in** da consulta (falta/cancelamento não criam); recepção/MASTER criam, encerram e transferem com motivo; encerra sozinho após **18 meses** sem atendimento **se não houver consulta marcada** com aquele profissional (D-118).
 - Transferência pela recepção/master = encerrar vínculo + abrir novo, com motivo. Histórico preservado.
 - `Procedimento`: categoria, descrição clínica, dente/região, profissional executor, data, status de assinatura. **Imutável** após assinatura; correção via `AdendoProcedimento`.
 - Cada procedimento gera documento assinado pelo **profissional e pelo paciente** (§9).
@@ -330,7 +330,7 @@ ModeloAnamnese(id, areaAtuacao, versao, perguntas jsonb, status RASCUNHO|PUBLICA
 FichaAnamnese(id, paciente_id, modelo_id, convite_id UK, documento_id UK, origem, peloResponsavel, respostas, alertas, acompanhante? (cifrados), criadaEm)   (somente inclusão — D-102)
 RevisaoAnamnese(id, ficha_id, profissional_id, revisadoEm)
 Prontuario(id, paciente_id UK, createdAt)
-VinculoProfissionalPaciente(id, paciente_id, profissional_id, inicio, fim, criadoPor, motivo)
+VinculoProfissionalPaciente(id, paciente_id, profissional_id, origem CHECKIN|MANUAL|TRANSFERENCIA, inicio, criadoPor, motivo, vinculoAnterior_id?, fim?, encerradoPor?, motivoEncerramento?)   (D-118)
 AcessoEmergencia(id, profissional_id, paciente_id, justificativa, inicio, fim)
 Procedimento(id, prontuario_id, profissional_id, itemOrcamento_id?, categoria, descricao, denteRegiao, realizadoEm, documento_id, statusAssinatura)
 AdendoProcedimento(id, procedimento_id, autor_id, texto, documento_id, createdAt)

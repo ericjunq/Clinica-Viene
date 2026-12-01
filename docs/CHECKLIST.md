@@ -196,8 +196,10 @@ Plano aprovado em 2026-11-27 (D-088 a D-095).
 
 ## Fase 4 — Prontuário
 Plano aprovado em 2026-11-30 (D-116).
-- [ ] 4A. `VinculoProfissionalPaciente` (automático no check-in da 1ª consulta; manual: criar, encerrar, transferir com motivo) + `Prontuario`
-- [ ] 4A. Leitura da ficha de saúde (anamnese) pelo profissional vinculado, auditada, com alertas em destaque + revisão registrada (D-025, D-088)
+- [~] 4A. `VinculoProfissionalPaciente` (V23): automático no check-in; recepção/MASTER criam, encerram e transferem com motivo; encerramento automático diário após 18 meses sem atendimento e sem consulta marcada; aba "Vínculos" na ficha do paciente (D-118) — `VinculoIT`, Vitest — **executados localmente: VinculoIT 3, AgendamentoControllerIT 8, AvisosTempoRealIT 2, CamadasArchTest; Vitest 111, lint e build** — aguardando CI
+- [ ] 4A. Validade da ficha de saúde: 18 meses a partir da assinatura (configurável), paciente escolhe prazo menor, ciência na tela e no PDF (`valida_ate` na V16) (D-118)
+- [ ] 4A. Leitura da ficha de saúde (anamnese) pelo profissional vinculado, auditada, com alertas em destaque + revisão registrada "Revisei com o paciente" (D-025, D-088, D-118)
+- [ ] 4A. `Prontuario` (1 por paciente) — junto do 4C, quando houver registro de atendimento
 - [ ] 4B. Configuração do prontuário por área (campos pré-definidos por flag, sigilo reforçado, emergência permitida) com exemplos de odontologia e psicologia — MASTER
 - [ ] 4C. Registro de atendimento imutável e cifrado (pré-preenchido pela consulta; campos da configuração da área guardados no registro), assinado pelo profissional + adendo
 - [ ] 4D. Acesso de emergência (profissional, justificativa, 24 h, aviso ao MASTER, só áreas permitidas)

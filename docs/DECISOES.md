@@ -548,6 +548,10 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **MASTER**: na aba Configurações → Prontuário, lista "Acessos de emergência (últimos 90 dias)" — quem, qual paciente, até quando, vigente/encerrado; sem justificativa. O aviso em tempo real leva a Configurações ("Ver").
 - O profissional só chega ao paciente pela própria agenda (não tem a tela de Pacientes): a emergência serve, por exemplo, para abrir antes da chegada numa consulta que herdou de um colega.
 
+**D-124 — Respostas às dúvidas Q-015 e Q-016** · 2026-12-01 · Confirma D-120, D-121
+- **Q-016**: confirmado pelo autor — o profissional lê o conteúdo só dos registros da **própria área**; de outras áreas vê apenas que houve atendimento (data, área, profissional). A ficha de saúde continua visível a todos os vinculados. Abrir para outras áreas (exceto sigilo reforçado) só se um dia a clínica pedir, com o advogado.
+- **Q-015**: confirmado pelo autor — o texto do aviso de sigilo reforçado e a regra de emergência na psicologia (hoje: exemplo desligado e alerta ao MASTER, sem bloquear) vão para o advogado junto da política de privacidade; se ele recomendar, a emergência na psicologia passa a ser bloqueada.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

@@ -344,7 +344,7 @@ As regras completas de código, testes e banco estão em [`CLAUDE.md`](CLAUDE.md
 - [x] **Fase 1**: identidade, 2FA, usuários, auditoria e telas de acesso
 - [x] **Fase 2**: pacientes, termos LGPD, anamnese e assinatura *(código concluído; aguardando revisão dos textos e o teste real da ZapSign)*
 - [x] **Fase 3**: agenda
-- [ ] **Fase 4**: prontuário *(em andamento)*
+- [x] **Fase 4**: prontuário
 - [ ] **Fase 5**: financeiro
 - [ ] **Fase 6**: documentos e assinaturas
 - [ ] **Fase 7**: integrações

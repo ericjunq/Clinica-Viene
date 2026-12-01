@@ -115,6 +115,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 ## 6. Prontuário
 
 - **1 prontuário por paciente** (pertence ao paciente, não ao profissional).
+- **Configuração por área** (D-120): o MASTER escolhe os campos pré-definidos do registro de atendimento (queixa, evolução, conduta, procedimentos, dente/região, encaminhamento), o aviso de sigilo reforçado e se o acesso de emergência é permitido. Versões somente inclusão; área não configurada = só evolução, sem emergência. O registro guarda os campos da versão usada.
 - Acesso do profissional via `VinculoProfissionalPaciente` (início, fim, criado por, motivo). Um paciente pode ter **vários vínculos ativos** (ex.: ortodontia com A, implante com B). Nasce no **check-in** da consulta (falta/cancelamento não criam); recepção/MASTER criam, encerram e transferem com motivo; encerra sozinho após **18 meses** sem atendimento **se não houver consulta marcada** com aquele profissional (D-118).
 - Transferência pela recepção/master = encerrar vínculo + abrir novo, com motivo. Histórico preservado.
 - `Procedimento`: categoria, descrição clínica, dente/região, profissional executor, data, status de assinatura. **Imutável** após assinatura; correção via `AdendoProcedimento`.
@@ -330,6 +331,7 @@ ModeloAnamnese(id, areaAtuacao, versao, perguntas jsonb, status RASCUNHO|PUBLICA
 FichaAnamnese(id, paciente_id, modelo_id, convite_id UK, documento_id UK, origem, peloResponsavel, respostas, alertas, acompanhante? (cifrados), criadaEm, validadeMeses, validaAte)   (somente inclusão — D-102, D-118)
 RevisaoAnamnese(id, ficha_id, profissional_id, agendamento_id?, revisadaEm)   (somente inclusão — D-118)
 Prontuario(id, paciente_id UK, createdAt)
+ConfiguracaoProntuario(id, areaAtuacao, campoQueixa, campoEvolucao, campoConduta, campoProcedimentos, campoDenteRegiao, campoEncaminhamento, sigiloReforcado, emergenciaPermitida, criadoPor, criadoEm)   (somente inclusão; vale a mais recente da área — D-120)
 VinculoProfissionalPaciente(id, paciente_id, profissional_id, origem CHECKIN|MANUAL|TRANSFERENCIA, inicio, criadoPor, motivo, vinculoAnterior_id?, fim?, encerradoPor?, motivoEncerramento?)   (D-118)
 AcessoEmergencia(id, profissional_id, paciente_id, justificativa, inicio, fim)
 Procedimento(id, prontuario_id, profissional_id, itemOrcamento_id?, categoria, descricao, denteRegiao, realizadoEm, documento_id, statusAssinatura)

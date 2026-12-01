@@ -97,5 +97,8 @@ public enum AcaoAuditoria {
     FICHAS_SAUDE_LISTADAS,
     ANAMNESE_LIDA,
     ANAMNESE_PDF_BAIXADO,
-    ANAMNESE_REVISADA
+    ANAMNESE_REVISADA,
+
+    // Configuração do prontuário por área (D-120)
+    CONFIGURACAO_PRONTUARIO_ALTERADA
 }

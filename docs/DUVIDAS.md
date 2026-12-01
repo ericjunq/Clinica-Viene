@@ -17,4 +17,7 @@ O monograma "V" do sistema é um desenho em SVG que reproduz o logo das imagens.
 
 **Q-013 — resolvida em 2026-11-27**: área escolhida no convite, com a coluna incluída direto no `CREATE TABLE` da V14 (D-101).
 
+**Q-015 — Sigilo reforçado e emergência na psicologia (para o advogado)** · 2026-12-01
+Na configuração do prontuário (D-120) ficaram provisórios: (1) o texto do aviso de sigilo reforçado ("registre apenas o necessário ao acompanhamento do paciente. Evite detalhes íntimos, falas literais e informações sobre terceiros…"); (2) se o acesso de emergência pode ser ligado na psicologia (Resolução CFP 01/2009 e Código de Ética) — hoje o exemplo vem desligado e a tela alerta se o MASTER ligar, sem bloquear. Sugestão: levar os dois ao advogado junto da política de privacidade; se ele recomendar, passamos a **bloquear** emergência na psicologia.
+
 **Q-014 — resolvida em 2026-11-30**: só o DEV cria ou promove a MASTER; o MASTER solicita ao DEV por uma seção em Usuários (D-114). Ativar/desativar MASTER segue como estava (D-067).

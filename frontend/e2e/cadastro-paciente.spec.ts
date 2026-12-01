@@ -207,6 +207,11 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await page.getByRole('tab', { name: 'Categorias de procedimento' }).click();
   await page.getByRole('button', { name: 'Carregar categorias de exemplo' }).click();
   await expect(page.getByText('ORTODONTIA', { exact: true })).toBeVisible();
+  // prontuário da odontologia pelo exemplo pronto (D-120)
+  await page.getByRole('tab', { name: 'Prontuário' }).click();
+  await page.getByRole('button', { name: 'Usar o exemplo de Odontologia' }).click();
+  await page.locator('#salvar-prontuario').click();
+  await expect(page.getByTestId('situacao-prontuario')).toContainText('Configuração salva em');
 
   // horário fixo da dentista nesse dia da semana, 8h–18h
   await page.getByRole('link', { name: 'Agenda' }).click();

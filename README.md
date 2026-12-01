@@ -64,7 +64,8 @@ Por lidar com dados de saúde, o projeto segue a **LGPD** como requisito de prim
 | Assinatura eletrônica da ficha (desenho ou nome), PDF com hash, storage cifrado e entrega por link + CPF | ✅ Concluído (provedor interno; cliente ZapSign pronto e desligado) |
 | Entrega da ficha assinada pela recepção (QR na tela ou e-mail), sem a recepção abrir o PDF | ✅ Concluído |
 | Agenda: consultórios, categorias, horários dos profissionais (fixos, extras, ausências), calendário do dia e da semana do profissional, lista do dia, marcação com vários procedimentos, tela inicial da recepção com as consultas de hoje e lembrete na hora da consulta, bloqueio de horário pelo profissional (pedido da recepção com aprovação) e de consultório, check-in com aviso em tempo real ao profissional (com confirmação de leitura registrada) e remarcação sem conflito (inclusive arrastando a consulta) | ✅ Concluído |
-| Prontuário, financeiro, integrações | ⏳ Planejado |
+| Prontuário: vínculo profissional↔paciente, leitura e revisão da ficha de saúde pelo profissional, configuração do registro por área (MASTER) | 🚧 Em andamento (registro de atendimento, adendo e emergência a seguir) |
+| Financeiro, integrações | ⏳ Planejado |
 
 O andamento detalhado fica em [`docs/CHECKLIST.md`](docs/CHECKLIST.md).
 

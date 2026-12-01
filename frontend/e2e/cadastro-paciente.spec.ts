@@ -111,8 +111,8 @@ test('MASTER configura, cadastra o paciente, ele assina no quiosque e baixa o PD
   await botaoVisivel(paciente, 'Próximo').click();
   await paciente.getByRole('button', { name: 'Conferir ficha' }).click();
   await expect(paciente.getByText('Ficha conferida')).toBeVisible();
-  // validade da ficha (D-118): 18 meses a partir da assinatura, com a ciência na tela
-  await expect(paciente.getByTestId('ciencia-validade')).toContainText('vale por 18 meses');
+  // validade da ficha (D-118): 12 meses a partir da assinatura, com a ciência na tela
+  await expect(paciente.getByTestId('ciencia-validade')).toContainText('vale por 12 meses');
   await paciente.getByText('Digitar o nome').click();
   await paciente.locator('#nome-assinatura').fill(NOME_PACIENTE);
   await paciente.locator('#declaracao').getByRole('checkbox').check();

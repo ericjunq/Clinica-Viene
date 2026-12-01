@@ -142,15 +142,15 @@ class FichaAssinaturaServiceIT {
 
         assertThat(assinada.sha256()).hasSize(64);
         assertThat(assinada.entregaEnviadaPara()).isEqualTo("j***@exemplo.com");
-        // validade (D-118): sem escolha, o padrão da clínica (18 meses a partir da assinatura); opções só menores
-        assertThat(formulario.validade().padraoMeses()).isEqualTo(18);
-        assertThat(formulario.validade().opcoesMeses()).containsExactly(18, 12, 6, 3);
-        assertThat(formulario.validade().ciencia()).contains("18 meses a partir da assinatura");
+        // validade (D-118): sem escolha, o padrão da clínica (12 meses a partir da assinatura); opções só menores
+        assertThat(formulario.validade().padraoMeses()).isEqualTo(12);
+        assertThat(formulario.validade().opcoesMeses()).containsExactly(12, 6, 3);
+        assertThat(formulario.validade().ciencia()).contains("12 meses a partir da assinatura");
         assertThat(jdbc.queryForObject("SELECT validade_meses FROM ficha_anamnese WHERE id = ?", Integer.class, assinada.fichaId()))
-                .isEqualTo(18);
+                .isEqualTo(12);
         assertThat(jdbc.queryForObject("SELECT valida_ate FROM ficha_anamnese WHERE id = ?", java.time.LocalDate.class, assinada.fichaId()))
-                // data da clínica (America/Bahia) do momento da assinatura + 18 meses
-                .isEqualTo(assinada.assinadoEm().atZone(java.time.ZoneId.of("America/Bahia")).toLocalDate().plusMonths(18));
+                // data da clínica (America/Bahia) do momento da assinatura + 12 meses
+                .isEqualTo(assinada.assinadoEm().atZone(java.time.ZoneId.of("America/Bahia")).toLocalDate().plusMonths(12));
 
         // ficha imutável, respostas cifradas, documento no storage cifrado e conferível pelo hash
         Map<String, Object> linha = jdbc.queryForMap(
@@ -260,7 +260,7 @@ class FichaAssinaturaServiceIT {
                         new AssinarFichaRequest(comValidade(ficha, 24), digitado(formulario.dados().nomeCompleto()), true),
                         IP, APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
-                .hasMessageContaining("validade de até 18 meses");
+                .hasMessageContaining("validade de até 12 meses");
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM ficha_anamnese WHERE paciente_id = ?", Integer.class, paciente))
                 .isZero();

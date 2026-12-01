@@ -137,7 +137,7 @@ class FichaSaudeIT {
         FichaSaudeResumoResponse resumo = fichas.getFirst();
         assertThat(resumo.maisRecente()).isTrue();
         assertThat(resumo.vencida()).isFalse();
-        assertThat(resumo.validadeMeses()).isEqualTo(18);
+        assertThat(resumo.validadeMeses()).isEqualTo(12);
         assertThat(resumo.quantidadeAlertas()).isGreaterThanOrEqualTo(1);
         assertThat(resumo.ultimaRevisaoEm()).isNull();
 

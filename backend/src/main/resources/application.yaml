@@ -107,8 +107,9 @@ clinicaviene:
   prontuario:
     # D-118 — sem atendimento há este tempo e sem consulta futura com o profissional, o vínculo encerra sozinho.
     inatividade-vinculo: P18M
-    # D-118 — a ficha de saúde vale 18 meses a partir da assinatura (o paciente pode escolher um prazo menor)
-    validade-ficha-meses: 18
+    # D-118 — a ficha de saúde vale 12 meses a partir da assinatura (o paciente pode escolher um prazo menor);
+    # 18 meses foi a primeira proposta — o autor optou por 12 até a validação com advogado e dentista
+    validade-ficha-meses: 12
     # todo dia às 3h (hora da clínica) encerra os vínculos inativos
     encerramento-vinculos-cron: "0 0 3 * * *"
   agenda:

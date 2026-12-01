@@ -13,6 +13,17 @@ const CPF_PACIENTE = '39051724888';
 const NOME_PACIENTE = 'Paciente Ficticio E2E';
 
 /** Botão visível (o stepper vertical mantém os passos fechados na página). */
+/**
+ * Troca o dia da agenda e espera ela carregar esse dia. A tela recém-aberta pode montar o campo "Dia" de novo e perder
+ * o valor digitado (corrida do teste, mais comum no CI): repete até as colunas mostrarem o dia pedido.
+ */
+async function irParaDia(page: Page, dia: string) {
+  await expect(async () => {
+    await page.locator('#agenda-data').fill(dia);
+    await expect(page.locator(`.coluna[data-dia="${dia}"]`).first()).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 function botaoVisivel(page: Page, nome: string) {
   return page.getByRole('button', { name: nome, exact: true }).filter({ visible: true });
 }
@@ -210,7 +221,7 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
 
   // agenda do dia: clica às 9h na coluna do consultório (faixa começa às 7h; 1,6 px por minuto)
   await page.getByRole('link', { name: '← Agenda' }).click();
-  await page.locator('#agenda-data').fill(alvo);
+  await irParaDia(page, alvo);
   const coluna = page.locator('.coluna[data-coluna="Consultório 1"]');
   await expect(coluna.locator('.livre')).toHaveCount(1);
   await coluna.click({ position: { x: 40, y: (9 * 60 - 7 * 60) * 1.6 + 6 } });
@@ -292,7 +303,7 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await dentista.locator('#confirmacao').fill('Nova#SenhaDentista26');
   await dentista.getByRole('button', { name: 'Salvar' }).click();
   await dentista.getByRole('link', { name: 'Agenda' }).click();
-  await dentista.locator('#agenda-data').fill(alvo);
+  await irParaDia(dentista, alvo);
   await expect(dentista.locator('.bloco', { hasText: NOME_PACIENTE })).toBeVisible();
 
   // a recepção faz o check-in pela lista do dia
@@ -362,7 +373,7 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await page.locator('#bloqueio-motivo').fill('Manutenção da cadeira');
   await page.getByRole('button', { name: 'Bloquear', exact: true }).click();
   await expect(page.getByText('Consultório bloqueado.')).toBeVisible();
-  await page.locator('#agenda-data').fill(alvo);
+  await irParaDia(page, alvo);
   await expect(
     page.locator('.coluna[data-coluna="Consultório 1"] .bloqueado', {
       hasText: 'Manutenção da cadeira',

@@ -16,6 +16,8 @@ import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AreaAtuacao;
 import br.com.clinicaviene.enums.ConselhoProfissional;
 import br.com.clinicaviene.enums.Perfil;
+import br.com.clinicaviene.enums.SituacaoConferencia;
+import br.com.clinicaviene.exceptions.ConflitoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.util.CpfHasher;
@@ -131,14 +133,36 @@ class AcessoEmergenciaIT {
         assertThatThrownBy(() -> jdbc.update("UPDATE acesso_emergencia SET fim = now() WHERE id = ?", acesso.id()))
                 .isInstanceOf(DataAccessException.class);
 
-        // o MASTER acompanha, sem a justificativa
-        assertThat(acessoService.listarParaMaster(master))
-                .anySatisfy(a -> {
-                    assertThat(a.id()).isEqualTo(acesso.id());
-                    assertThat(a.pacienteId()).isEqualTo(paciente);
-                    assertThat(a.vigente()).isTrue();
-                });
+        // quem abriu não recebe de volta motivo nem usos
+        assertThat(acesso.justificativa()).isNull();
+        assertThat(acesso.usos()).isEmpty();
+
+        // o MASTER confere: vê o motivo (administrativo) e o que foi aberto, quando (D-125)
+        AcessoEmergenciaResponse visto = acessoService.listarParaMaster(master).stream()
+                .filter(a -> a.id().equals(acesso.id()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(visto.vigente()).isTrue();
+        assertThat(visto.justificativa()).isEqualTo(MOTIVO);
+        assertThat(visto.conferencia()).isNull();
+        assertThat(visto.usos()).extracting(AcessoEmergenciaResponse.Uso::recurso)
+                .contains("Ficha de saúde", "Prontuário");
         assertThatThrownBy(() -> acessoService.listarParaMaster(recepcao)).isInstanceOf(AccessDeniedException.class);
+
+        assertThatThrownBy(() -> acessoService.conferir(acesso.id(), SituacaoConferencia.QUESTIONADO, " ", master))
+                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> acessoService.conferir(acesso.id(), SituacaoConferencia.CONFERIDO, null, recepcao))
+                .isInstanceOf(AccessDeniedException.class);
+        AcessoEmergenciaResponse conferido =
+                acessoService.conferir(acesso.id(), SituacaoConferencia.QUESTIONADO, "Confirmar a urgência", master);
+        assertThat(conferido.conferencia().situacao()).isEqualTo(SituacaoConferencia.QUESTIONADO);
+        assertThat(conferido.conferencia().comentario()).isEqualTo("Confirmar a urgência");
+        assertThatThrownBy(() -> acessoService.conferir(acesso.id(), SituacaoConferencia.CONFERIDO, null, master))
+                .isInstanceOf(ConflitoException.class);
+        assertThat(auditoria("ACESSO_EMERGENCIA_CONFERIDO", acesso.id())).isEqualTo(1);
+        assertThatThrownBy(() -> jdbc.update(
+                        "DELETE FROM conferencia_acesso_emergencia WHERE acesso_id = ?", acesso.id()))
+                .isInstanceOf(DataAccessException.class);
 
         // vence sozinho
         relogio.avancar(Duration.ofHours(25));
@@ -160,6 +184,8 @@ class AcessoEmergenciaIT {
                 .hasMessageContaining("não está liberado");
 
         vinculoService.criarManual(paciente, dentista.id(), "Início do tratamento", recepcao);
+        // quem tem vínculo é avisado quando um colega abre emergência (D-125)
+        assertThat(vinculoService.profissionaisComVinculoAtivo(paciente)).containsExactly(dentista.id());
         assertThatThrownBy(() -> acessoService.abrirEmergencia(paciente, MOTIVO, dentista, IP, APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("já tem vínculo");

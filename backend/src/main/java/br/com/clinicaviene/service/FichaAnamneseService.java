@@ -259,7 +259,8 @@ public class FichaAnamneseService {
      * MASTER e DEV nunca (D-088).
      */
     private void exigirVinculo(UUID pacienteId, UsuarioAutenticado ator) {
-        acessoProntuarioService.exigirAcessoClinico(pacienteId, ator);
+        acessoProntuarioService.exigirAcessoClinico(
+                pacienteId, ator, AcessoProntuarioService.RECURSO_FICHA_SAUDE);
     }
 
     private FichaAnamnese ficha(UUID id) {

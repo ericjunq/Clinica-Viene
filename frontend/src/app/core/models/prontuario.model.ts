@@ -123,6 +123,8 @@ export interface AcessoClinico {
   duracaoEmergenciaHoras: number;
 }
 
+export type SituacaoConferencia = 'CONFERIDO' | 'QUESTIONADO';
+
 export interface AcessoEmergencia {
   id: string;
   pacienteId: string;
@@ -132,6 +134,16 @@ export interface AcessoEmergencia {
   inicio: string;
   fim: string;
   vigente: boolean;
+  /** motivo administrativo — só na lista do MASTER (D-125) */
+  justificativa: string | null;
+  conferencia: {
+    situacao: SituacaoConferencia;
+    comentario: string | null;
+    conferidoPorNome: string | null;
+    conferidoEm: string;
+  } | null;
+  /** quando e o que foi aberto com o acesso (sem conteúdo clínico) */
+  usos: { quando: string; recurso: string }[];
 }
 
 /** Procedimento em edição na tela (a categoria vem da lista da área). */

@@ -10,6 +10,7 @@ import {
   NovoRegistro,
   Prontuario,
   RegistroAtendimento,
+  SituacaoConferencia,
 } from '../models/prontuario.model';
 import { AreaAtuacao } from '../models/usuario.model';
 
@@ -68,8 +69,19 @@ export class ProntuarioService {
     });
   }
 
-  /** Para o MASTER: acessos de emergência dos últimos 90 dias (sem a justificativa). */
+  /** Para o MASTER: acessos de emergência dos últimos 90 dias, com motivo, usos e conferência (D-125). */
   acessosEmergencia(): Observable<AcessoEmergencia[]> {
     return this.http.get<AcessoEmergencia[]>('/api/v1/acessos-emergencia');
+  }
+
+  conferirAcessoEmergencia(
+    id: string,
+    situacao: SituacaoConferencia,
+    comentario: string | null,
+  ): Observable<AcessoEmergencia> {
+    return this.http.post<AcessoEmergencia>(`/api/v1/acessos-emergencia/${id}/conferencia`, {
+      situacao,
+      comentario,
+    });
   }
 }

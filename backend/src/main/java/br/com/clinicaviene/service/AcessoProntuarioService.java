@@ -6,13 +6,17 @@ import br.com.clinicaviene.dto.AcessoEmergenciaResponse;
 import br.com.clinicaviene.dto.RegistroAuditoria;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.AcessoEmergencia;
+import br.com.clinicaviene.entity.ConferenciaAcessoEmergencia;
 import br.com.clinicaviene.entity.Paciente;
 import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import br.com.clinicaviene.enums.Perfil;
+import br.com.clinicaviene.enums.SituacaoConferencia;
+import br.com.clinicaviene.exceptions.ConflitoException;
 import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.AcessoEmergenciaRepository;
+import br.com.clinicaviene.repository.ConferenciaAcessoEmergenciaRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import java.time.Clock;
@@ -28,6 +32,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,11 +50,20 @@ public class AcessoProntuarioService {
     /** Para o MASTER acompanhar os acessos de emergência recentes. */
     static final Duration JANELA_LISTA = Duration.ofDays(90);
 
+    /** O que foi aberto com o acesso (vai como "entidade" na auditoria do uso — D-125). */
+    public static final String RECURSO_PRONTUARIO = "Prontuario";
+
+    public static final String RECURSO_FICHA_SAUDE = "FichaSaude";
+
+    private static final Map<String, String> ROTULO_RECURSO =
+            Map.of(RECURSO_PRONTUARIO, "Prontuário", RECURSO_FICHA_SAUDE, "Ficha de saúde");
+
     private final VinculoService vinculoService;
     private final AcessoEmergenciaRepository acessoRepository;
     private final ConfiguracaoProntuarioService configuracaoService;
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ConferenciaAcessoEmergenciaRepository conferenciaRepository;
     private final AuditoriaService auditoriaService;
     private final ProntuarioProperties propriedades;
     private final ApplicationEventPublisher eventos;
@@ -60,10 +74,12 @@ public class AcessoProntuarioService {
 
     /**
      * Exige acesso ao conteúdo clínico do paciente. Quando o acesso vem da emergência, o uso também fica na auditoria
-     * ({@code ACESSO_EMERGENCIA_USADO}). Chamar dentro de uma transação de escrita (grava auditoria).
+     * ({@code ACESSO_EMERGENCIA_USADO}, com o recurso aberto). Chamar dentro de uma transação de escrita.
+     *
+     * @param recurso {@link #RECURSO_PRONTUARIO} ou {@link #RECURSO_FICHA_SAUDE}
      */
     @Transactional
-    public void exigirAcessoClinico(UUID pacienteId, UsuarioAutenticado ator) {
+    public void exigirAcessoClinico(UUID pacienteId, UsuarioAutenticado ator, String recurso) {
         if (ator.perfil() != Perfil.PROFISSIONAL) {
             throw new AccessDeniedException("Só o profissional de saúde acessa o conteúdo clínico");
         }
@@ -72,7 +88,7 @@ public class AcessoProntuarioService {
         }
         if (emergenciaVigente(pacienteId, ator.id()).isPresent()) {
             auditoriaService.registrar(
-                    RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ACESSO_EMERGENCIA_USADO, "Paciente", pacienteId));
+                    RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ACESSO_EMERGENCIA_USADO, recurso, pacienteId));
             return;
         }
         throw new AccessDeniedException("Só o profissional vinculado ao paciente acessa o conteúdo clínico");
@@ -128,33 +144,95 @@ public class AcessoProntuarioService {
         return resposta(acesso, profissional.getNomeCompleto(), paciente.getNomeCompleto());
     }
 
-    /** Acessos de emergência dos últimos 90 dias, para o MASTER — sem a justificativa (pode ter dado clínico). */
+    /**
+     * Acessos de emergência dos últimos 90 dias, para o MASTER conferir (D-125): quem, qual paciente, até quando, o
+     * motivo (administrativo — a tela pede para não descrever o quadro clínico), a conferência e os usos (quando e o
+     * que foi aberto, sem conteúdo clínico).
+     */
     @Transactional
     public List<AcessoEmergenciaResponse> listarParaMaster(UsuarioAutenticado ator) {
-        if (!ator.eh(Perfil.MASTER)) {
-            throw new AccessDeniedException("Só o MASTER acompanha os acessos de emergência");
-        }
+        exigirMaster(ator);
         List<AcessoEmergencia> acessos = acessoRepository.findTop100ByInicioAfterOrderByInicioDesc(agora().minus(JANELA_LISTA));
+        Map<UUID, ConferenciaAcessoEmergencia> conferencias = conferenciaRepository
+                .findByAcessoIdIn(acessos.stream().map(AcessoEmergencia::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(ConferenciaAcessoEmergencia::getAcessoId, c -> c));
         Set<UUID> usuarios = new HashSet<>();
         Set<UUID> pacientes = new HashSet<>();
         acessos.forEach(a -> {
             usuarios.add(a.getProfissionalId());
             pacientes.add(a.getPacienteId());
         });
+        conferencias.values().forEach(c -> usuarios.add(c.getConferidoPor()));
         Map<UUID, String> nomesUsuarios = usuarioRepository.findAllById(usuarios).stream()
                 .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
         Map<UUID, String> nomesPacientes = pacienteRepository.findAllById(pacientes).stream()
                 .collect(Collectors.toMap(Paciente::getId, Paciente::getNomeCompleto, (a, b) -> a));
         auditoriaService.registrar(RegistroAuditoria.de(ator.id(), AcaoAuditoria.ACESSOS_EMERGENCIA_CONSULTADOS));
         return acessos.stream()
-                .map(a -> resposta(a, nomesUsuarios.get(a.getProfissionalId()), nomesPacientes.get(a.getPacienteId())))
+                .map(a -> completa(a, nomesUsuarios, nomesPacientes.get(a.getPacienteId()), conferencias.get(a.getId())))
                 .toList();
     }
 
+    /** O MASTER confere o acesso: "conferido" ou "questionado" (com comentário). Uma vez só, imutável (D-125). */
+    @Transactional
+    public AcessoEmergenciaResponse conferir(
+            UUID acessoId, SituacaoConferencia situacao, String comentario, UsuarioAutenticado ator) {
+        exigirMaster(ator);
+        AcessoEmergencia acesso = acessoRepository.findById(acessoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acesso de emergência não encontrado."));
+        String texto = comentario == null || comentario.isBlank() ? null : comentario.strip();
+        if (situacao == SituacaoConferencia.QUESTIONADO && texto == null) {
+            throw new RegraNegocioException("Diga o que precisa ser esclarecido.");
+        }
+        if (conferenciaRepository.existsByAcessoId(acessoId)) {
+            throw new ConflitoException("Este acesso de emergência já foi conferido.");
+        }
+        ConferenciaAcessoEmergencia c;
+        try {
+            c = conferenciaRepository.saveAndFlush(
+                    new ConferenciaAcessoEmergencia(acessoId, situacao, texto, ator.id(), agora()));
+        } catch (DataIntegrityViolationException corrida) {
+            throw new ConflitoException("Este acesso de emergência já foi conferido.");
+        }
+        auditoriaService.registrar(RegistroAuditoria.sobre(
+                ator.id(), AcaoAuditoria.ACESSO_EMERGENCIA_CONFERIDO, "AcessoEmergencia", acessoId));
+        Map<UUID, String> nomes = usuarioRepository.findAllById(Set.of(acesso.getProfissionalId(), ator.id())).stream()
+                .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
+        String paciente = pacienteRepository.findById(acesso.getPacienteId()).map(Paciente::getNomeCompleto).orElse(null);
+        return completa(acesso, nomes, paciente, c);
+    }
+
+    /** Resposta para quem abriu (sem justificativa, conferência nem usos). */
     private AcessoEmergenciaResponse resposta(AcessoEmergencia a, String profissionalNome, String pacienteNome) {
         return new AcessoEmergenciaResponse(
                 a.getId(), a.getPacienteId(), pacienteNome, a.getProfissionalId(), profissionalNome, a.getInicio(),
-                a.getFim(), a.vigente(agora()));
+                a.getFim(), a.vigente(agora()), null, null, List.of());
+    }
+
+    /** Resposta completa, para o MASTER. */
+    private AcessoEmergenciaResponse completa(
+            AcessoEmergencia a, Map<UUID, String> nomes, String pacienteNome, ConferenciaAcessoEmergencia c) {
+        List<AcessoEmergenciaResponse.Uso> usos = auditoriaService
+                .consultar(a.getProfissionalId(), AcaoAuditoria.ACESSO_EMERGENCIA_USADO, a.getPacienteId().toString(),
+                        a.getInicio(), a.getFim())
+                .stream()
+                .map(l -> new AcessoEmergenciaResponse.Uso(
+                        l.getOcorridoEm(), ROTULO_RECURSO.getOrDefault(l.getEntidade(), "Prontuário")))
+                .toList();
+        AcessoEmergenciaResponse.Conferencia conferencia = c == null
+                ? null
+                : new AcessoEmergenciaResponse.Conferencia(
+                        c.getSituacao(), c.getComentario(), nomes.get(c.getConferidoPor()), c.getConferidoEm());
+        return new AcessoEmergenciaResponse(
+                a.getId(), a.getPacienteId(), pacienteNome, a.getProfissionalId(), nomes.get(a.getProfissionalId()),
+                a.getInicio(), a.getFim(), a.vigente(agora()), a.getJustificativa(), conferencia, usos);
+    }
+
+    private static void exigirMaster(UsuarioAutenticado ator) {
+        if (!ator.eh(Perfil.MASTER)) {
+            throw new AccessDeniedException("Só o MASTER acompanha os acessos de emergência");
+        }
     }
 
     private Optional<AcessoEmergencia> emergenciaVigente(UUID pacienteId, UUID profissionalId) {

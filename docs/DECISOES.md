@@ -532,7 +532,7 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Auditoria**: `PRONTUARIO_LIDO` (toda leitura), `REGISTRO_ATENDIMENTO_CRIADO`, `ADENDO_REGISTRO_CRIADO`. Regra ArchUnit: só o `ProntuarioService` usa os três repositories (D-105).
 - **API**: `GET /api/v1/pacientes/{id}/prontuario`, `POST …/prontuario/registros`, `POST /api/v1/registros-atendimento/{id}/adendos`. Telas na 4E.
 
-**D-122 — 4D: acesso de emergência ao prontuário** · 2026-12-01 · Detalha D-007, D-088, D-116, D-120
+**D-122 — 4D: acesso de emergência ao prontuário** · 2026-12-01 · Detalha D-007, D-088, D-116, D-120 · *Ajustada pela D-125: motivo administrativo visível ao MASTER e ao responsável, aviso ao responsável, usos e conferência*
 - **Quem**: só **PROFISSIONAL sem vínculo** com o paciente (ex.: colega cobrindo férias), e só se a **área dele permite** emergência na configuração do prontuário (D-120 — odontologia no exemplo sim; psicologia não; área não configurada não). ADMIN, MASTER e DEV nunca (D-088). Quem já tem vínculo recebe 422 ("não é necessário").
 - **Como**: justificativa obrigatória (20 a 2000 caracteres), guardada **cifrada**; vale **24 h** (`clinicaviene.prontuario.duracao-emergencia`, variável `PRONTUARIO_DURACAO_EMERGENCIA`, padrão `PT24H`) e **vence sozinha**; pedir de novo durante a vigência devolve o mesmo acesso (não prorroga). Tabela `acesso_emergencia` (V27, só `CREATE`, somente inclusão), com IP e navegador.
 - **O que libera**: o mesmo que o vínculo — ler a ficha de saúde e o prontuário e registrar atendimento (o adendo continua só do autor). Um único ponto decide o acesso clínico (`AcessoProntuarioService.exigirAcessoClinico`: vínculo **ou** emergência vigente), usado pela ficha de saúde e pelo prontuário.
@@ -551,6 +551,13 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 **D-124 — Respostas às dúvidas Q-015 e Q-016** · 2026-12-01 · Confirma D-120, D-121
 - **Q-016**: confirmado pelo autor — o profissional lê o conteúdo só dos registros da **própria área**; de outras áreas vê apenas que houve atendimento (data, área, profissional). A ficha de saúde continua visível a todos os vinculados. Abrir para outras áreas (exceto sigilo reforçado) só se um dia a clínica pedir, com o advogado.
 - **Q-015**: confirmado pelo autor — o texto do aviso de sigilo reforçado e a regra de emergência na psicologia (hoje: exemplo desligado e alerta ao MASTER, sem bloquear) vão para o advogado junto da política de privacidade; se ele recomendar, a emergência na psicologia passa a ser bloqueada.
+
+**D-125 — Acesso de emergência: motivo administrativo, aviso ao responsável e conferência do MASTER** · 2026-12-01 · Ajusta D-122; resolve Q-017
+- **Discussão**: o autor perguntou se a emergência deveria precisar de validação do MASTER e aprovação do profissional responsável **antes**. Recusado (ver R abaixo): na emergência o paciente está na cadeira, o responsável pode estar de férias/inalcançável e o MASTER fora do sistema — atender sem ver alergias e histórico é o risco maior. Padrão adotado: **libera na hora, todos ficam sabendo e o MASTER confere depois**. Quando dá para planejar (colega vai assumir os pacientes), o caminho com aprovação já existe: recepção/MASTER criam ou transferem o **vínculo** com motivo (D-118).
+- **Motivo administrativo**: o campo pergunta "Por que você precisa do acesso?", com exemplo ("cobrindo as férias da Dra. X; paciente chegou com urgência") e o aviso "não descreva o quadro de saúde — isso vai no registro do atendimento". Continua cifrado no banco.
+- **Quem lê o motivo**: o **MASTER** (na lista de acessos e no aviso na tela) e o **profissional responsável** (quem tem vínculo ativo com o paciente), que agora também é **avisado na hora** (tela + e-mail). Os **e-mails** continuam sem nome do paciente e sem o motivo.
+- **Usos**: cada abertura com a emergência grava na auditoria **o que** foi aberto (prontuário ou ficha de saúde) e quando; a lista do MASTER mostra isso, sem conteúdo clínico.
+- **Conferência** (tabela `conferencia_acesso_emergencia`, V28, só `CREATE`, somente inclusão, uma por acesso): cada acesso aparece **"A conferir"** até o MASTER marcar **"Conferido"** ou **"Questionado"** (comentário obrigatório). `POST /api/v1/acessos-emergencia/{id}/conferencia`; auditoria `ACESSO_EMERGENCIA_CONFERIDO`. Questionado serve de base para conversar com o profissional ou, se for o caso, com o advogado; apuração formal (perícia) continua para o fluxo de pedidos LGPD (exportação da auditoria pelo DEV a pedido por escrito do MASTER).
 
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
@@ -593,6 +600,9 @@ Motivo: só valeria no container de dev; produção e testes ficariam sem a exte
 Motivo: perderia a verificação de limites entre módulos (D-002) e a garantia estrutural de que dados de saúde só são acessados pelos serviços que auditam.
 
 ---
+
+**R-016 — Aprovação prévia (MASTER + profissional responsável) para o acesso de emergência** · 2026-12-01
+Recusada em favor da conferência posterior (D-125): a espera por aprovação travaria o atendimento justamente na urgência; o controle fica no aviso imediato a todos, no registro de cada uso e na conferência obrigatória do MASTER. Para casos planejáveis existe o vínculo/transferência com motivo.
 
 ## ⏳ A confirmar
 

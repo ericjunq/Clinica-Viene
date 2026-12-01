@@ -9,7 +9,6 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { mensagemDeErro } from '../../core/models/erro.model';
 import { ROTULO_AREA } from '../../core/models/paciente.model';
 import {
-  AcessoEmergencia,
   CAMPOS_REGISTRO,
   CamposProntuario,
   ConfiguracaoProntuario,
@@ -17,6 +16,7 @@ import {
 } from '../../core/models/prontuario.model';
 import { AreaAtuacao } from '../../core/models/usuario.model';
 import { ProntuarioService } from '../../core/services/prontuario.service';
+import { AcessosEmergenciaComponent } from './acessos-emergencia.component';
 
 /**
  * Configuração do prontuário por área (D-116, D-120): campos pré-definidos do registro de atendimento, aviso de
@@ -26,6 +26,7 @@ import { ProntuarioService } from '../../core/services/prontuario.service';
 @Component({
   selector: 'app-prontuario-config',
   imports: [
+    AcessosEmergenciaComponent,
     DatePipe,
     FormsModule,
     MatButtonModule,
@@ -133,28 +134,7 @@ import { ProntuarioService } from '../../core/services/prontuario.service';
       </div>
     </section>
 
-    <section class="cartao" data-testid="acessos-emergencia">
-      <h3>Acessos de emergência (últimos 90 dias)</h3>
-      <p class="nota">
-        Quem abriu, de qual paciente e até quando. A justificativa fica guardada (cifrada) para
-        auditoria — pode conter dado clínico, por isso não aparece aqui.
-      </p>
-      <ul class="lista">
-        @for (a of acessosEmergencia(); track a.id) {
-          <li>
-            <span>
-              {{ a.inicio | date: 'dd/MM/yyyy HH:mm' : '-0300' }} · {{ a.profissionalNome }} →
-              {{ a.pacienteNome }}
-            </span>
-            <span class="etiqueta" [class.ativo]="a.vigente" [class.inativo]="!a.vigente">{{
-              a.vigente ? 'vigente até ' + (a.fim | date: 'dd/MM HH:mm' : '-0300') : 'encerrado'
-            }}</span>
-          </li>
-        } @empty {
-          <li class="nota">Nenhum acesso de emergência.</li>
-        }
-      </ul>
-    </section>
+    <app-acessos-emergencia />
   `,
   styleUrl: './configuracoes.scss',
 })
@@ -181,14 +161,9 @@ export class ProntuarioConfigComponent implements OnInit {
   });
   protected readonly erro = signal<string | null>(null);
   protected readonly ocupado = signal(false);
-  protected readonly acessosEmergencia = signal<AcessoEmergencia[]>([]);
 
   ngOnInit(): void {
     this.carregar();
-    this.prontuario.acessosEmergencia().subscribe({
-      next: (lista) => this.acessosEmergencia.set(lista),
-      error: () => this.acessosEmergencia.set([]),
-    });
     this.prontuario.exemplosConfiguracao().subscribe({
       next: (e) => this.exemplos.set(e),
       error: () => this.exemplos.set({}),

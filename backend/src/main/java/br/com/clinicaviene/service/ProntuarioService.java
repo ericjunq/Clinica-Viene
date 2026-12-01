@@ -269,7 +269,7 @@ public class ProntuarioService {
      * Devolve o profissional.
      */
     private Usuario exigirVinculo(UUID pacienteId, UsuarioAutenticado ator) {
-        acessoProntuarioService.exigirAcessoClinico(pacienteId, ator);
+        acessoProntuarioService.exigirAcessoClinico(pacienteId, ator, AcessoProntuarioService.RECURSO_PRONTUARIO);
         return usuarioRepository.findById(ator.id()).orElseThrow(() -> new AccessDeniedException("Usuário inválido"));
     }
 

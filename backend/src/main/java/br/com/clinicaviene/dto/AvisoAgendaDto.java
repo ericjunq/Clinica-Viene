@@ -20,4 +20,7 @@ public record AvisoAgendaDto(String tipo, UUID referenciaId, String texto) {
 
     /** Um profissional abriu acesso de emergência ao prontuário (D-122) — para o MASTER, sem conteúdo clínico. */
     public static final String ACESSO_EMERGENCIA = "ACESSO_EMERGENCIA";
+
+    /** Para o profissional responsável: um colega abriu acesso de emergência ao prontuário do paciente dele (D-125). */
+    public static final String ACESSO_EMERGENCIA_PACIENTE = "ACESSO_EMERGENCIA_PACIENTE";
 }

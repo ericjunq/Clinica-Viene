@@ -138,7 +138,20 @@ class ProntuarioControllerIT {
                 .post(base + "/acesso-emergencia")
                 .then()
                 .statusCode(403);
-        como(novoUsuario(Perfil.MASTER)).get("/api/v1/acessos-emergencia").then().statusCode(200);
+        Usuario master = novoUsuario(Perfil.MASTER);
+        como(master).get("/api/v1/acessos-emergencia").then().statusCode(200);
+        como(master)
+                .contentType(ContentType.JSON)
+                .body(Map.of("situacao", "CONFERIDO"))
+                .post("/api/v1/acessos-emergencia/" + UUID.randomUUID() + "/conferencia")
+                .then()
+                .statusCode(404);
+        como(master)
+                .contentType(ContentType.JSON)
+                .body(Map.of("situacao", "TALVEZ"))
+                .post("/api/v1/acessos-emergencia/" + UUID.randomUUID() + "/conferencia")
+                .then()
+                .statusCode(400);
         como(recepcao).get("/api/v1/acessos-emergencia").then().statusCode(403);
     }
 

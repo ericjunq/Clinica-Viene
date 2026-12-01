@@ -73,6 +73,9 @@ describe('configuração do prontuário (D-120)', () => {
         inicio: '2026-12-01T12:00:00Z',
         fim: '2026-12-02T12:00:00Z',
         vigente: true,
+        justificativa: 'Cobrindo férias da colega',
+        conferencia: null,
+        usos: [],
       },
     ]);
     http.expectOne('/api/v1/configuracoes-prontuario/exemplos').flush({

@@ -3,6 +3,7 @@ package br.com.clinicaviene.controller;
 import br.com.clinicaviene.auth.UsuarioAutenticadoProvider;
 import br.com.clinicaviene.dto.AcessoClinicoResponse;
 import br.com.clinicaviene.dto.AcessoEmergenciaResponse;
+import br.com.clinicaviene.dto.ConferirAcessoEmergenciaRequest;
 import br.com.clinicaviene.dto.NovoAcessoEmergenciaRequest;
 import br.com.clinicaviene.service.AcessoProntuarioService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,9 +45,16 @@ public class AcessoEmergenciaController {
                 http.getHeader(HttpHeaders.USER_AGENT));
     }
 
-    /** Para o MASTER: acessos de emergência dos últimos 90 dias (sem justificativa). */
+    /** Para o MASTER: acessos de emergência dos últimos 90 dias, com motivo, usos e conferência (D-125). */
     @GetMapping("/api/v1/acessos-emergencia")
     public List<AcessoEmergenciaResponse> listar() {
         return acessoService.listarParaMaster(usuarioAutenticadoProvider.obter());
+    }
+
+    /** O MASTER confere o acesso: CONFERIDO ou QUESTIONADO (com comentário). */
+    @PostMapping("/api/v1/acessos-emergencia/{id}/conferencia")
+    public AcessoEmergenciaResponse conferir(
+            @PathVariable UUID id, @Valid @RequestBody ConferirAcessoEmergenciaRequest request) {
+        return acessoService.conferir(id, request.situacao(), request.comentario(), usuarioAutenticadoProvider.obter());
     }
 }

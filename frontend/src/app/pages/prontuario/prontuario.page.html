@@ -257,10 +257,11 @@
       <h2>Acesso de emergência</h2>
       <p class="nota">
         Use só em emergência (ex.: cobrindo um colega). Vale {{ a.duracaoEmergenciaHoras }} horas,
-        cada abertura do prontuário fica registrada e o MASTER é avisado.
+        cada abertura fica registrada, e o MASTER e o profissional responsável pelo paciente são
+        avisados com o motivo.
       </p>
       <mat-form-field appearance="outline" class="largura-total">
-        <mat-label>Justificativa</mat-label>
+        <mat-label>Por que você precisa do acesso?</mat-label>
         <textarea
           matInput
           id="justificativa-emergencia"
@@ -268,7 +269,10 @@
           maxlength="2000"
           [(ngModel)]="justificativa"
         ></textarea>
-        <mat-hint>Pelo menos 20 caracteres.</mat-hint>
+        <mat-hint
+          >Ex.: cobrindo as férias da Dra. X; paciente chegou com urgência. Não descreva o quadro de
+          saúde — isso vai no registro do atendimento. (mín. 20 caracteres)</mat-hint
+        >
       </mat-form-field>
       <button
         mat-flat-button

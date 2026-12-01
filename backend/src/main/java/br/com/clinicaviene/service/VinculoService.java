@@ -81,6 +81,16 @@ public class VinculoService {
         return vinculoRepository.ativo(pacienteId, profissionalId).isPresent();
     }
 
+    /** Profissionais com vínculo ativo com o paciente (para avisar do acesso de emergência — D-125). */
+    @Transactional(readOnly = true)
+    public List<UUID> profissionaisComVinculoAtivo(UUID pacienteId) {
+        return vinculoRepository.findByPacienteIdOrderByInicioDesc(pacienteId).stream()
+                .filter(v -> v.getFim() == null)
+                .map(v -> v.getProfissionalId())
+                .distinct()
+                .toList();
+    }
+
     /**
      * Vínculos do paciente. Recepção e MASTER veem todos (só metadados); o profissional, só os dele com o paciente. A
      * consulta é auditada: saber quem atende o paciente (ex.: psicologia) já é informação sensível.

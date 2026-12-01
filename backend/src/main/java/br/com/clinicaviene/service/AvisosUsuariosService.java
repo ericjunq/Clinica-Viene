@@ -1,6 +1,7 @@
 package br.com.clinicaviene.service;
 
 import br.com.clinicaviene.dto.AvisoAgendaDto;
+import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.enums.StatusUsuario;
 import br.com.clinicaviene.enums.TipoSolicitacaoMaster;
@@ -35,6 +36,7 @@ public class AvisosUsuariosService {
     private final AcessoEmergenciaRepository acessoEmergenciaRepository;
     private final PacienteRepository pacienteRepository;
     private final EmailService emailService;
+    private final VinculoService vinculoService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void solicitacaoMasterAlterada(SolicitacaoMasterService.SolicitacaoMasterAlterada evento) {
@@ -64,21 +66,37 @@ public class AvisosUsuariosService {
             String profissional = nome(a.getProfissionalId());
             String paciente = pacienteRepository.findById(a.getPacienteId()).map(p -> p.getNomeCompleto()).orElse("um paciente");
             String ate = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm").withZone(FUSO_CLINICA).format(a.getFim());
+            String motivo = " Motivo: " + a.getJustificativa();
+            // o(s) profissional(is) responsável(is) pelo paciente também ficam sabendo (D-125)
+            vinculoService.profissionaisComVinculoAtivo(a.getPacienteId()).stream()
+                    .map(usuarioRepository::findById)
+                    .flatMap(java.util.Optional::stream)
+                    .filter(u -> u.getStatus() == StatusUsuario.ATIVO)
+                    .forEach(responsavel -> {
+                        avisar(responsavel.getId(), a.getId(), AvisoAgendaDto.ACESSO_EMERGENCIA_PACIENTE, profissional
+                                + " abriu acesso de emergência ao prontuário de " + paciente + ", seu paciente (vale até "
+                                + ate + ")." + motivo);
+                        enviarEmail(responsavel, profissional, ate, "de um paciente seu");
+                    });
             usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.MASTER, StatusUsuario.ATIVO)
                     .forEach(master -> {
                         avisar(master.getId(), a.getId(), AvisoAgendaDto.ACESSO_EMERGENCIA, profissional
                                 + " abriu acesso de emergência ao prontuário de " + paciente + " (vale até " + ate
-                                + "). A justificativa fica registrada na auditoria.");
-                        if (master.getEmail() == null) {
-                            return;
-                        }
-                        emailService.enviar(master.getEmail(), "ClinicaViene — acesso de emergência ao prontuário",
-                                profissional + " abriu um acesso de emergência ao prontuário de um paciente, válido até "
-                                        + ate + " (hora da clínica).\n\nPor segurança, este e-mail não traz"
-                                        + " dados do paciente. Veja os detalhes no sistema, em Configurações > Prontuário."
-                                        + "\n\nSe não reconhecer este acesso, verifique com o profissional.");
+                                + ")." + motivo + " Confira em Configurações > Prontuário.");
+                        enviarEmail(master, profissional, ate, "de um paciente");
                     });
         });
+    }
+
+    /** E-mail sem dados do paciente nem o motivo (o e-mail sai da clínica — minimização, D-122). */
+    private void enviarEmail(Usuario destino, String profissional, String ate, String dePaciente) {
+        if (destino.getEmail() == null) {
+            return;
+        }
+        emailService.enviar(destino.getEmail(), "ClinicaViene — acesso de emergência ao prontuário",
+                profissional + " abriu um acesso de emergência ao prontuário " + dePaciente + ", válido até " + ate
+                        + " (hora da clínica).\n\nPor segurança, este e-mail não traz dados do paciente. Veja os"
+                        + " detalhes no sistema.\n\nSe não reconhecer este acesso, avise a clínica.");
     }
 
     private void avisarDevs(UUID referencia, String tipo, String texto) {

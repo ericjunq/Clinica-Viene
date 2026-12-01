@@ -68,3 +68,21 @@ h3 {
   margin: 0 0 0.5rem 2.5rem;
   max-width: 40rem;
 }
+
+.etiqueta.pendente {
+  background: #f4e6d9;
+  color: var(--viene-marrom);
+}
+
+.acesso {
+  align-items: flex-start !important;
+}
+
+.motivo {
+  margin: 0.25rem 0;
+  white-space: pre-wrap;
+}
+
+.largura-total {
+  width: 100%;
+}

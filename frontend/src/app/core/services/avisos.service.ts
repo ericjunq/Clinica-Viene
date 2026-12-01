@@ -26,7 +26,8 @@ export interface AvisoHorarios {
     | 'PEDIDO_BLOQUEIO_CANCELADO'
     | 'SOLICITACAO_MASTER'
     | 'SOLICITACAO_MASTER_RESPONDIDA'
-    | 'ACESSO_EMERGENCIA';
+    | 'ACESSO_EMERGENCIA'
+    | 'ACESSO_EMERGENCIA_PACIENTE';
   referenciaId: string;
   texto: string;
 }

@@ -48,6 +48,18 @@
     }
   </dl>
 
+  @if (dados.doProprio && !a().paciente.fichaPendente) {
+    <p>
+      <a
+        mat-stroked-button
+        [routerLink]="['/pacientes', a().paciente.id, 'ficha-saude']"
+        [queryParams]="{ agendamento: a().id }"
+        mat-dialog-close
+        >Ficha de saúde</a
+      >
+    </p>
+  }
+
   @if (a().paciente.fichaPendente && dados.gestao) {
     <p class="alerta info">
       Ficha de cadastro pendente: envie o convite ou abra o quiosque na chegada —

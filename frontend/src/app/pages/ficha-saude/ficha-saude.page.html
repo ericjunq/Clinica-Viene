@@ -1,0 +1,119 @@
+<a mat-button routerLink="/agenda" class="voltar">← Agenda</a>
+
+@if (erro(); as e) {
+  <p class="alerta erro" role="alert">{{ e }}</p>
+}
+
+@if (carregando()) {
+  <p>Carregando…</p>
+} @else if (!fichas().length && !erro()) {
+  <h1>Ficha de saúde</h1>
+  <p class="alerta info">
+    O paciente ainda não tem ficha de saúde assinada. Peça à recepção o convite de cadastro.
+  </p>
+}
+
+@if (ficha(); as f) {
+  <h1>Ficha de saúde — {{ f.resumo.pacienteNome }}</h1>
+  <p class="nota">
+    {{ f.resumo.modeloTitulo }} · assinada em
+    {{ f.resumo.assinadaEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }}
+    @if (f.resumo.peloResponsavel) {
+      pelo responsável legal
+    }
+  </p>
+
+  <!-- alertas clínicos sempre no topo -->
+  @if (f.alertas.length) {
+    <section class="alertas" role="alert" aria-labelledby="titulo-alertas" data-testid="alertas">
+      <h2 id="titulo-alertas">
+        <mat-icon fontSet="material-symbols-outlined">warning</mat-icon> Atenção
+      </h2>
+      <ul>
+        @for (a of f.alertas; track $index) {
+          <li>
+            <strong>{{ a.pergunta }}</strong> {{ a.resposta }}
+          </li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <p class="alerta sucesso">Nenhum alerta clínico informado.</p>
+  }
+
+  <div class="situacao">
+    @if (f.resumo.vencida) {
+      <p class="alerta erro" data-testid="validade">
+        Ficha vencida em {{ f.resumo.validaAte | date: 'dd/MM/yyyy' : 'UTC' }} — peça ao paciente
+        uma ficha nova antes do atendimento.
+      </p>
+    } @else {
+      <p class="alerta info" data-testid="validade">
+        Válida até {{ f.resumo.validaAte | date: 'dd/MM/yyyy' : 'UTC' }} ({{
+          f.resumo.validadeMeses
+        }}
+        meses).
+      </p>
+    }
+    @if (!f.resumo.maisRecente) {
+      <p class="alerta info">Esta é uma ficha antiga (histórico); a que vale é a mais recente.</p>
+    }
+
+    @if (f.revisoes.length) {
+      <p class="nota" data-testid="revisada">
+        Revisada com o paciente em
+        {{ f.revisoes[0].revisadaEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }}
+        @if (f.revisoes[0].profissionalNome) {
+          por {{ f.revisoes[0].profissionalNome }}
+        }
+      </p>
+    }
+    <div class="acoes">
+      @if (f.resumo.maisRecente) {
+        <button mat-flat-button (click)="revisar(f)" [disabled]="ocupado()">
+          <mat-icon fontSet="material-symbols-outlined">fact_check</mat-icon>
+          Revisei a ficha de saúde com o paciente
+        </button>
+      }
+      <button mat-stroked-button (click)="baixarPdf(f)">
+        <mat-icon fontSet="material-symbols-outlined">download</mat-icon>
+        PDF assinado
+      </button>
+    </div>
+  </div>
+
+  @for (s of f.secoes; track $index) {
+    <section class="cartao secao">
+      @if (s.nome) {
+        <h2>{{ s.nome }}</h2>
+      }
+      <dl>
+        @for (i of s.itens; track $index) {
+          <div class="item" [class.com-alerta]="i.alerta">
+            <dt>{{ i.pergunta }}</dt>
+            <dd>{{ i.resposta }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+  @if (f.acompanhante) {
+    <p class="nota">{{ f.acompanhante }}</p>
+  }
+
+  @if (fichas().length > 1) {
+    <section class="cartao">
+      <h2>Fichas anteriores</h2>
+      <ul class="historico">
+        @for (h of fichas(); track h.id) {
+          <li>
+            <button mat-button (click)="abrir(h.id)" [disabled]="h.id === f.resumo.id">
+              {{ h.assinadaEm | date: 'dd/MM/yyyy' : '-0300' }}
+              {{ h.maisRecente ? '(atual)' : '' }}
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

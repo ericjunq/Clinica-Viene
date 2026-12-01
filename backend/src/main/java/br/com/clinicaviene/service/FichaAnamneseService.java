@@ -1,6 +1,11 @@
 package br.com.clinicaviene.service;
 
+import br.com.clinicaviene.dto.AcompanhanteDto;
 import br.com.clinicaviene.dto.AssinaturaColetada;
+import br.com.clinicaviene.dto.DocumentoBaixadoDto;
+import br.com.clinicaviene.dto.FichaSaudeResponse;
+import br.com.clinicaviene.dto.FichaSaudeResumoResponse;
+import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.dto.DadosCadastroDto;
 import br.com.clinicaviene.dto.EnderecoDto;
 import br.com.clinicaviene.dto.FichaAssinadaResponse;
@@ -11,20 +16,30 @@ import br.com.clinicaviene.dto.RespostaAnamneseDto;
 import br.com.clinicaviene.entity.Assinatura;
 import br.com.clinicaviene.entity.Documento;
 import br.com.clinicaviene.entity.FichaAnamnese;
+import br.com.clinicaviene.entity.ModeloAnamnese;
+import br.com.clinicaviene.entity.RevisaoAnamnese;
+import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.entity.TermoVersao;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import br.com.clinicaviene.enums.MetodoAssinatura;
 import br.com.clinicaviene.enums.OrigemAlteracao;
 import br.com.clinicaviene.enums.Parentesco;
+import br.com.clinicaviene.enums.Perfil;
+import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
+import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.enums.TipoDocumento;
 import br.com.clinicaviene.enums.TipoSignatario;
 import br.com.clinicaviene.repository.AssinaturaRepository;
 import br.com.clinicaviene.repository.DocumentoRepository;
 import br.com.clinicaviene.repository.FichaAnamneseRepository;
+import br.com.clinicaviene.repository.PacienteRepository;
+import br.com.clinicaviene.repository.RevisaoAnamneseRepository;
+import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.validation.RespostasAnamneseValidator;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -41,6 +56,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
@@ -69,6 +85,12 @@ public class FichaAnamneseService {
     private final ArmazenamentoService armazenamentoService;
     private final AuditoriaService auditoriaService;
     private final JsonMapper jsonMapper;
+    private final RevisaoAnamneseRepository revisaoRepository;
+    private final VinculoService vinculoService;
+    private final ModeloAnamneseService modeloAnamneseService;
+    private final UsuarioRepository usuarioRepository;
+    private final PacienteRepository pacienteRepository;
+    private final Clock clock;
 
     @Transactional
     public FichaAssinadaResponse registrar(NovaFichaDto ficha) {
@@ -121,6 +143,135 @@ public class FichaAnamneseService {
                 + ". Depois disso, ou antes de cirurgias e novos tratamentos, a clínica pedirá que você a preencha de"
                 + " novo. Você pode atualizá-la a qualquer momento. A ficha assinada faz parte do seu prontuário e é"
                 + " guardada pelo prazo exigido em lei.";
+    }
+
+    // --- leitura pelo profissional vinculado (D-088, D-118) ---
+
+    /** Fichas do paciente (sem respostas), só para o profissional com vínculo ativo. Auditado. */
+    @Transactional
+    public List<FichaSaudeResumoResponse> listar(UUID pacienteId, UsuarioAutenticado ator) {
+        exigirVinculo(pacienteId, ator);
+        List<FichaAnamnese> fichas = fichaAnamneseRepository.findByPacienteIdOrderByCriadaEmDesc(pacienteId);
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.FICHAS_SAUDE_LISTADAS, "Paciente", pacienteId));
+        Map<UUID, Instant> ultimaRevisao = ultimasRevisoes(fichas);
+        UUID maisRecente = fichas.isEmpty() ? null : fichas.getFirst().getId();
+        return fichas.stream()
+                .map(f -> resumo(f, ultimaRevisao.get(f.getId()), f.getId().equals(maisRecente)))
+                .toList();
+    }
+
+    /** Ficha completa (respostas decifradas, alertas em destaque), só para o profissional vinculado. Auditado. */
+    @Transactional
+    public FichaSaudeResponse ler(UUID fichaId, UsuarioAutenticado ator) {
+        FichaAnamnese f = ficha(fichaId);
+        exigirVinculo(f.getPacienteId(), ator);
+        ModeloAnamnese modelo = modeloAnamneseService.porId(f.getModeloAnamneseId());
+        List<PerguntaAnamneseDto> perguntas = modeloAnamneseService.perguntas(modelo);
+        Map<String, RespostaAnamneseDto> respostas =
+                jsonMapper.readValue(f.getRespostas(), new tools.jackson.core.type.TypeReference<>() {});
+        List<String> codigosAlerta =
+                jsonMapper.readValue(f.getAlertas(), new tools.jackson.core.type.TypeReference<List<String>>() {});
+        Map<String, List<FichaSaudeResponse.Item>> porSecao = new LinkedHashMap<>();
+        List<FichaSaudeResponse.Item> alertas = new ArrayList<>();
+        for (PerguntaAnamneseDto p : perguntas) {
+            boolean alerta = codigosAlerta.contains(p.codigo());
+            FichaSaudeResponse.Item item = new FichaSaudeResponse.Item(p.texto(), resposta(p, respostas.get(p.codigo())), alerta);
+            porSecao.computeIfAbsent(Objects.requireNonNullElse(p.secao(), ""), s -> new ArrayList<>()).add(item);
+            if (alerta) {
+                alertas.add(item);
+            }
+        }
+        List<RevisaoAnamnese> revisoes = revisaoRepository.findByFichaIdInOrderByRevisadaEmDesc(List.of(fichaId));
+        Map<UUID, String> nomes = usuarioRepository
+                .findAllById(revisoes.stream().map(RevisaoAnamnese::getProfissionalId).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
+        UUID maisRecente = fichaAnamneseRepository.findByPacienteIdOrderByCriadaEmDesc(f.getPacienteId()).getFirst().getId();
+        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_LIDA, "FichaAnamnese", fichaId));
+        return new FichaSaudeResponse(
+                resumo(f, revisoes.isEmpty() ? null : revisoes.getFirst().getRevisadaEm(), fichaId.equals(maisRecente)),
+                alertas,
+                porSecao.entrySet().stream().map(e -> new FichaSaudeResponse.Secao(e.getKey(), e.getValue())).toList(),
+                acompanhante(f.getAcompanhante()),
+                revisoes.stream()
+                        .map(r -> new FichaSaudeResponse.Revisao(nomes.get(r.getProfissionalId()), r.getRevisadaEm()))
+                        .toList());
+    }
+
+    /** PDF assinado da ficha (conferido pelo hash), só para o profissional vinculado. Auditado. */
+    @Transactional
+    public DocumentoBaixadoDto pdf(UUID fichaId, UsuarioAutenticado ator) {
+        FichaAnamnese f = ficha(fichaId);
+        exigirVinculo(f.getPacienteId(), ator);
+        Documento documento = documentoRepository.findById(f.getDocumentoId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
+        byte[] pdf = armazenamentoService.ler(documento.getChaveArmazenamento());
+        if (!sha256(pdf).equals(documento.getSha256())) {
+            throw new IllegalStateException("O PDF guardado não confere com o hash registrado.");
+        }
+        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_PDF_BAIXADO, "FichaAnamnese", fichaId));
+        return new DocumentoBaixadoDto("ficha-de-saude.pdf", pdf);
+    }
+
+    /**
+     * "Revisei a ficha de saúde com o paciente" (D-025, D-118): só o profissional vinculado, só na ficha mais recente.
+     * Registro imutável e auditado.
+     */
+    @Transactional
+    public FichaSaudeResumoResponse revisar(UUID fichaId, UUID agendamentoId, UsuarioAutenticado ator) {
+        FichaAnamnese f = ficha(fichaId);
+        exigirVinculo(f.getPacienteId(), ator);
+        List<FichaAnamnese> fichas = fichaAnamneseRepository.findByPacienteIdOrderByCriadaEmDesc(f.getPacienteId());
+        if (!fichas.getFirst().getId().equals(fichaId)) {
+            throw new RegraNegocioException("Revise a ficha de saúde mais recente do paciente.");
+        }
+        RevisaoAnamnese r = revisaoRepository.save(new RevisaoAnamnese(fichaId, ator.id(), agendamentoId, agora()));
+        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_REVISADA, "FichaAnamnese", fichaId));
+        return resumo(f, r.getRevisadaEm(), true);
+    }
+
+    /** Só o profissional com vínculo ativo lê a ficha de saúde; ADMIN, MASTER e DEV nunca (D-088). */
+    private void exigirVinculo(UUID pacienteId, UsuarioAutenticado ator) {
+        if (ator.perfil() != Perfil.PROFISSIONAL || !vinculoService.temVinculoAtivo(pacienteId, ator.id())) {
+            throw new AccessDeniedException("Só o profissional vinculado ao paciente lê a ficha de saúde");
+        }
+    }
+
+    private FichaAnamnese ficha(UUID id) {
+        return fichaAnamneseRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Ficha de saúde não encontrada."));
+    }
+
+    private Map<UUID, Instant> ultimasRevisoes(List<FichaAnamnese> fichas) {
+        Map<UUID, Instant> ultima = new LinkedHashMap<>();
+        revisaoRepository.findByFichaIdInOrderByRevisadaEmDesc(fichas.stream().map(FichaAnamnese::getId).toList())
+                .forEach(r -> ultima.putIfAbsent(r.getFichaId(), r.getRevisadaEm()));
+        return ultima;
+    }
+
+    private FichaSaudeResumoResponse resumo(FichaAnamnese f, Instant ultimaRevisao, boolean maisRecente) {
+        ModeloAnamnese modelo = modeloAnamneseService.porId(f.getModeloAnamneseId());
+        List<String> alertas =
+                jsonMapper.readValue(f.getAlertas(), new tools.jackson.core.type.TypeReference<List<String>>() {});
+        LocalDate hoje = LocalDate.now(clock.withZone(FUSO_CLINICA));
+        String pacienteNome = pacienteRepository.findById(f.getPacienteId()).map(p -> p.getNomeCompleto()).orElse(null);
+        return new FichaSaudeResumoResponse(
+                f.getId(), f.getPacienteId(), pacienteNome, modelo.getTitulo(), modelo.getAreaAtuacao(), f.getCriadaEm(), f.getOrigem(),
+                f.isPeloResponsavel(), f.getValidadeMeses(), f.getValidaAte(), f.getValidaAte().isBefore(hoje),
+                alertas.size(), ultimaRevisao, maisRecente);
+    }
+
+    private String acompanhante(String json) {
+        if (json == null) {
+            return null;
+        }
+        AcompanhanteDto a = jsonMapper.readValue(json, AcompanhanteDto.class);
+        return "Preenchida com a ajuda de " + a.nome() + (a.motivo() == null ? "." : " (" + a.motivo() + ").");
+    }
+
+    private Instant agora() {
+        return Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     }
 
     static String nomeSignatario(NovaFichaDto ficha) {

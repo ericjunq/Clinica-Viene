@@ -317,7 +317,17 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await dentista.locator('.bloco', { hasText: NOME_PACIENTE }).click();
   await dentista.getByRole('button', { name: 'Iniciar atendimento' }).click();
   await expect(dentista.getByRole('button', { name: 'Concluir' })).toBeVisible();
-  await dentista.getByRole('button', { name: 'Fechar' }).click();
+
+  // o check-in abriu o vínculo: a dentista lê a ficha de saúde e registra a revisão com o paciente (D-118)
+  await dentista.getByRole('link', { name: 'Ficha de saúde', exact: true }).click();
+  await expect(
+    dentista.getByRole('heading', { name: `Ficha de saúde — ${NOME_PACIENTE}` }),
+  ).toBeVisible();
+  await expect(dentista.getByTestId('validade')).toContainText('Válida até');
+  dentista.once('dialog', (d) => void d.accept());
+  await dentista.getByRole('button', { name: 'Revisei a ficha de saúde com o paciente' }).click();
+  await expect(dentista.getByTestId('revisada')).toContainText('Revisada com o paciente');
+  await dentista.getByRole('link', { name: '← Agenda' }).click();
 
   // a MASTER bloqueia um horário da dentista (com justificativa) e ela é avisada na hora (D-113)
   await page.getByRole('link', { name: 'Horários dos profissionais' }).click();

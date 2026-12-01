@@ -4,6 +4,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.clinicaviene.repository.FichaAnamneseRepository;
+import br.com.clinicaviene.repository.RevisaoAnamneseRepository;
 import br.com.clinicaviene.service.FichaAnamneseService;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -32,6 +33,18 @@ class CamadasArchTest {
             .because("dado de saúde só passa pelo service do assunto, que confere a permissão e registra a"
                     + " auditoria (D-078, D-088)");
 
+    /** As revisões da ficha de saúde também só passam pelo FichaAnamneseService (D-105, D-118). */
+    static final ArchRule REVISAO_ANAMNESE_SO_PELO_SERVICE = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(FichaAnamneseService.class.getName())
+            .and()
+            .doNotHaveFullyQualifiedName(RevisaoAnamneseRepository.class.getName())
+            .should()
+            .dependOnClassesThat()
+            .areAssignableTo(RevisaoAnamneseRepository.class)
+            .because("dado de saúde só passa pelo service do assunto, que confere a permissão e registra a"
+                    + " auditoria (D-078, D-088)");
+
     /** Controller é fino: converte e delega ao service, nunca acessa repository. */
     static final ArchRule CONTROLLER_SEM_REPOSITORY = noClasses()
             .that()
@@ -41,7 +54,8 @@ class CamadasArchTest {
             .resideInAPackage("..repository..")
             .because("controllers só delegam a services, que aplicam regras, permissões e auditoria (D-078)");
 
-    static final List<ArchRule> REGRAS = List.of(ANAMNESE_SO_PELO_SERVICE, CONTROLLER_SEM_REPOSITORY);
+    static final List<ArchRule> REGRAS =
+            List.of(ANAMNESE_SO_PELO_SERVICE, REVISAO_ANAMNESE_SO_PELO_SERVICE, CONTROLLER_SEM_REPOSITORY);
 
     private static final JavaClasses CODIGO_DA_APLICACAO = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

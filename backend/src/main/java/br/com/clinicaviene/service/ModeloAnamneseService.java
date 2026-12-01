@@ -121,6 +121,12 @@ public class ModeloAnamneseService {
                 m.getPublicadoEm());
     }
 
+    /** Modelo pelo id, sem conferência de perfil (uso interno: ler uma ficha com as perguntas da versão usada). */
+    @Transactional(readOnly = true)
+    public ModeloAnamnese porId(UUID id) {
+        return buscar(id);
+    }
+
     private ModeloAnamnese buscar(UUID id) {
         return modeloAnamneseRepository
                 .findById(id)

@@ -69,6 +69,14 @@ export const routes: Routes = [
         title: 'Pacientes — ClinicaViene',
       },
       {
+        // ficha de saúde do paciente para o profissional vinculado (D-088, D-118)
+        path: 'pacientes/:id/ficha-saude',
+        loadComponent: () =>
+          import('./pages/ficha-saude/ficha-saude.page').then((m) => m.FichaSaudePage),
+        canActivate: [perfilGuard('PROFISSIONAL')],
+        title: 'Ficha de saúde — ClinicaViene',
+      },
+      {
         path: 'pacientes/:id',
         loadComponent: () => import('./pages/pacientes/paciente.page').then((m) => m.PacientePage),
         canActivate: [perfilGuard('ADMIN', 'MASTER')],

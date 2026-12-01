@@ -91,5 +91,11 @@ public enum AcaoAuditoria {
     VINCULO_CRIADO,
     VINCULO_ENCERRADO,
     VINCULO_TRANSFERIDO,
-    VINCULOS_CONSULTADOS
+    VINCULOS_CONSULTADOS,
+
+    // Ficha de saúde lida pelo profissional vinculado (D-088, D-118)
+    FICHAS_SAUDE_LISTADAS,
+    ANAMNESE_LIDA,
+    ANAMNESE_PDF_BAIXADO,
+    ANAMNESE_REVISADA
 }

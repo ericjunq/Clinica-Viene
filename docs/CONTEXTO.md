@@ -121,7 +121,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - **Registro de atendimento** (D-121): o profissional vinculado registra o atendimento (com ou sem consulta; com consulta, só depois da chegada e um por consulta) com os campos da área e os procedimentos (categoria + descrição + dente/região). **Imutável**, conteúdo cifrado com hash SHA-256 conferido na leitura; correção por **adendo** (só o autor). Antes de cirurgia/implante com ficha de saúde faltando, vencida ou não revisada, exige ciência, que fica gravada. Registros de **outras áreas** aparecem sem conteúdo (só data, área e profissional) — a confirmar (Q-016).
 - `Procedimento` com assinatura do paciente (documento por procedimento) fica para a Fase 6; hoje os procedimentos vivem dentro do registro de atendimento.
 - Cada procedimento gera documento assinado pelo **profissional e pelo paciente** (§9).
-- **Acesso de emergência** (só **profissional** sem vínculo, ex.: colega de férias — nunca MASTER/ADMIN/DEV, D-088): exige justificativa escrita, concede acesso temporário (ex.: 24h), registra em auditoria e notifica o MASTER.
+- **Acesso de emergência** (só **profissional** sem vínculo, ex.: colega de férias — nunca MASTER/ADMIN/DEV, D-088; só nas áreas que permitem — D-120): exige justificativa escrita (cifrada), concede acesso temporário (24 h, configurável) que vence sozinho, registra cada uso na auditoria e avisa o MASTER na tela e por e-mail sem dados do paciente (D-122).
 - Toda leitura de prontuário é auditada (quem, quando, o quê).
 - Retenção: prontuário **não é apagado** a pedido do titular — guarda obrigatória por lei (Lei 13.787/2018 menciona 20 anos a partir do último registro; validar com advogado).
 
@@ -336,7 +336,7 @@ ConfiguracaoProntuario(id, areaAtuacao, campoQueixa, campoEvolucao, campoConduta
 VinculoProfissionalPaciente(id, paciente_id, profissional_id, origem CHECKIN|MANUAL|TRANSFERENCIA, inicio, criadoPor, motivo, vinculoAnterior_id?, fim?, encerradoPor?, motivoEncerramento?)   (D-118)
 RegistroAtendimento(id, prontuario_id, paciente_id, profissional_id, areaAtuacao, agendamento_id? UK, configuracao_id?, conteudo (cifrado: campos + textos + procedimentos), hashConteudo, alertaFicha?, atendidoEm, assinadoEm, ip, dispositivo)   (somente inclusão — D-121)
 AdendoRegistro(id, registro_id, profissional_id, texto (cifrado), hashConteudo, criadoEm, ip, dispositivo)   (somente inclusão — D-121)
-AcessoEmergencia(id, profissional_id, paciente_id, justificativa, inicio, fim)
+AcessoEmergencia(id, profissional_id, paciente_id, justificativa (cifrada), inicio, fim, ip, dispositivo)   (somente inclusão — D-122)
 Procedimento(id, prontuario_id, profissional_id, itemOrcamento_id?, categoria, descricao, denteRegiao, realizadoEm, documento_id, statusAssinatura)
 AdendoProcedimento(id, procedimento_id, autor_id, texto, documento_id, createdAt)
 Consultorio(id, nome, ativo)

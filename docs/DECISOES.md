@@ -532,6 +532,15 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Auditoria**: `PRONTUARIO_LIDO` (toda leitura), `REGISTRO_ATENDIMENTO_CRIADO`, `ADENDO_REGISTRO_CRIADO`. Regra ArchUnit: só o `ProntuarioService` usa os três repositories (D-105).
 - **API**: `GET /api/v1/pacientes/{id}/prontuario`, `POST …/prontuario/registros`, `POST /api/v1/registros-atendimento/{id}/adendos`. Telas na 4E.
 
+**D-122 — 4D: acesso de emergência ao prontuário** · 2026-12-01 · Detalha D-007, D-088, D-116, D-120
+- **Quem**: só **PROFISSIONAL sem vínculo** com o paciente (ex.: colega cobrindo férias), e só se a **área dele permite** emergência na configuração do prontuário (D-120 — odontologia no exemplo sim; psicologia não; área não configurada não). ADMIN, MASTER e DEV nunca (D-088). Quem já tem vínculo recebe 422 ("não é necessário").
+- **Como**: justificativa obrigatória (20 a 2000 caracteres), guardada **cifrada**; vale **24 h** (`clinicaviene.prontuario.duracao-emergencia`, variável `PRONTUARIO_DURACAO_EMERGENCIA`, padrão `PT24H`) e **vence sozinha**; pedir de novo durante a vigência devolve o mesmo acesso (não prorroga). Tabela `acesso_emergencia` (V27, só `CREATE`, somente inclusão), com IP e navegador.
+- **O que libera**: o mesmo que o vínculo — ler a ficha de saúde e o prontuário e registrar atendimento (o adendo continua só do autor). Um único ponto decide o acesso clínico (`AcessoProntuarioService.exigirAcessoClinico`: vínculo **ou** emergência vigente), usado pela ficha de saúde e pelo prontuário.
+- **Auditoria**: `ACESSO_EMERGENCIA_ABERTO` (id do acesso) e, a **cada uso**, `ACESSO_EMERGENCIA_USADO` (paciente), além das ações normais (`PRONTUARIO_LIDO`, `ANAMNESE_LIDA`…).
+- **Aviso ao MASTER** (depois do commit): aviso em tempo real a todos os MASTER ativos (quem abriu, de qual paciente, até quando) e **e-mail sem dados do paciente** (só quem abriu e até quando — o e-mail sai da clínica; minimização, LGPD art. 6º, III). Nunca a justificativa nem conteúdo clínico.
+- **Acompanhamento**: `GET /api/v1/acessos-emergencia` (só MASTER, últimos 90 dias, até 100, **sem a justificativa** — pode ter dado clínico; ela fica para auditoria/perícia), auditado `ACESSOS_EMERGENCIA_CONSULTADOS`. Para a tela do profissional: `GET /api/v1/pacientes/{id}/acesso-clinico` (tem vínculo? emergência vigente até quando? a área permite?) e `POST …/acesso-emergencia`.
+- Quem lê a justificativa numa apuração (advogado/perícia, por exportação controlada) fica para quando houver o fluxo de pedidos LGPD — anotado em Q-017.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

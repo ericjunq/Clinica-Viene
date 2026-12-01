@@ -112,6 +112,8 @@ clinicaviene:
     validade-ficha-meses: 12
     # todo dia às 3h (hora da clínica) encerra os vínculos inativos
     encerramento-vinculos-cron: "0 0 3 * * *"
+    # D-122 — acesso de emergência ao prontuário (profissional sem vínculo, com justificativa) dura este tempo
+    duracao-emergencia: ${PRONTUARIO_DURACAO_EMERGENCIA:PT24H}
   agenda:
     # D-106 — horários começam de 15 em 15 min; consulta vem com 30 min (a recepção ajusta).
     grade: 15m

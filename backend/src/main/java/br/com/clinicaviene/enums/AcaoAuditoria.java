@@ -105,5 +105,10 @@ public enum AcaoAuditoria {
     // Prontuário: leitura, registro de atendimento e adendo (D-121)
     PRONTUARIO_LIDO,
     REGISTRO_ATENDIMENTO_CRIADO,
-    ADENDO_REGISTRO_CRIADO
+    ADENDO_REGISTRO_CRIADO,
+
+    // Acesso de emergência ao prontuário (D-007, D-122)
+    ACESSO_EMERGENCIA_ABERTO,
+    ACESSO_EMERGENCIA_USADO,
+    ACESSOS_EMERGENCIA_CONSULTADOS
 }

@@ -17,4 +17,7 @@ public record AvisoAgendaDto(String tipo, UUID referenciaId, String texto) {
     public static final String SOLICITACAO_MASTER = "SOLICITACAO_MASTER";
     /** Para o MASTER que pediu: o DEV atendeu ou recusou. */
     public static final String SOLICITACAO_MASTER_RESPONDIDA = "SOLICITACAO_MASTER_RESPONDIDA";
+
+    /** Um profissional abriu acesso de emergência ao prontuário (D-122) — para o MASTER, sem conteúdo clínico. */
+    public static final String ACESSO_EMERGENCIA = "ACESSO_EMERGENCIA";
 }

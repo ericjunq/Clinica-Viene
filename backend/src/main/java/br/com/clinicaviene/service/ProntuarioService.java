@@ -17,7 +17,6 @@ import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import br.com.clinicaviene.enums.AlertaFicha;
 import br.com.clinicaviene.enums.AreaAtuacao;
-import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.enums.StatusAgendamento;
 import br.com.clinicaviene.exceptions.ConflitoException;
 import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
@@ -75,7 +74,7 @@ public class ProntuarioService {
     private final CategoriaProcedimentoRepository categoriaRepository;
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
-    private final VinculoService vinculoService;
+    private final AcessoProntuarioService acessoProntuarioService;
     private final FichaAnamneseService fichaAnamneseService;
     private final ConfiguracaoProntuarioService configuracaoService;
     private final AuditoriaService auditoriaService;
@@ -265,11 +264,12 @@ public class ProntuarioService {
         return a;
     }
 
-    /** Só o profissional com vínculo ativo; ADMIN, MASTER e DEV nunca (D-088). Devolve o profissional. */
+    /**
+     * Só o profissional com vínculo ativo ou acesso de emergência vigente (D-122); ADMIN, MASTER e DEV nunca (D-088).
+     * Devolve o profissional.
+     */
     private Usuario exigirVinculo(UUID pacienteId, UsuarioAutenticado ator) {
-        if (ator.perfil() != Perfil.PROFISSIONAL || !vinculoService.temVinculoAtivo(pacienteId, ator.id())) {
-            throw new AccessDeniedException("Só o profissional vinculado ao paciente acessa o prontuário");
-        }
+        acessoProntuarioService.exigirAcessoClinico(pacienteId, ator);
         return usuarioRepository.findById(ator.id()).orElseThrow(() -> new AccessDeniedException("Usuário inválido"));
     }
 

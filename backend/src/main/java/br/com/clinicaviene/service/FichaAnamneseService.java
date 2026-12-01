@@ -25,7 +25,6 @@ import br.com.clinicaviene.enums.AlertaFicha;
 import br.com.clinicaviene.enums.MetodoAssinatura;
 import br.com.clinicaviene.enums.OrigemAlteracao;
 import br.com.clinicaviene.enums.Parentesco;
-import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.enums.TipoDocumento;
@@ -57,7 +56,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
@@ -87,7 +85,7 @@ public class FichaAnamneseService {
     private final AuditoriaService auditoriaService;
     private final JsonMapper jsonMapper;
     private final RevisaoAnamneseRepository revisaoRepository;
-    private final VinculoService vinculoService;
+    private final AcessoProntuarioService acessoProntuarioService;
     private final ModeloAnamneseService modeloAnamneseService;
     private final UsuarioRepository usuarioRepository;
     private final PacienteRepository pacienteRepository;
@@ -256,11 +254,12 @@ public class FichaAnamneseService {
         return null;
     }
 
-    /** Só o profissional com vínculo ativo lê a ficha de saúde; ADMIN, MASTER e DEV nunca (D-088). */
+    /**
+     * Só o profissional com vínculo ativo (ou acesso de emergência vigente — D-122) lê a ficha de saúde; ADMIN,
+     * MASTER e DEV nunca (D-088).
+     */
     private void exigirVinculo(UUID pacienteId, UsuarioAutenticado ator) {
-        if (ator.perfil() != Perfil.PROFISSIONAL || !vinculoService.temVinculoAtivo(pacienteId, ator.id())) {
-            throw new AccessDeniedException("Só o profissional vinculado ao paciente lê a ficha de saúde");
-        }
+        acessoProntuarioService.exigirAcessoClinico(pacienteId, ator);
     }
 
     private FichaAnamnese ficha(UUID id) {

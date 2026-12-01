@@ -4,8 +4,12 @@ import br.com.clinicaviene.dto.AvisoAgendaDto;
 import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.enums.StatusUsuario;
 import br.com.clinicaviene.enums.TipoSolicitacaoMaster;
+import br.com.clinicaviene.repository.AcessoEmergenciaRepository;
+import br.com.clinicaviene.repository.PacienteRepository;
 import br.com.clinicaviene.repository.SolicitacaoMasterRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -15,15 +19,22 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Avisos em tempo real sobre solicitações de novo MASTER (D-114), depois do commit: pedido novo ou cancelado → todos os
- * DEV ativos; atendido ou recusado → o MASTER que pediu. O texto é montado aqui (os eventos levam só o id).
+ * DEV ativos; atendido ou recusado → o MASTER que pediu. Acesso de emergência ao prontuário (D-122) → todos os MASTER
+ * ativos, na tela e por e-mail (sem conteúdo clínico; o e-mail nem leva o nome do paciente). O texto é montado aqui
+ * (os eventos levam só o id).
  */
 @Service
 @RequiredArgsConstructor
 public class AvisosUsuariosService {
 
+    private static final ZoneId FUSO_CLINICA = ZoneId.of("America/Bahia");
+
     private final SimpMessagingTemplate mensagens;
     private final SolicitacaoMasterRepository solicitacaoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final AcessoEmergenciaRepository acessoEmergenciaRepository;
+    private final PacienteRepository pacienteRepository;
+    private final EmailService emailService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void solicitacaoMasterAlterada(SolicitacaoMasterService.SolicitacaoMasterAlterada evento) {
@@ -44,6 +55,29 @@ public class AvisosUsuariosService {
                         "O pedido de novo MASTER (" + s.getNomeCompleto() + ") foi recusado"
                                 + (s.getRespostaMotivo() == null ? "." : ". Motivo: " + s.getRespostaMotivo()));
             }
+        });
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void acessoEmergenciaAberto(AcessoProntuarioService.AcessoEmergenciaAberto evento) {
+        acessoEmergenciaRepository.findById(evento.acessoId()).ifPresent(a -> {
+            String profissional = nome(a.getProfissionalId());
+            String paciente = pacienteRepository.findById(a.getPacienteId()).map(p -> p.getNomeCompleto()).orElse("um paciente");
+            String ate = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm").withZone(FUSO_CLINICA).format(a.getFim());
+            usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.MASTER, StatusUsuario.ATIVO)
+                    .forEach(master -> {
+                        avisar(master.getId(), a.getId(), AvisoAgendaDto.ACESSO_EMERGENCIA, profissional
+                                + " abriu acesso de emergência ao prontuário de " + paciente + " (vale até " + ate
+                                + "). A justificativa fica registrada na auditoria.");
+                        if (master.getEmail() == null) {
+                            return;
+                        }
+                        emailService.enviar(master.getEmail(), "ClinicaViene — acesso de emergência ao prontuário",
+                                profissional + " abriu um acesso de emergência ao prontuário de um paciente, válido até "
+                                        + ate + " (hora da clínica).\n\nPor segurança, este e-mail não traz"
+                                        + " dados do paciente. Veja os detalhes no sistema, em Configurações > Prontuário."
+                                        + "\n\nSe não reconhecer este acesso, verifique com o profissional.");
+                    });
         });
     }
 

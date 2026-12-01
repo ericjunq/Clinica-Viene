@@ -111,6 +111,37 @@ class ProntuarioControllerIT {
                 .body("alertaFicha", equalTo("SEM_FICHA"));
     }
 
+    @Test
+    void acessoDeEmergenciaPelaApi() {
+        Usuario recepcao = novoUsuario(Perfil.ADMIN);
+        UUID paciente = pacienteService
+                .preCadastrar(
+                        new NovoPacienteRequest(
+                                "Paciente API " + UUID.randomUUID(), CpfsFicticios.gerar(), LocalDate.of(1981, 1, 2),
+                                null, "77999990004", null, null, null, false),
+                        new UsuarioAutenticado(recepcao.getId(), Perfil.ADMIN))
+                .getId();
+        Usuario profissional = novoUsuario(Perfil.PROFISSIONAL);
+        String base = "/api/v1/pacientes/" + paciente;
+
+        como(profissional).get(base + "/acesso-clinico").then().statusCode(200).body("vinculado", equalTo(false));
+        como(recepcao).get(base + "/acesso-clinico").then().statusCode(403);
+        como(profissional)
+                .contentType(ContentType.JSON)
+                .body(Map.of("justificativa", "curta"))
+                .post(base + "/acesso-emergencia")
+                .then()
+                .statusCode(400);
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(Map.of("justificativa", "Recepção tentando abrir acesso de emergência"))
+                .post(base + "/acesso-emergencia")
+                .then()
+                .statusCode(403);
+        como(novoUsuario(Perfil.MASTER)).get("/api/v1/acessos-emergencia").then().statusCode(200);
+        como(recepcao).get("/api/v1/acessos-emergencia").then().statusCode(403);
+    }
+
     private Usuario novoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(

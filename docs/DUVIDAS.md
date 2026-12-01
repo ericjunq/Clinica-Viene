@@ -17,6 +17,9 @@ O monograma "V" do sistema é um desenho em SVG que reproduz o logo das imagens.
 
 **Q-013 — resolvida em 2026-11-27**: área escolhida no convite, com a coluna incluída direto no `CREATE TABLE` da V14 (D-101).
 
+**Q-017 — Quem lê a justificativa do acesso de emergência?** · 2026-12-01
+A justificativa fica cifrada e não aparece para o MASTER (pode conter dado clínico — D-088, D-122); o MASTER vê quem abriu, de qual paciente e quando. Numa apuração, quem lê? Sugestão: exportação controlada (DEV + MASTER juntos, com registro), definida junto do fluxo de pedidos LGPD e validada com o advogado.
+
 **Q-016 — Profissional de uma área lê registros de outra?** · 2026-12-01
 O prontuário é um só por paciente. Hoje (D-121, conservador) o profissional vinculado lê o **conteúdo** só dos registros da própria área; dos outros vê apenas que houve atendimento (data, área, profissional). Opções: (a) manter assim; (b) todos os vinculados leem tudo, exceto áreas com sigilo reforçado (ex.: psicologia); (c) todos leem tudo. Sugestão: (b) quando a clínica tiver mais de uma área atendendo, validado com o advogado — e a ficha de saúde (alergias, medicações) continua visível a todos os vinculados.
 

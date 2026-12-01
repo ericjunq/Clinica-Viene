@@ -62,6 +62,7 @@ services:
       APP_URL_PUBLICA: ${APP_URL_PUBLICA:-http://localhost:4200}
       S3_ENDPOINT: http://seaweedfs:8333
       CEP_HABILITADO: ${CEP_HABILITADO:-true}
+      PRONTUARIO_DURACAO_EMERGENCIA: ${PRONTUARIO_DURACAO_EMERGENCIA:-PT24H}
       ZAPSIGN_HABILITADO: ${ZAPSIGN_HABILITADO:-false}
       ZAPSIGN_URL_API: ${ZAPSIGN_URL_API:-https://sandbox.api.zapsign.com.br/api/v1}
       ZAPSIGN_TOKEN: ${ZAPSIGN_TOKEN:-}

@@ -64,7 +64,7 @@ Por lidar com dados de saúde, o projeto segue a **LGPD** como requisito de prim
 | Assinatura eletrônica da ficha (desenho ou nome), PDF com hash, storage cifrado e entrega por link + CPF | ✅ Concluído (provedor interno; cliente ZapSign pronto e desligado) |
 | Entrega da ficha assinada pela recepção (QR na tela ou e-mail), sem a recepção abrir o PDF | ✅ Concluído |
 | Agenda: consultórios, categorias, horários dos profissionais (fixos, extras, ausências), calendário do dia e da semana do profissional, lista do dia, marcação com vários procedimentos, tela inicial da recepção com as consultas de hoje e lembrete na hora da consulta, bloqueio de horário pelo profissional (pedido da recepção com aprovação) e de consultório, check-in com aviso em tempo real ao profissional (com confirmação de leitura registrada) e remarcação sem conflito (inclusive arrastando a consulta) | ✅ Concluído |
-| Prontuário: vínculo profissional↔paciente, leitura e revisão da ficha de saúde pelo profissional, configuração do registro por área (MASTER) | 🚧 Em andamento (registro de atendimento, adendo e emergência a seguir) |
+| Prontuário: vínculo profissional↔paciente, leitura e revisão da ficha de saúde pelo profissional, configuração do registro por área (MASTER), registro de atendimento cifrado com adendo e acesso de emergência (API) | 🚧 Em andamento (telas do profissional a seguir) |
 | Financeiro, integrações | ⏳ Planejado |
 
 O andamento detalhado fica em [`docs/CHECKLIST.md`](docs/CHECKLIST.md).
@@ -167,6 +167,7 @@ Por fim, edite o `.env` e preencha:
 | `JWT_CHAVE_PRIVADA` | Chave RSA que assina o token de acesso |
 | `APP_URL_PUBLICA` | Endereço do frontend usado nos links enviados aos pacientes |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_CHAVE_ACESSO`, `S3_CHAVE_SECRETA` | Storage dos documentos (PDFs vão cifrados); em dev, o SeaweedFS do compose |
+| `PRONTUARIO_DURACAO_EMERGENCIA` | Quanto dura o acesso de emergência ao prontuário (formato ISO-8601, padrão `PT24H`) |
 | `CEP_HABILITADO` | Preenche o endereço pelo CEP (consulta ao ViaCEP feita pelo backend, só com os 8 dígitos); `false` desliga |
 | `ZAPSIGN_HABILITADO`, `ZAPSIGN_URL_API`, `ZAPSIGN_TOKEN` | Plataforma de assinatura ZapSign — **desligada** por padrão (`false`); a URL padrão é a do sandbox |
 | `OPENAPI_HABILITADO` | Liga o Swagger UI (só em desenvolvimento) |

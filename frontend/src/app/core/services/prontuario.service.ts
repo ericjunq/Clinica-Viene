@@ -1,10 +1,22 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CamposProntuario, ConfiguracaoProntuario } from '../models/prontuario.model';
+import {
+  AcessoClinico,
+  AcessoEmergencia,
+  AdendoRegistro,
+  CamposProntuario,
+  ConfiguracaoProntuario,
+  NovoRegistro,
+  Prontuario,
+  RegistroAtendimento,
+} from '../models/prontuario.model';
 import { AreaAtuacao } from '../models/usuario.model';
 
-/** Prontuário (Fase 4): configuração por área (D-120). */
+/**
+ * Prontuário (Fase 4): configuração por área (D-120), registros e adendos (D-121), acesso de emergência (D-122).
+ * Permissão e auditoria ficam no backend.
+ */
 @Injectable({ providedIn: 'root' })
 export class ProntuarioService {
   private readonly http = inject(HttpClient);
@@ -27,5 +39,37 @@ export class ProntuarioService {
 
   exemplosConfiguracao(): Observable<Partial<Record<AreaAtuacao, CamposProntuario>>> {
     return this.http.get<Partial<Record<AreaAtuacao, CamposProntuario>>>(`${this.base}/exemplos`);
+  }
+
+  ler(pacienteId: string): Observable<Prontuario> {
+    return this.http.get<Prontuario>(`/api/v1/pacientes/${pacienteId}/prontuario`);
+  }
+
+  registrar(pacienteId: string, registro: NovoRegistro): Observable<RegistroAtendimento> {
+    return this.http.post<RegistroAtendimento>(
+      `/api/v1/pacientes/${pacienteId}/prontuario/registros`,
+      registro,
+    );
+  }
+
+  adendo(registroId: string, texto: string): Observable<AdendoRegistro> {
+    return this.http.post<AdendoRegistro>(`/api/v1/registros-atendimento/${registroId}/adendos`, {
+      texto,
+    });
+  }
+
+  acessoClinico(pacienteId: string): Observable<AcessoClinico> {
+    return this.http.get<AcessoClinico>(`/api/v1/pacientes/${pacienteId}/acesso-clinico`);
+  }
+
+  abrirEmergencia(pacienteId: string, justificativa: string): Observable<AcessoEmergencia> {
+    return this.http.post<AcessoEmergencia>(`/api/v1/pacientes/${pacienteId}/acesso-emergencia`, {
+      justificativa,
+    });
+  }
+
+  /** Para o MASTER: acessos de emergência dos últimos 90 dias (sem a justificativa). */
+  acessosEmergencia(): Observable<AcessoEmergencia[]> {
+    return this.http.get<AcessoEmergencia[]>('/api/v1/acessos-emergencia');
   }
 }

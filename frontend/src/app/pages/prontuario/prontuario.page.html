@@ -1,0 +1,290 @@
+<a mat-button routerLink="/agenda" class="voltar">← Agenda</a>
+
+@if (carregando()) {
+  <p>Carregando…</p>
+} @else if (prontuario(); as p) {
+  <header class="topo">
+    <h1>Prontuário — {{ p.pacienteNome }}</h1>
+    <a
+      mat-stroked-button
+      [routerLink]="['/pacientes', pacienteId, 'ficha-saude']"
+      [queryParams]="agendamentoId ? { agendamento: agendamentoId } : {}"
+      >Ficha de saúde</a
+    >
+  </header>
+
+  @if (acesso(); as a) {
+    @if (!a.vinculado && a.emergenciaAte) {
+      <p class="alerta" role="status" data-testid="emergencia-vigente">
+        Acesso de emergência até {{ a.emergenciaAte | date: 'dd/MM HH:mm' : '-0300' }} — cada
+        abertura fica registrada e o MASTER foi avisado.
+      </p>
+    }
+  }
+
+  @if (p.alertaFicha; as alerta) {
+    <p class="alerta" role="alert" data-testid="alerta-ficha">
+      {{ textoAlerta[alerta] }} Antes de cirurgia ou implante, peça/revise a ficha com o paciente.
+    </p>
+  }
+
+  <section class="cartao" data-testid="novo-registro">
+    <h2>Registrar atendimento</h2>
+    @if (consultaJaRegistrada()) {
+      <p class="nota">
+        Esta consulta já tem registro. Para corrigir, use um adendo no histórico abaixo.
+      </p>
+    }
+    @if (campos(); as c) {
+      @if (c.sigiloReforcado) {
+        <p class="alerta info" data-testid="aviso-sigilo">{{ p.configuracao.textoSigilo }}</p>
+      }
+      @if (c.queixa) {
+        <mat-form-field appearance="outline" class="largura-total">
+          <mat-label>Queixa / motivo do atendimento</mat-label>
+          <textarea
+            matInput
+            id="reg-queixa"
+            rows="2"
+            maxlength="10000"
+            [(ngModel)]="texto.queixa"
+          ></textarea>
+        </mat-form-field>
+      }
+      @if (c.evolucao) {
+        <mat-form-field appearance="outline" class="largura-total">
+          <mat-label>Resumo / evolução</mat-label>
+          <textarea
+            matInput
+            id="reg-evolucao"
+            rows="4"
+            maxlength="10000"
+            [(ngModel)]="texto.evolucao"
+          ></textarea>
+        </mat-form-field>
+      }
+      @if (c.conduta) {
+        <mat-form-field appearance="outline" class="largura-total">
+          <mat-label>Conduta / plano</mat-label>
+          <textarea
+            matInput
+            id="reg-conduta"
+            rows="2"
+            maxlength="10000"
+            [(ngModel)]="texto.conduta"
+          ></textarea>
+        </mat-form-field>
+      }
+      @if (c.encaminhamento) {
+        <mat-form-field appearance="outline" class="largura-total">
+          <mat-label>Encaminhamento</mat-label>
+          <textarea
+            matInput
+            id="reg-encaminhamento"
+            rows="2"
+            maxlength="10000"
+            [(ngModel)]="texto.encaminhamento"
+          ></textarea>
+        </mat-form-field>
+      }
+      @if (c.procedimentos) {
+        <h3>Procedimentos</h3>
+        @for (proc of procedimentos(); track $index; let i = $index) {
+          <div class="procedimento" data-testid="procedimento">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Categoria</mat-label>
+              <mat-select
+                [value]="proc.categoriaId"
+                (selectionChange)="alterarProcedimento(i, { categoriaId: $event.value })"
+              >
+                @for (cat of categorias(); track cat.id) {
+                  <mat-option [value]="cat.id">{{ cat.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cresce">
+              <mat-label>Descrição</mat-label>
+              <input
+                matInput
+                maxlength="500"
+                [value]="proc.descricao"
+                (input)="alterarProcedimento(i, { descricao: $any($event.target).value })"
+              />
+            </mat-form-field>
+            @if (c.denteRegiao) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dente">
+                <mat-label>Dente / região</mat-label>
+                <input
+                  matInput
+                  maxlength="60"
+                  [value]="proc.denteRegiao"
+                  (input)="alterarProcedimento(i, { denteRegiao: $any($event.target).value })"
+                />
+              </mat-form-field>
+            }
+            <button mat-button type="button" (click)="removerProcedimento(i)">Remover</button>
+          </div>
+        }
+        <button mat-stroked-button type="button" (click)="adicionarProcedimento()">
+          Adicionar procedimento
+        </button>
+      }
+      @if (precisaCiencia()) {
+        <div class="alerta" role="alert" data-testid="ciencia-ficha">
+          <strong>Cirurgia/implante:</strong> {{ textoAlerta[p.alertaFicha!] }}
+          <mat-checkbox [(ngModel)]="ciente">Estou ciente e vou registrar mesmo assim</mat-checkbox>
+        </div>
+      }
+      @if (erro(); as e) {
+        <p class="alerta erro" role="alert">{{ e }}</p>
+      }
+      <p class="acoes">
+        <button
+          mat-flat-button
+          id="registrar-atendimento"
+          (click)="registrar()"
+          [disabled]="ocupado()"
+        >
+          Registrar atendimento
+        </button>
+      </p>
+      <p class="nota">
+        Depois de registrado, o atendimento não muda: correções entram como adendo.
+      </p>
+    }
+  </section>
+
+  <section class="cartao">
+    <h2>Histórico</h2>
+    @for (r of p.registros; track r.id) {
+      <article class="registro" data-testid="registro">
+        <header>
+          <strong>{{ r.atendidoEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }}</strong>
+          · {{ rotuloArea[r.area] }} · {{ r.profissionalNome }}
+        </header>
+        @if (r.restrito) {
+          <p class="nota">
+            Atendimento de outra área — o conteúdo é restrito aos profissionais dela.
+          </p>
+        } @else if (r.conteudo; as ct) {
+          @if (!r.integro) {
+            <p class="alerta erro" role="alert">
+              Atenção: o conteúdo guardado não confere com a assinatura.
+            </p>
+          }
+          @if (r.alertaFicha; as al) {
+            <p class="nota">Registrado ciente do alerta: {{ textoAlerta[al] }}</p>
+          }
+          <dl>
+            @if (ct.queixa) {
+              <dt>Queixa</dt>
+              <dd>{{ ct.queixa }}</dd>
+            }
+            @if (ct.evolucao) {
+              <dt>Evolução</dt>
+              <dd>{{ ct.evolucao }}</dd>
+            }
+            @if (ct.conduta) {
+              <dt>Conduta</dt>
+              <dd>{{ ct.conduta }}</dd>
+            }
+            @if (ct.encaminhamento) {
+              <dt>Encaminhamento</dt>
+              <dd>{{ ct.encaminhamento }}</dd>
+            }
+            @if (ct.procedimentos.length) {
+              <dt>Procedimentos</dt>
+              <dd>
+                <ul>
+                  @for (pr of ct.procedimentos; track $index) {
+                    <li>
+                      {{ pr.categoriaNome }} — {{ pr.descricao }}
+                      @if (pr.denteRegiao) {
+                        ({{ pr.denteRegiao }})
+                      }
+                    </li>
+                  }
+                </ul>
+              </dd>
+            }
+          </dl>
+          @for (ad of r.adendos; track ad.id) {
+            <p class="adendo" data-testid="adendo">
+              <strong>Adendo</strong> {{ ad.criadoEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }} ·
+              {{ ad.profissionalNome }}: {{ ad.texto }}
+            </p>
+          }
+          @if (r.meu) {
+            @if (adendoAberto() === r.id) {
+              <mat-form-field appearance="outline" class="largura-total">
+                <mat-label>Adendo (correção ou complemento)</mat-label>
+                <textarea
+                  matInput
+                  id="texto-adendo"
+                  rows="2"
+                  maxlength="5000"
+                  [(ngModel)]="textoAdendo"
+                ></textarea>
+              </mat-form-field>
+              <p class="acoes">
+                <button mat-button (click)="adendoAberto.set(null)">Cancelar</button>
+                <button
+                  mat-flat-button
+                  (click)="salvarAdendo(r)"
+                  [disabled]="ocupado() || !textoAdendo.trim()"
+                >
+                  Salvar adendo
+                </button>
+              </p>
+            } @else {
+              <button mat-button (click)="abrirAdendo(r)">Adicionar adendo</button>
+            }
+          }
+        }
+      </article>
+    } @empty {
+      <p class="nota">Nenhum atendimento registrado.</p>
+    }
+  </section>
+} @else if (acesso(); as a) {
+  <h1>Prontuário</h1>
+  <section class="cartao" data-testid="sem-acesso">
+    <p>
+      Você não tem vínculo com este paciente. O vínculo nasce na chegada do paciente à consulta com
+      você.
+    </p>
+    @if (a.emergenciaPermitida) {
+      <h2>Acesso de emergência</h2>
+      <p class="nota">
+        Use só em emergência (ex.: cobrindo um colega). Vale {{ a.duracaoEmergenciaHoras }} horas,
+        cada abertura do prontuário fica registrada e o MASTER é avisado.
+      </p>
+      <mat-form-field appearance="outline" class="largura-total">
+        <mat-label>Justificativa</mat-label>
+        <textarea
+          matInput
+          id="justificativa-emergencia"
+          rows="3"
+          maxlength="2000"
+          [(ngModel)]="justificativa"
+        ></textarea>
+        <mat-hint>Pelo menos 20 caracteres.</mat-hint>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        id="abrir-emergencia"
+        (click)="abrirEmergencia()"
+        [disabled]="ocupado() || justificativa.trim().length < 20"
+      >
+        Abrir acesso de emergência
+      </button>
+    } @else {
+      <p class="nota">O acesso de emergência não está liberado para a sua área.</p>
+    }
+    @if (erro(); as e) {
+      <p class="alerta erro" role="alert">{{ e }}</p>
+    }
+  </section>
+} @else if (erro(); as e) {
+  <p class="alerta erro" role="alert">{{ e }}</p>
+}

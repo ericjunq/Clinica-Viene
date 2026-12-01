@@ -345,6 +345,32 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await expect(dentista.getByTestId('revisada')).toContainText('Revisada com o paciente');
   await dentista.getByRole('link', { name: '← Agenda' }).click();
 
+  // registro do atendimento no prontuário, pré-preenchido com os itens da consulta (D-121)
+  await irParaDia(dentista, alvo);
+  await dentista.locator('.bloco', { hasText: NOME_PACIENTE }).click();
+  await dentista.getByRole('link', { name: 'Prontuário', exact: true }).click();
+  await expect(
+    dentista.getByRole('heading', { name: `Prontuário — ${NOME_PACIENTE}` }),
+  ).toBeVisible();
+  await expect(dentista.getByTestId('procedimento')).toHaveCount(2);
+  await expect(dentista.getByTestId('procedimento').first().getByLabel('Descrição')).toHaveValue(
+    'Manutenção do aparelho',
+  );
+  await dentista.getByTestId('procedimento').nth(1).getByLabel('Descrição').fill('Profilaxia');
+  await dentista.locator('#reg-evolucao').fill('Aparelho ajustado; boa higiene.');
+  dentista.once('dialog', (d) => void d.accept());
+  await dentista.locator('#registrar-atendimento').click();
+  await expect(dentista.getByText('Atendimento registrado.')).toBeVisible();
+  const registro = dentista.getByTestId('registro').first();
+  await expect(registro).toContainText('Aparelho ajustado; boa higiene.');
+  await expect(registro).toContainText('Manutenção do aparelho');
+  // correção só por adendo
+  await registro.getByRole('button', { name: 'Adicionar adendo' }).click();
+  await dentista.locator('#texto-adendo').fill('Orientado retorno em 30 dias.');
+  await registro.getByRole('button', { name: 'Salvar adendo' }).click();
+  await expect(registro.getByTestId('adendo')).toContainText('Orientado retorno em 30 dias.');
+  await dentista.getByRole('link', { name: '← Agenda' }).click();
+
   // a MASTER bloqueia um horário da dentista (com justificativa) e ela é avisada na hora (D-113)
   await page.getByRole('link', { name: 'Horários dos profissionais' }).click();
   await page.locator('#horarios-profissional').click();

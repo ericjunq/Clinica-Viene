@@ -205,6 +205,10 @@ export class AgendaService {
     return this.http.get<Agendamento[]>('/api/v1/agendamentos', { params });
   }
 
+  agendamento(id: string): Observable<Agendamento> {
+    return this.http.get<Agendamento>(`/api/v1/agendamentos/${id}`);
+  }
+
   marcar(agendamento: NovoAgendamento): Observable<Agendamento> {
     return this.http.post<Agendamento>('/api/v1/agendamentos', agendamento);
   }

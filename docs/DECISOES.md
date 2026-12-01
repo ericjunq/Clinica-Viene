@@ -541,6 +541,13 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Acompanhamento**: `GET /api/v1/acessos-emergencia` (só MASTER, últimos 90 dias, até 100, **sem a justificativa** — pode ter dado clínico; ela fica para auditoria/perícia), auditado `ACESSOS_EMERGENCIA_CONSULTADOS`. Para a tela do profissional: `GET /api/v1/pacientes/{id}/acesso-clinico` (tem vínculo? emergência vigente até quando? a área permite?) e `POST …/acesso-emergencia`.
 - Quem lê a justificativa numa apuração (advogado/perícia, por exportação controlada) fica para quando houver o fluxo de pedidos LGPD — anotado em Q-017.
 
+**D-123 — 4E: telas do prontuário** · 2026-12-01 · Detalha D-116, D-120, D-121, D-122
+- **Tela "Prontuário"** (`/pacientes/{id}/prontuario`, só PROFISSIONAL), aberta pelo botão **"Prontuário"** nos detalhes da consulta (ao lado de "Ficha de saúde"): alerta da ficha de saúde no topo (sem ficha, vencida ou não revisada) com link para a ficha; aviso de sigilo reforçado quando a área tem; formulário só com os campos ligados na área; **procedimentos pré-preenchidos com os itens da consulta** (categoria + descrição; dente/região se a área usa); ciência obrigatória antes de cirurgia/implante com alerta; confirmação antes de gravar ("não pode ser alterado — só adendo"). Se a consulta já tem registro, o novo fica sem ligação com ela e a tela avisa.
+- **Histórico**: registros do mais recente para o mais antigo; de outra área aparece só "atendimento de outra área — conteúdo restrito"; aviso se o hash não conferir; adendos embaixo; "Adicionar adendo" só nos registros do próprio profissional.
+- **Sem vínculo**: a tela explica que o vínculo nasce na chegada à consulta e, se a área permite, oferece o **acesso de emergência** com justificativa (mín. 20 caracteres); com a emergência vigente, faixa "Acesso de emergência até…".
+- **MASTER**: na aba Configurações → Prontuário, lista "Acessos de emergência (últimos 90 dias)" — quem, qual paciente, até quando, vigente/encerrado; sem justificativa. O aviso em tempo real leva a Configurações ("Ver").
+- O profissional só chega ao paciente pela própria agenda (não tem a tela de Pacientes): a emergência serve, por exemplo, para abrir antes da chegada numa consulta que herdou de um colega.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

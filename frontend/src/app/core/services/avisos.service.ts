@@ -25,7 +25,8 @@ export interface AvisoHorarios {
     | 'PEDIDO_BLOQUEIO_RESPONDIDO'
     | 'PEDIDO_BLOQUEIO_CANCELADO'
     | 'SOLICITACAO_MASTER'
-    | 'SOLICITACAO_MASTER_RESPONDIDA';
+    | 'SOLICITACAO_MASTER_RESPONDIDA'
+    | 'ACESSO_EMERGENCIA';
   referenciaId: string;
   texto: string;
 }
@@ -123,7 +124,8 @@ export class AvisosService {
   }
 
   /**
-   * Pedido de bloqueio leva à tela de horários e pedido de novo MASTER (para o DEV) a Usuários ("Ver"); os demais só
+   * Pedido de bloqueio leva à tela de horários, pedido de novo MASTER (para o DEV) a Usuários e acesso de emergência
+   * ao prontuário (para o MASTER, D-122) a Configurações ("Ver"); os demais só
    * informam. Sem som: não é urgente como a chegada. Some sozinho em 15 s.
    */
   private mostrarHorarios(aviso: AvisoHorarios): void {
@@ -133,7 +135,9 @@ export class AvisosService {
         ? '/agenda/horarios'
         : aviso.tipo === 'SOLICITACAO_MASTER'
           ? '/usuarios'
-          : null;
+          : aviso.tipo === 'ACESSO_EMERGENCIA'
+            ? '/configuracoes'
+            : null;
     this.painel.mostrar(
       {
         tipo: 'info',

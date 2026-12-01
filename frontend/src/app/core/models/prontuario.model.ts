@@ -43,3 +43,161 @@ export function problemasDaConfiguracao(c: CamposProntuario): string[] {
   }
   return problemas;
 }
+
+// --- prontuário do paciente (D-121, D-122) ---
+
+export type AlertaFicha = 'SEM_FICHA' | 'FICHA_VENCIDA' | 'FICHA_NAO_REVISADA';
+
+export const TEXTO_ALERTA_FICHA: Record<AlertaFicha, string> = {
+  SEM_FICHA: 'O paciente não tem ficha de saúde assinada.',
+  FICHA_VENCIDA: 'A ficha de saúde do paciente está vencida.',
+  FICHA_NAO_REVISADA: 'A ficha de saúde mais recente ainda não foi revisada com o paciente.',
+};
+
+/** Códigos de categoria que pedem a ficha de saúde em dia (D-118, D-121). */
+export const CATEGORIAS_INVASIVAS = ['CIRURGIA', 'IMPLANTE'];
+
+export interface ProcedimentoRegistro {
+  categoriaId: string;
+  categoriaCodigo: string;
+  categoriaNome: string;
+  descricao: string;
+  denteRegiao: string | null;
+}
+
+export interface ConteudoRegistro {
+  campos: CamposProntuario;
+  queixa: string | null;
+  evolucao: string | null;
+  conduta: string | null;
+  encaminhamento: string | null;
+  procedimentos: ProcedimentoRegistro[];
+}
+
+export interface AdendoRegistro {
+  id: string;
+  profissionalNome: string;
+  texto: string;
+  criadoEm: string;
+  integro: boolean;
+}
+
+export interface RegistroAtendimento {
+  id: string;
+  area: AreaAtuacao;
+  profissionalNome: string;
+  agendamentoId: string | null;
+  atendidoEm: string;
+  assinadoEm: string;
+  alertaFicha: AlertaFicha | null;
+  /** registro de outra área: só se sabe que houve atendimento */
+  restrito: boolean;
+  conteudo: ConteudoRegistro | null;
+  integro: boolean;
+  meu: boolean;
+  adendos: AdendoRegistro[];
+}
+
+export interface Prontuario {
+  pacienteId: string;
+  pacienteNome: string;
+  alertaFicha: AlertaFicha | null;
+  configuracao: ConfiguracaoProntuario;
+  registros: RegistroAtendimento[];
+}
+
+export interface NovoRegistro {
+  agendamentoId: string | null;
+  queixa: string | null;
+  evolucao: string | null;
+  conduta: string | null;
+  encaminhamento: string | null;
+  procedimentos: { categoriaId: string; descricao: string; denteRegiao: string | null }[];
+  cienteAlertaFicha: boolean | null;
+}
+
+export interface AcessoClinico {
+  vinculado: boolean;
+  emergenciaAte: string | null;
+  emergenciaPermitida: boolean;
+  duracaoEmergenciaHoras: number;
+}
+
+export interface AcessoEmergencia {
+  id: string;
+  pacienteId: string;
+  pacienteNome: string | null;
+  profissionalId: string;
+  profissionalNome: string | null;
+  inicio: string;
+  fim: string;
+  vigente: boolean;
+}
+
+/** Procedimento em edição na tela (a categoria vem da lista da área). */
+export interface ProcedimentoEdicao {
+  categoriaId: string;
+  descricao: string;
+  denteRegiao: string;
+}
+
+/** Itens da consulta viram procedimentos pré-preenchidos (D-116). */
+export function procedimentosDaConsulta(
+  itens: { categoriaId: string; descricao: string | null }[],
+): ProcedimentoEdicao[] {
+  return itens.map((i) => ({
+    categoriaId: i.categoriaId,
+    descricao: i.descricao ?? '',
+    denteRegiao: '',
+  }));
+}
+
+/**
+ * Precisa confirmar ciência antes de registrar? Só quando há cirurgia/implante e a ficha de saúde falta, venceu ou
+ * não foi revisada (o backend confere de novo).
+ */
+export function precisaCiencia(
+  procedimentos: ProcedimentoEdicao[],
+  codigoDaCategoria: (id: string) => string | undefined,
+  alerta: AlertaFicha | null,
+): boolean {
+  return (
+    alerta !== null &&
+    procedimentos.some((p) => CATEGORIAS_INVASIVAS.includes(codigoDaCategoria(p.categoriaId) ?? ''))
+  );
+}
+
+/** Monta o pedido: só os campos ligados; texto vazio vira null; procedimentos sem categoria ficam de fora. */
+export function montarRegistro(
+  campos: CamposProntuario,
+  texto: { queixa: string; evolucao: string; conduta: string; encaminhamento: string },
+  procedimentos: ProcedimentoEdicao[],
+  agendamentoId: string | null,
+  ciente: boolean,
+): NovoRegistro {
+  const valor = (ligado: boolean, v: string) => (ligado && v.trim() ? v.trim() : null);
+  return {
+    agendamentoId,
+    queixa: valor(campos.queixa, texto.queixa),
+    evolucao: valor(campos.evolucao, texto.evolucao),
+    conduta: valor(campos.conduta, texto.conduta),
+    encaminhamento: valor(campos.encaminhamento, texto.encaminhamento),
+    procedimentos: campos.procedimentos
+      ? procedimentos
+          .filter((p) => p.categoriaId)
+          .map((p) => ({
+            categoriaId: p.categoriaId,
+            descricao: p.descricao.trim(),
+            denteRegiao: campos.denteRegiao && p.denteRegiao.trim() ? p.denteRegiao.trim() : null,
+          }))
+      : [],
+    cienteAlertaFicha: ciente || null,
+  };
+}
+
+/** Algo escrito? (o backend recusa registro vazio) */
+export function registroVazio(r: NovoRegistro): boolean {
+  return (
+    !r.queixa && !r.evolucao && !r.conduta && !r.encaminhamento && r.procedimentos.length === 0
+  );
+}

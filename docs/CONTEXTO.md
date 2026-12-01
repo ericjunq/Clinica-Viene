@@ -122,6 +122,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - `Procedimento` com assinatura do paciente (documento por procedimento) fica para a Fase 6; hoje os procedimentos vivem dentro do registro de atendimento.
 - Cada procedimento gera documento assinado pelo **profissional e pelo paciente** (§9).
 - **Acesso de emergência** (só **profissional** sem vínculo, ex.: colega de férias — nunca MASTER/ADMIN/DEV, D-088; só nas áreas que permitem — D-120): exige justificativa escrita (cifrada), concede acesso temporário (24 h, configurável) que vence sozinho, registra cada uso na auditoria e avisa o MASTER na tela e por e-mail sem dados do paciente (D-122).
+- **Telas** (D-123): o profissional abre o prontuário pelos detalhes da consulta (botão "Prontuário"): alerta da ficha, registrar atendimento pré-preenchido pela consulta, histórico e adendos; sem vínculo, o pedido de acesso de emergência. O MASTER acompanha os acessos de emergência na aba Configurações → Prontuário.
 - Toda leitura de prontuário é auditada (quem, quando, o quê).
 - Retenção: prontuário **não é apagado** a pedido do titular — guarda obrigatória por lei (Lei 13.787/2018 menciona 20 anos a partir do último registro; validar com advogado).
 

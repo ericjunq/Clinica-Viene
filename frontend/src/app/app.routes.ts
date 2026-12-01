@@ -77,6 +77,14 @@ export const routes: Routes = [
         title: 'Ficha de saúde — ClinicaViene',
       },
       {
+        // prontuário do paciente para o profissional vinculado ou em emergência (D-121, D-122)
+        path: 'pacientes/:id/prontuario',
+        loadComponent: () =>
+          import('./pages/prontuario/prontuario.page').then((m) => m.ProntuarioPage),
+        canActivate: [perfilGuard('PROFISSIONAL')],
+        title: 'Prontuário — ClinicaViene',
+      },
+      {
         path: 'pacientes/:id',
         loadComponent: () => import('./pages/pacientes/paciente.page').then((m) => m.PacientePage),
         canActivate: [perfilGuard('ADMIN', 'MASTER')],

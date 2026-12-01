@@ -48,15 +48,24 @@
     }
   </dl>
 
-  @if (dados.doProprio && !a().paciente.fichaPendente) {
-    <p>
+  @if (dados.doProprio) {
+    <p class="acoes-clinicas">
       <a
-        mat-stroked-button
-        [routerLink]="['/pacientes', a().paciente.id, 'ficha-saude']"
+        mat-flat-button
+        [routerLink]="['/pacientes', a().paciente.id, 'prontuario']"
         [queryParams]="{ agendamento: a().id }"
         mat-dialog-close
-        >Ficha de saúde</a
+        >Prontuário</a
       >
+      @if (!a().paciente.fichaPendente) {
+        <a
+          mat-stroked-button
+          [routerLink]="['/pacientes', a().paciente.id, 'ficha-saude']"
+          [queryParams]="{ agendamento: a().id }"
+          mat-dialog-close
+          >Ficha de saúde</a
+        >
+      }
     </p>
   }
 

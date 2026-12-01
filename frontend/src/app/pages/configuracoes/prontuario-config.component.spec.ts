@@ -63,6 +63,18 @@ describe('configuração do prontuário (D-120)', () => {
     http
       .expectOne('/api/v1/configuracoes-prontuario')
       .flush([configuracao('ODONTOLOGIA', true), configuracao('PSICOLOGIA', false)]);
+    http.expectOne('/api/v1/acessos-emergencia').flush([
+      {
+        id: 'e1',
+        pacienteId: 'pa',
+        pacienteNome: 'Ana Teste',
+        profissionalId: 'pr',
+        profissionalNome: 'Dentista Teste',
+        inicio: '2026-12-01T12:00:00Z',
+        fim: '2026-12-02T12:00:00Z',
+        vigente: true,
+      },
+    ]);
     http.expectOne('/api/v1/configuracoes-prontuario/exemplos').flush({
       PSICOLOGIA: { ...SO_EVOLUCAO, encaminhamento: true, sigiloReforcado: true },
     });
@@ -77,6 +89,9 @@ describe('configuração do prontuário (D-120)', () => {
       'salva em',
     );
     expect(salvar().disabled).toBe(true);
+    expect(el.querySelector('[data-testid="acessos-emergencia"]')?.textContent).toContain(
+      'Dentista Teste',
+    );
 
     // desligar procedimentos desliga dente/região junto
     fixture.componentInstance['alterar']('procedimentos', false);

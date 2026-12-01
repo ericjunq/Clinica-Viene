@@ -1,0 +1,82 @@
+.topo {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.cartao {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 8px 30px rgba(107, 74, 46, 0.08);
+  padding: 1.25rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.nota {
+  color: var(--viene-caramelo-escuro);
+  font-size: 0.85rem;
+}
+
+.largura-total {
+  width: 100%;
+}
+
+.procedimento {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.5rem;
+
+  .cresce {
+    flex: 1 1 16rem;
+  }
+
+  .dente {
+    width: 9rem;
+  }
+}
+
+.acoes {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.registro {
+  border-bottom: 1px solid var(--viene-creme);
+  padding: 0.75rem 0;
+
+  dl {
+    margin: 0.5rem 0;
+  }
+
+  dt {
+    font-weight: 600;
+    margin-top: 0.25rem;
+  }
+
+  dd {
+    margin: 0 0 0 1rem;
+    white-space: pre-wrap;
+  }
+}
+
+.adendo {
+  background: var(--viene-creme);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+}
+
+h2 {
+  font-size: 1.4rem;
+  margin: 0 0 0.5rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+  margin: 0.75rem 0 0.5rem;
+}

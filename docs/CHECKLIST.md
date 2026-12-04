@@ -215,7 +215,7 @@ Plano aprovado em 2026-11-30 (D-116).
 ## Fase 5 — Financeiro
 - [x] `ConfiguracaoTaxa`, `ConfiguracaoRepasse` e `ConfiguracaoFinanceira` com vigência (somente inclusão, sem retroagir) + "carregar exemplo" (taxas §8.5, repasses §8.6) — só MASTER/DEV (V29) (D-126, D-127) — `ConfiguracaoFinanceiraIT` — **CI verde** (`41b11ec`)
 - [x] Tela: aba Financeiro em Configurações (geral, taxas, repasse por categoria; DEV vê só essa aba) (D-127) — Vitest — **CI verde**
-- [x] `Orcamento` + `ItemOrcamento` + desconto (% ou valor, motivo, aprovação do MASTER acima do limite ou com a clínica no prejuízo; aviso em tempo real; tela Financeiro do MASTER) (V30) (D-128) — `OrcamentoIT`, `CalculoDescontoTest` — **CI verde** (`8e7c7d7`); telas: Vitest + E2E — implementado — testes pendentes de execução
+- [x] `Orcamento` + `ItemOrcamento` + desconto (% ou valor, motivo, aprovação do MASTER acima do limite ou com a clínica no prejuízo; aviso em tempo real; tela Financeiro do MASTER) (V30) (D-128) — `OrcamentoIT`, `CalculoDescontoTest` — **CI verde** (`8e7c7d7`); telas: Vitest + E2E — **CI verde** (`4025071`)
 - [ ] Calculadora (GARANTIR_LIQUIDO / ACRESCIMO_SIMPLES) + testes com os exemplos de CONTEXTO §8.3
 - [ ] `Pagamento` com snapshot; pagamento misto
 - [ ] `Parcela` com distribuição de centavos; status e acompanhamento

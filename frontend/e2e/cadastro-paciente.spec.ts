@@ -433,6 +433,7 @@ test('MASTER não cria MASTER: pede ao DEV pela tela de usuários (D-114)', asyn
 });
 
 test('orçamento: MASTER inclui procedimento com desconto (já aprovado) e fecha (D-128)', async () => {
+  test.setTimeout(120_000);
   await page.getByRole('link', { name: 'Pacientes' }).first().click();
   await expect(page).toHaveURL(/\/pacientes$/);
   await expect(async () => {

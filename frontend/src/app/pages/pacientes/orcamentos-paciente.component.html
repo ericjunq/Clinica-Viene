@@ -182,12 +182,12 @@
             <mat-form-field appearance="outline" class="curto">
               <mat-label>Desconto</mat-label>
               <mat-select id="orcamento-desconto-tipo" name="tipo" [(ngModel)]="form.descontoTipo">
-                <mat-option [value]="null">Sem desconto</mat-option>
+                <mat-option value="NENHUM">Sem desconto</mat-option>
                 <mat-option value="PERCENTUAL">Em %</mat-option>
                 <mat-option value="VALOR">Em R$</mat-option>
               </mat-select>
             </mat-form-field>
-            @if (form.descontoTipo) {
+            @if (form.descontoTipo !== 'NENHUM') {
               <mat-form-field appearance="outline" class="curto">
                 <mat-label>{{ form.descontoTipo === 'PERCENTUAL' ? '%' : 'R$' }}</mat-label>
                 <input

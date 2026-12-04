@@ -113,7 +113,7 @@ export class OrcamentosPacienteComponent implements OnInit {
   protected previa() {
     return previaDesconto(
       this.form.valorProcedimento ?? 0,
-      this.form.descontoTipo,
+      this.form.descontoTipo === 'NENHUM' ? null : this.form.descontoTipo,
       this.form.desconto,
       this.limite(),
     );
@@ -157,7 +157,8 @@ export class OrcamentosPacienteComponent implements OnInit {
       this.erro.set('Escolha o profissional, a categoria e o valor.');
       return;
     }
-    const temDesconto = !!f.descontoTipo && !!f.desconto && f.desconto > 0;
+    const tipo = f.descontoTipo === 'NENHUM' ? null : f.descontoTipo;
+    const temDesconto = !!tipo && !!f.desconto && f.desconto > 0;
     if (temDesconto && !f.descontoMotivo.trim()) {
       this.erro.set('Informe o motivo do desconto.');
       return;
@@ -167,7 +168,7 @@ export class OrcamentosPacienteComponent implements OnInit {
       descricao: f.descricao.trim() || null,
       profissionalId: f.profissionalId,
       valorProcedimento: Number(f.valorProcedimento),
-      descontoTipo: temDesconto ? f.descontoTipo : null,
+      descontoTipo: temDesconto ? tipo : null,
       desconto: temDesconto ? Number(f.desconto) : null,
       descontoMotivo: temDesconto ? f.descontoMotivo.trim() : null,
     };

@@ -330,6 +330,9 @@
           </button>
         </div>
       }
+      @if (o.situacao === 'FECHADO') {
+        <app-pagamentos-orcamento [orcamentoId]="o.id" />
+      }
       @if (o.motivoCancelamento) {
         <p class="nota">Cancelado: {{ o.motivoCancelamento }}</p>
       }

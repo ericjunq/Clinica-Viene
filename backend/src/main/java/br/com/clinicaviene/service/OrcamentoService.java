@@ -21,6 +21,7 @@ import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.CategoriaProcedimentoRepository;
 import br.com.clinicaviene.repository.OrcamentoRepository;
+import br.com.clinicaviene.repository.PagamentoRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.util.CalculoDesconto;
@@ -61,6 +62,7 @@ public class OrcamentoService {
     public record DescontoDecidido(UUID orcamentoId, UUID itemId) {}
 
     private final OrcamentoRepository orcamentoRepository;
+    private final PagamentoRepository pagamentoRepository;
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final CategoriaProcedimentoRepository categoriaRepository;
@@ -177,6 +179,9 @@ public class OrcamentoService {
     public OrcamentoResponse cancelar(UUID id, String motivo, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
         Orcamento o = orcamento(id);
+        if (pagamentoRepository.existsByOrcamentoIdAndSituacaoIn(id, PagamentoService.ATIVOS)) {
+            throw new RegraNegocioException("O orçamento tem pagamento registrado: cancele ou estorne o pagamento antes.");
+        }
         o.cancelar(motivo.trim(), ator.id(), agora());
         auditar(ator, AcaoAuditoria.ORCAMENTO_CANCELADO, o, motivo.trim());
         return resposta(o, ator);

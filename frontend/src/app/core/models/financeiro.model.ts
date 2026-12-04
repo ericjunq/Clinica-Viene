@@ -251,3 +251,100 @@ export function resumoParcelas(valores: number[]): string {
     .map((g) => `${g.vezes > 1 ? `${g.vezes}× ` : ''}R$ ${REAIS.format(g.valor)}`)
     .join(' + ');
 }
+
+// --- pagamentos (D-130) ---
+
+export type SituacaoPagamento = 'PENDENTE' | 'PARCIAL' | 'QUITADO' | 'CANCELADO' | 'ESTORNADO';
+export type SituacaoParcela = 'PENDENTE' | 'PAGA' | 'CANCELADA' | 'ATRASADA';
+
+export const ROTULO_SITUACAO_PAGAMENTO: Record<SituacaoPagamento, string> = {
+  PENDENTE: 'a receber',
+  PARCIAL: 'recebendo',
+  QUITADO: 'quitado',
+  CANCELADO: 'cancelado',
+  ESTORNADO: 'estornado',
+};
+
+export const ROTULO_SITUACAO_PARCELA: Record<SituacaoParcela, string> = {
+  PENDENTE: 'a vencer',
+  PAGA: 'paga',
+  CANCELADA: 'cancelada',
+  ATRASADA: 'atrasada',
+};
+
+export interface ParcelaPagamento {
+  id: string;
+  numero: number;
+  valor: number;
+  valorPago: number;
+  vencimento: string;
+  situacao: SituacaoParcela;
+  quitadaEm: string | null;
+}
+
+export interface LancamentoPagamento {
+  id: string;
+  tipo: 'RECEBIMENTO' | 'ESTORNO';
+  parcela: number | null;
+  valor: number;
+  observacao: string | null;
+  registradoPor: string | null;
+  registradoEm: string;
+}
+
+export interface Pagamento {
+  id: string;
+  forma: FormaPagamento;
+  numeroParcelas: number;
+  carne: boolean;
+  base: number;
+  valorCobrado: number;
+  valorTaxa: number;
+  valorJuros: number;
+  percentualTaxa: number;
+  valorFixo: number;
+  provedor: string | null;
+  modoCalculo: ModoCalculo;
+  jurosCarneMensal: number;
+  situacao: SituacaoPagamento;
+  valorRecebido: number;
+  valorEmAberto: number;
+  parcelasPagas: number;
+  parcelasRestantes: number;
+  parcelasAtrasadas: number;
+  proximoVencimento: string | null;
+  valoresParcelas: number[];
+  parcelas: ParcelaPagamento[];
+  lancamentos: LancamentoPagamento[];
+  registradoPor: string | null;
+  registradoEm: string;
+  canceladoPor: string | null;
+  canceladoEm: string | null;
+  motivoCancelamento: string | null;
+}
+
+export interface PagamentosOrcamento {
+  orcamentoId: string;
+  totalOrcamento: number;
+  totalComPagamento: number;
+  semPagamento: number;
+  totalCobrado: number;
+  totalRecebido: number;
+  totalEmAberto: number;
+  pagamentos: Pagamento[];
+}
+
+/** Nome do pagamento como na simulação ("Crédito 3x", "Carnê 4x", "Boleto à vista"). */
+export function rotuloPagamento(p: Pagamento): string {
+  if (p.carne) return `Carnê ${p.numeroParcelas}x`;
+  if (p.forma === 'BOLETO') return 'Boleto à vista';
+  return rotuloTaxa(p.forma, p.numeroParcelas);
+}
+
+/** "2 de 10 pagas — 8 restantes" (só boleto/carnê). */
+export function andamentoParcelas(p: Pagamento): string {
+  const total = p.parcelas.length;
+  const pagas = p.parcelas.filter((x) => x.situacao === 'PAGA').length;
+  if (total <= 1) return pagas ? 'paga' : 'em aberto';
+  return `${pagas} de ${total} pagas — ${p.parcelasRestantes} restantes`;
+}

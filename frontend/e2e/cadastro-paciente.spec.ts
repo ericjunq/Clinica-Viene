@@ -463,3 +463,51 @@ test('orçamento: MASTER inclui procedimento com desconto (já aprovado) e fecha
   await page.getByRole('button', { name: 'Fechar orçamento' }).click();
   await expect(page.getByTestId('orcamento').first()).toContainText('fechado');
 });
+
+test('pagamento: MASTER carrega as taxas de exemplo e paga o orçamento em PIX + carnê (D-130)', async () => {
+  test.setTimeout(120_000);
+  // taxas de referência (D-126)
+  await page.getByRole('link', { name: 'Configurações' }).click();
+  await page.getByRole('tab', { name: 'Financeiro' }).click();
+  await page.getByRole('button', { name: 'Carregar exemplo', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Carregar exemplo', exact: true })).toBeHidden();
+
+  // volta ao orçamento fechado do teste anterior (R$ 800)
+  await page.getByRole('link', { name: 'Pacientes' }).first().click();
+  await expect(page).toHaveURL(/\/pacientes$/);
+  await expect(async () => {
+    await page.locator('#busca-paciente').fill('Paciente Ficticio');
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByRole('cell', { name: NOME_PACIENTE })).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
+  await page.getByRole('cell', { name: NOME_PACIENTE }).click();
+  await page.getByRole('tab', { name: 'Orçamentos' }).click();
+  const pagamentos = page.getByTestId('pagamentos-orcamento').first();
+  await expect(pagamentos.getByTestId('sem-pagamento')).toContainText('800,00');
+
+  // parte no PIX
+  await pagamentos.getByRole('button', { name: 'Registrar pagamento', exact: true }).click();
+  await expect(page.locator('#pagamento-valor')).toHaveValue('800');
+  await page.locator('#pagamento-valor').fill('300');
+  await pagamentos.getByRole('button', { name: 'Ver formas de pagamento' }).click();
+  await pagamentos.getByTestId('escolher-PIX').click();
+  await pagamentos.getByRole('button', { name: 'Confirmar pagamento' }).click();
+  await expect(pagamentos.getByTestId('sem-pagamento')).toContainText('500,00');
+
+  // o resto no carnê 2x (boleto 5%: R$ 526,32 = 2 × R$ 263,16)
+  await pagamentos.getByRole('button', { name: 'Registrar pagamento', exact: true }).click();
+  await expect(page.locator('#pagamento-valor')).toHaveValue('500');
+  await pagamentos.getByRole('button', { name: 'Ver formas de pagamento' }).click();
+  await pagamentos.getByTestId('escolher-Carnê 2x').click();
+  await pagamentos.getByRole('button', { name: 'Confirmar pagamento' }).click();
+  await expect(pagamentos.getByTestId('sem-pagamento')).toContainText('0,00');
+  const carne = pagamentos.getByTestId('pagamento').filter({ hasText: 'Carnê 2x' });
+  await expect(carne).toContainText('2× R$ 263,16');
+
+  // recebe a 1ª parcela (o valor já vem sugerido)
+  await carne.getByRole('button', { name: 'Registrar recebimento' }).click();
+  await expect(page.locator('#recebimento-valor')).toHaveValue('263.16');
+  await carne.getByRole('button', { name: 'Confirmar recebimento' }).click();
+  await expect(carne).toContainText('1 de 2 pagas');
+  await expect(pagamentos.getByTestId('total-recebido')).toContainText('563,16');
+});

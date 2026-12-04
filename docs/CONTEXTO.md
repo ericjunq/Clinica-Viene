@@ -150,8 +150,8 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - `TabelaPreco` (opcional): preço sugerido por categoria/procedimento.
 - `Orcamento` (aberto → fechado/cancelado) → `ItemOrcamento` (categoria da área do profissional, descrição, profissional, **valorProcedimento**, desconto e situação da aprovação) — D-128.
 - `Desconto` por item: tipo `PERCENTUAL` ou `VALOR`, motivo obrigatório, usuário. Definido pela recepção (ADMIN/MASTER). Acima de um limite configurável (só MASTER/DEV alteram; inicial 10% — D-126) — ou se a parte da clínica ficaria negativa — → exige aprovação do MASTER (o desconto dado pelo MASTER já nasce aprovado — D-128).
-- `Pagamento` (N por orçamento — permite pagamento misto, ex. parte PIX + parte cartão).
-- `Parcela` (para formas parceladas).
+- `Pagamento` (N por orçamento fechado — pagamento misto, ex. parte PIX + parte cartão; cada um cobre uma parte do total e guarda o snapshot da taxa, do modo de cálculo e dos juros — D-130).
+- `Parcela` (boleto à vista e carnê: valor, vencimento mensal, valor pago) e `LancamentoPagamento` (recebimentos e estornos, somente inclusão) — D-130.
 - `ConfiguracaoTaxa` (forma, nº parcelas, % e valor fixo, provedor, **vigência**; bandeira ainda não — D-127). Somente inclusão; vigência nunca retroativa; só MASTER/DEV alteram (D-126).
 - `ConfiguracaoRepasse` (categoria, % profissional, **vigência**). % clínica = 100 − % profissional. Configurável por categoria de cada área e alterável depois por nova vigência (D-126).
 - `ConfiguracaoFinanceira` (limite de desconto sem aprovação, modo de cálculo, momento do repasse no carnê, juros do carnê) — vale a última gravada (D-127).
@@ -203,8 +203,9 @@ valorClinica        = base − valorProfissional
 - **Cartão parcelado**: a operadora assume o parcelamento → para a clínica o pagamento fica `QUITADO` na aprovação; parcelas exibidas apenas como informação (quantidade e valor). Recebíveis da operadora podem ser controlados à parte.
 - **Boleto/carnê parcelado** (parcelamento próprio): cada parcela tem vencimento e status; o pagamento é `PARCIAL` enquanto houver parcela em aberto.
 - Sempre exibir: total, pago, em aberto, parcelas pagas / restantes (ex.: "3 de 10 pagas — 7 restantes"), valor por parcela, próximo vencimento, atrasos.
-- Histórico de mudanças de status (quem, quando).
-- Cancelamento e estorno com motivo; estorno não apaga, gera lançamento inverso.
+- Histórico de mudanças de status (quem, quando): lançamentos (recebimento/estorno) + auditoria.
+- Cancelamento e estorno com motivo; estorno não apaga, gera lançamento inverso. Cancelar (nada recebido): recepção ou MASTER; estornar (já recebido): só o MASTER (D-130).
+- **Recebimento no carnê** (D-035, D-130): paga primeiro a parcela em aberto mais antiga; o excedente abate as **últimas** parcelas. `ATRASADA` é calculada na consulta (pendente com vencimento passado).
 
 ### 8.5 Tabela de taxas de referência (seed inicial)
 

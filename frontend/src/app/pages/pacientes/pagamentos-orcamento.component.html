@@ -1,0 +1,251 @@
+<section class="pagamentos" data-testid="pagamentos-orcamento">
+  <h4>Pagamentos</h4>
+  @if (dados(); as d) {
+    <dl class="resumo">
+      <div>
+        <dt>Orçamento</dt>
+        <dd>R$ {{ d.totalOrcamento | number: '1.2-2' : 'pt-BR' }}</dd>
+      </div>
+      <div>
+        <dt>Sem forma de pagamento</dt>
+        <dd data-testid="sem-pagamento">R$ {{ d.semPagamento | number: '1.2-2' : 'pt-BR' }}</dd>
+      </div>
+      <div>
+        <dt>Cobrado (com taxas)</dt>
+        <dd>R$ {{ d.totalCobrado | number: '1.2-2' : 'pt-BR' }}</dd>
+      </div>
+      <div>
+        <dt>Recebido</dt>
+        <dd data-testid="total-recebido">R$ {{ d.totalRecebido | number: '1.2-2' : 'pt-BR' }}</dd>
+      </div>
+      <div>
+        <dt>A receber</dt>
+        <dd>R$ {{ d.totalEmAberto | number: '1.2-2' : 'pt-BR' }}</dd>
+      </div>
+    </dl>
+
+    @for (p of d.pagamentos; track p.id) {
+      <article class="pagamento" [attr.data-situacao]="p.situacao" data-testid="pagamento">
+        <header>
+          <strong>{{ rotuloPagamento(p) }}</strong>
+          <span class="etiqueta" [attr.data-situacao]="p.situacao">{{
+            rotuloSituacao[p.situacao]
+          }}</span>
+          <span class="nota">
+            R$ {{ p.base | number: '1.2-2' : 'pt-BR' }} do orçamento · cobrado R$
+            {{ p.valorCobrado | number: '1.2-2' : 'pt-BR' }} ({{
+              resumoParcelas(p.valoresParcelas)
+            }}) · taxa {{ p.percentualTaxa | number: '1.0-2' : 'pt-BR' }}% = R$
+            {{ p.valorTaxa | number: '1.2-2' : 'pt-BR' }}
+            @if (p.valorJuros > 0) {
+              · juros R$ {{ p.valorJuros | number: '1.2-2' : 'pt-BR' }}
+            }
+          </span>
+        </header>
+        <p class="nota">
+          Registrado por {{ p.registradoPor }} em
+          {{ p.registradoEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }}
+          @if (p.motivoCancelamento) {
+            · {{ p.situacao === 'ESTORNADO' ? 'Estornado' : 'Cancelado' }} por {{ p.canceladoPor }}:
+            {{ p.motivoCancelamento }}
+          }
+        </p>
+
+        @if (p.parcelas.length) {
+          <p class="nota">
+            {{ andamentoParcelas(p) }} · recebido R$
+            {{ p.valorRecebido | number: '1.2-2' : 'pt-BR' }} · em aberto R$
+            {{ p.valorEmAberto | number: '1.2-2' : 'pt-BR' }}
+            @if (p.parcelasAtrasadas > 0) {
+              · <strong class="atrasada">{{ p.parcelasAtrasadas }} atrasada(s)</strong>
+            }
+          </p>
+          <table class="parcelas">
+            <thead>
+              <tr>
+                <th>Parcela</th>
+                <th>Vencimento</th>
+                <th class="num">Valor</th>
+                <th class="num">Pago</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (x of p.parcelas; track x.id) {
+                <tr [attr.data-situacao]="x.situacao">
+                  <td>{{ x.numero }}/{{ p.parcelas.length }}</td>
+                  <td>{{ x.vencimento | date: 'dd/MM/yyyy' : 'UTC' }}</td>
+                  <td class="num">R$ {{ x.valor | number: '1.2-2' : 'pt-BR' }}</td>
+                  <td class="num">R$ {{ x.valorPago | number: '1.2-2' : 'pt-BR' }}</td>
+                  <td>
+                    <span class="etiqueta" [attr.data-situacao]="x.situacao">{{
+                      rotuloParcela[x.situacao]
+                    }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        <div class="acoes">
+          @if (p.parcelas.length && (p.situacao === 'PENDENTE' || p.situacao === 'PARCIAL')) {
+            <button mat-stroked-button (click)="abrirRecebimento(p)" [disabled]="ocupado()">
+              Registrar recebimento
+            </button>
+          }
+          @if (podeCancelar(p)) {
+            <button mat-button (click)="abrirCancelamento(p)">
+              {{ p.valorRecebido > 0 ? 'Estornar' : 'Cancelar pagamento' }}
+            </button>
+          }
+        </div>
+
+        @if (recebendo() === p.id) {
+          <div class="linha-form">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="curto">
+              <mat-label>Valor recebido (R$)</mat-label>
+              <input
+                matInput
+                id="recebimento-valor"
+                type="number"
+                min="0.01"
+                step="0.01"
+                [(ngModel)]="valorRecebido"
+              />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Observação (opcional)</mat-label>
+              <input matInput maxlength="300" [(ngModel)]="observacaoRecebimento" />
+            </mat-form-field>
+            <button mat-button (click)="recebendo.set(null)">Voltar</button>
+            <button mat-flat-button (click)="receber(p)" [disabled]="ocupado()">
+              Confirmar recebimento
+            </button>
+          </div>
+          <p class="nota">
+            Valor maior que a parcela adianta o pagamento: o excedente abate as últimas parcelas
+            (sem desconto).
+          </p>
+        }
+        @if (cancelando() === p.id) {
+          <div class="linha-form">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label
+                >Motivo {{ p.valorRecebido > 0 ? 'do estorno' : 'do cancelamento' }}</mat-label
+              >
+              <input
+                matInput
+                id="pagamento-motivo"
+                maxlength="300"
+                [(ngModel)]="motivoCancelamento"
+              />
+            </mat-form-field>
+            <button mat-button (click)="cancelando.set(null)">Voltar</button>
+            <button mat-flat-button (click)="cancelar(p)" [disabled]="ocupado()">
+              {{ p.valorRecebido > 0 ? 'Confirmar estorno' : 'Confirmar cancelamento' }}
+            </button>
+          </div>
+        }
+      </article>
+    }
+
+    @if (d.semPagamento > 0) {
+      @if (!novo()) {
+        <button mat-flat-button (click)="abrirNovo()" [disabled]="ocupado()">
+          <mat-icon fontSet="material-symbols-outlined">payments</mat-icon>
+          Registrar pagamento
+        </button>
+      } @else {
+        <div class="novo-pagamento">
+          <div class="linha-form">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="curto">
+              <mat-label>Valor deste pagamento (R$)</mat-label>
+              <input
+                matInput
+                id="pagamento-valor"
+                type="number"
+                min="0.01"
+                step="0.01"
+                [max]="d.semPagamento"
+                [(ngModel)]="valor"
+                (ngModelChange)="opcoes.set(null); escolhida.set(null)"
+              />
+            </mat-form-field>
+            <button mat-stroked-button (click)="verFormas()" [disabled]="ocupado()">
+              Ver formas de pagamento
+            </button>
+            <button mat-button (click)="novo.set(false)">Voltar</button>
+          </div>
+          <p class="nota">
+            Para pagamento misto (ex.: parte no PIX e parte no cartão), registre um pagamento para
+            cada parte.
+          </p>
+          @if (opcoes(); as s) {
+            <table class="parcelas">
+              <thead>
+                <tr>
+                  <th>Forma</th>
+                  <th>Parcelas</th>
+                  <th class="num">Total</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (op of s.opcoes; track $index) {
+                  <tr [class.escolhida]="escolhida() === op">
+                    <td>{{ rotuloOpcao(op) }}</td>
+                    <td>{{ resumoParcelas(op.valoresParcelas) }}</td>
+                    <td class="num">R$ {{ op.valorCobrado | number: '1.2-2' : 'pt-BR' }}</td>
+                    <td class="num">
+                      <button
+                        mat-button
+                        [attr.data-testid]="'escolher-' + rotuloOpcao(op)"
+                        (click)="escolhida.set(op)"
+                      >
+                        Escolher
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="nota">
+                      Nenhuma taxa vigente configurada (Configurações → Financeiro).
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          @if (escolhida(); as op) {
+            <div class="linha-form">
+              <span>
+                <strong>{{ rotuloOpcao(op) }}</strong>: paciente paga R$
+                {{ op.valorCobrado | number: '1.2-2' : 'pt-BR' }}
+                ({{ resumoParcelas(op.valoresParcelas) }})
+              </span>
+              @if (op.forma === 'BOLETO') {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="curto">
+                  <mat-label>{{ op.carne ? '1º vencimento' : 'Vencimento' }}</mat-label>
+                  <input
+                    matInput
+                    id="pagamento-vencimento"
+                    type="date"
+                    [min]="hoje"
+                    [(ngModel)]="primeiroVencimento"
+                  />
+                </mat-form-field>
+              }
+              <button mat-flat-button (click)="registrar()" [disabled]="ocupado()">
+                Confirmar pagamento
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+  @if (erro(); as e) {
+    <p class="alerta erro" role="alert">{{ e }}</p>
+  }
+</section>

@@ -588,6 +588,16 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Simulação** só de leitura (nada é gravado; o pagamento — etapa 4 — guarda o snapshot): para cada forma com **taxa vigente hoje** (PIX, dinheiro, débito, crédito 1x–12x, boleto à vista, carnê 2x–12x), mostra total, taxa (e juros) e parcelas. Botão **"Simular pagamento"** no orçamento (aberto ou fechado) — avisa quando há desconto esperando o MASTER. Também há a simulação de um valor avulso pela API (`GET /api/v1/financeiro/simulacao?valor=`), ainda sem tela. Recepção (ADMIN) e MASTER; a simulação do orçamento fica na auditoria como consulta do orçamento.
 - Correção no CONTEXTO §8.3: no exemplo com 10% de desconto as parcelas são **319,56 + 319,56 + 319,55** (a tabela dizia 319,57 + 2×319,55, que não segue a regra de distribuir os centavos nas primeiras parcelas).
 
+**D-130 — Fase 5, etapa 4: pagamento com snapshot, pagamento misto e carnê** · 2026-12-04 · Detalha D-010, D-035, D-126, D-129
+- **Pagamento** só em orçamento **fechado**. Vários por orçamento = **pagamento misto**: cada um cobre uma parte (a "base"); a soma das partes dos pagamentos ativos nunca passa do total do orçamento (o orçamento fica travado durante o registro). A tela escolhe a forma pela simulação do valor daquela parte.
+- **Snapshot** em cada pagamento: taxa usada (id, %, valor fixo, provedor), modo de cálculo e juros do carnê do dia, além do valor cobrado, taxa e juros. Mudar a configuração depois não muda pagamentos já registrados.
+- **PIX, dinheiro, débito e crédito** nascem **quitados** (no crédito a operadora assume o parcelamento; as parcelas aparecem só como informação). **Boleto à vista e carnê** (2 a 12) têm parcelas com **vencimento mensal** a partir do primeiro vencimento (hoje ou depois; mesmo dia do mês ou o último dia do mês). Parcela **atrasada** é calculada na consulta (pendente e vencida), sem job.
+- **Recebimento** de boleto/carnê: paga primeiro a parcela em aberto mais antiga; o que passar **abate as últimas parcelas** (D-035 — o carnê termina antes; sem desconto). Pode ser parcial. Situação do pagamento: a receber → recebendo → quitado.
+- **Cancelar** (nada recebido): recepção ou MASTER, com motivo; as parcelas são canceladas. **Estornar** (já houve recebimento): **só o MASTER**, com motivo; gera um lançamento de **estorno** do valor recebido (nada é apagado). Pagamento cancelado/estornado libera a parte do orçamento para outro pagamento. Orçamento com pagamento ativo não pode ser cancelado.
+- **Lançamentos** (recebimentos por parcela e estornos) numa tabela **somente inclusão**; consultar, registrar, receber, cancelar e estornar são auditados.
+- Tabelas `pagamento`, `parcela` e `lancamento_pagamento` (V31, só `CREATE`).
+- Ainda não: geração do boleto em si (banco/gateway — Fase 7), recibo, repasse ao profissional e relatórios (etapa 5). Estorno só pelo MASTER é escolha inicial, a confirmar com a clínica.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

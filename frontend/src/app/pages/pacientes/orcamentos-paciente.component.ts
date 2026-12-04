@@ -24,6 +24,7 @@ import {
 import { AgendaService } from '../../core/services/agenda.service';
 import { AuthService } from '../../core/services/auth.service';
 import { FinanceiroService } from '../../core/services/financeiro.service';
+import { PagamentosOrcamentoComponent } from './pagamentos-orcamento.component';
 
 interface FormItem {
   categoriaId: string;
@@ -62,6 +63,7 @@ const ITEM_VAZIO: FormItem = {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    PagamentosOrcamentoComponent,
   ],
   templateUrl: './orcamentos-paciente.component.html',
   styleUrl: './orcamentos-paciente.component.scss',

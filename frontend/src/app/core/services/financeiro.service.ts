@@ -8,6 +8,7 @@ import {
   MomentoRepasseCarne,
   NovoItemOrcamento,
   Orcamento,
+  PagamentosOrcamento,
   Repasse,
   SimulacaoPagamento,
   Taxa,
@@ -128,6 +129,46 @@ export class FinanceiroService {
   simular(valor: number): Observable<SimulacaoPagamento> {
     return this.http.get<SimulacaoPagamento>('/api/v1/financeiro/simulacao', {
       params: { valor: valor.toFixed(2) },
+    });
+  }
+
+  // --- pagamentos (D-130) ---
+
+  pagamentos(orcamentoId: string): Observable<PagamentosOrcamento> {
+    return this.http.get<PagamentosOrcamento>(`/api/v1/orcamentos/${orcamentoId}/pagamentos`);
+  }
+
+  registrarPagamento(
+    orcamentoId: string,
+    pagamento: {
+      forma: FormaPagamento;
+      numeroParcelas: number;
+      valor: number;
+      primeiroVencimento: string | null;
+    },
+  ): Observable<PagamentosOrcamento> {
+    return this.http.post<PagamentosOrcamento>(
+      `/api/v1/orcamentos/${orcamentoId}/pagamentos`,
+      pagamento,
+    );
+  }
+
+  /** Boleto/carnê: valor maior que a parcela adianta (abate as últimas). */
+  receber(
+    pagamentoId: string,
+    valor: number,
+    observacao: string | null,
+  ): Observable<PagamentosOrcamento> {
+    return this.http.post<PagamentosOrcamento>(`/api/v1/pagamentos/${pagamentoId}/recebimentos`, {
+      valor,
+      observacao,
+    });
+  }
+
+  /** Cancela (nada recebido) ou estorna (já recebido — só o MASTER). */
+  cancelarPagamento(pagamentoId: string, motivo: string): Observable<PagamentosOrcamento> {
+    return this.http.post<PagamentosOrcamento>(`/api/v1/pagamentos/${pagamentoId}/cancelar`, {
+      motivo,
     });
   }
 }

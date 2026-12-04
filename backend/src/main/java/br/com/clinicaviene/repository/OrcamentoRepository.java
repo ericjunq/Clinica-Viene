@@ -1,11 +1,13 @@
 package br.com.clinicaviene.repository;
 
 import br.com.clinicaviene.entity.Orcamento;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -27,4 +29,9 @@ public interface OrcamentoRepository extends JpaRepository<Orcamento, UUID> {
               and i.descontoSituacao = br.com.clinicaviene.enums.SituacaoDesconto.AGUARDANDO_APROVACAO
             order by o.atualizadoEm""")
     List<Orcamento> comDescontoAguardando();
+
+    /** Trava o orçamento até o fim da transação: dois pagamentos ao mesmo tempo não passam do total (D-130). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Orcamento o where o.id = :id")
+    Optional<Orcamento> travar(@Param("id") UUID id);
 }

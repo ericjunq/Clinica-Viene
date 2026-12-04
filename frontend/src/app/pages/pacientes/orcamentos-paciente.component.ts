@@ -15,8 +15,11 @@ import {
   ItemOrcamento,
   Orcamento,
   ROTULO_SITUACAO_DESCONTO,
+  SimulacaoPagamento,
   TipoDesconto,
   previaDesconto,
+  resumoParcelas,
+  rotuloOpcao,
 } from '../../core/models/financeiro.model';
 import { AgendaService } from '../../core/services/agenda.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -72,6 +75,10 @@ export class OrcamentosPacienteComponent implements OnInit {
   readonly pacienteId = input.required<string>();
 
   protected readonly rotuloDesconto = ROTULO_SITUACAO_DESCONTO;
+  protected readonly rotuloOpcao = rotuloOpcao;
+  protected readonly resumoParcelas = resumoParcelas;
+  /** Simulação de pagamento aberta por orçamento (D-129). */
+  protected readonly simulacoes = signal<Record<string, SimulacaoPagamento>>({});
   protected readonly ehMaster = computed(() => this.usuario()?.perfil === 'MASTER');
   protected readonly orcamentos = signal<Orcamento[]>([]);
   protected readonly profissionais = signal<Profissional[]>([]);
@@ -217,6 +224,30 @@ export class OrcamentosPacienteComponent implements OnInit {
     );
   }
 
+  /** Mostra (ou esconde) o total, a taxa e as parcelas de cada forma de pagamento — para o paciente decidir. */
+  protected simular(o: Orcamento): void {
+    if (this.simulacoes()[o.id]) {
+      this.simulacoes.update((atual) => {
+        const resto = { ...atual };
+        delete resto[o.id];
+        return resto;
+      });
+      return;
+    }
+    this.ocupado.set(true);
+    this.erro.set(null);
+    this.financeiro.simularOrcamento(o.id).subscribe({
+      next: (s) => {
+        this.ocupado.set(false);
+        this.simulacoes.update((atual) => ({ ...atual, [o.id]: s }));
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.erro.set(mensagemDeErro(e));
+      },
+    });
+  }
+
   private executar(
     pedido: Observable<unknown>,
     sucesso: string,
@@ -240,7 +271,11 @@ export class OrcamentosPacienteComponent implements OnInit {
 
   private carregar(): void {
     this.financeiro.orcamentosDoPaciente(this.pacienteId()).subscribe({
-      next: (lista) => this.orcamentos.set(lista),
+      next: (lista) => {
+        this.orcamentos.set(lista);
+        // os itens podem ter mudado: a simulação antiga não vale mais
+        this.simulacoes.set({});
+      },
       error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
     });
   }

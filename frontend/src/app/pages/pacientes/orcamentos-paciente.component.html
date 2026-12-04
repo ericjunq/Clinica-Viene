@@ -233,19 +233,89 @@
         </form>
       }
 
-      @if (o.situacao === 'ABERTO' && editando()?.orcamentoId !== o.id) {
+      @if (o.situacao !== 'CANCELADO' && editando()?.orcamentoId !== o.id) {
         <div class="acoes-orcamento">
-          <button mat-stroked-button (click)="abrirItem(o, null)">Incluir procedimento</button>
-          <button
-            mat-flat-button
-            (click)="fechar(o)"
-            [disabled]="ocupado() || !o.itens.length || o.aguardandoAprovacao"
-          >
-            Fechar orçamento
-          </button>
-          <button mat-button (click)="cancelando.set(o.id); motivoCancelamento = ''">
-            Cancelar orçamento
-          </button>
+          @if (o.situacao === 'ABERTO') {
+            <button mat-stroked-button (click)="abrirItem(o, null)">Incluir procedimento</button>
+            <button
+              mat-flat-button
+              (click)="fechar(o)"
+              [disabled]="ocupado() || !o.itens.length || o.aguardandoAprovacao"
+            >
+              Fechar orçamento
+            </button>
+          }
+          @if (o.itens.length) {
+            <button
+              mat-stroked-button
+              (click)="simular(o)"
+              [disabled]="ocupado()"
+              [attr.aria-expanded]="!!simulacoes()[o.id]"
+            >
+              <mat-icon fontSet="material-symbols-outlined">calculate</mat-icon>
+              {{ simulacoes()[o.id] ? 'Esconder simulação' : 'Simular pagamento' }}
+            </button>
+          }
+          @if (o.situacao === 'ABERTO') {
+            <button mat-button (click)="cancelando.set(o.id); motivoCancelamento = ''">
+              Cancelar orçamento
+            </button>
+          }
+        </div>
+      }
+      @if (simulacoes()[o.id]; as s) {
+        <div class="simulacao" data-testid="simulacao-pagamento">
+          <p class="nota">
+            Valor a receber: <strong>R$ {{ s.base | number: '1.2-2' : 'pt-BR' }}</strong> ·
+            {{
+              s.modoCalculo === 'GARANTIR_LIQUIDO'
+                ? 'a taxa da forma de pagamento entra no total (a clínica recebe o valor cheio)'
+                : 'taxa somada por cima do valor'
+            }}
+          </p>
+          @if (s.aguardandoAprovacao) {
+            <p class="alerta" role="status">
+              Há desconto esperando o MASTER: os valores podem mudar.
+            </p>
+          }
+          <table class="itens">
+            <thead>
+              <tr>
+                <th>Forma</th>
+                <th>Parcelas</th>
+                <th class="num">Total</th>
+                <th class="num">Taxa</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (op of s.opcoes; track $index) {
+                <tr [attr.data-testid]="'opcao-' + rotuloOpcao(op)">
+                  <td>{{ rotuloOpcao(op) }}</td>
+                  <td>{{ resumoParcelas(op.valoresParcelas) }}</td>
+                  <td class="num">R$ {{ op.valorCobrado | number: '1.2-2' : 'pt-BR' }}</td>
+                  <td class="num">
+                    R$ {{ op.valorTaxa | number: '1.2-2' : 'pt-BR' }}
+                    <div class="nota">
+                      {{ op.percentualTaxa | number: '1.0-2' : 'pt-BR' }}%
+                      @if (op.valorFixo > 0) {
+                        + R$ {{ op.valorFixo | number: '1.2-2' : 'pt-BR'
+                        }}{{ op.carne ? ' por boleto' : '' }}
+                      }
+                      @if (op.valorJuros > 0) {
+                        · juros R$ {{ op.valorJuros | number: '1.2-2' : 'pt-BR' }}
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="nota">
+                    Nenhuma taxa vigente configurada (Configurações → Financeiro).
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       }
       @if (cancelando() === o.id) {

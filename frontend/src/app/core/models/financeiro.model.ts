@@ -201,3 +201,53 @@ export function arredondarMeioParaPar(v: number): number {
   else r = base % 2 === 0 ? base : base + 1;
   return r / 100;
 }
+
+// --- simulação de pagamento (D-129) ---
+
+export interface OpcaoPagamento {
+  forma: FormaPagamento;
+  numeroParcelas: number;
+  /** Boleto próprio parcelado: um boleto por mês. */
+  carne: boolean;
+  percentualTaxa: number;
+  valorFixo: number;
+  valorCobrado: number;
+  valorTaxa: number;
+  valorJuros: number;
+  /** Somam exatamente o valor cobrado; as maiores (centavo a mais) vêm primeiro. */
+  valoresParcelas: number[];
+}
+
+export interface SimulacaoPagamento {
+  orcamentoId: string | null;
+  base: number;
+  modoCalculo: ModoCalculo;
+  jurosCarneMensal: number;
+  aguardandoAprovacao: boolean;
+  opcoes: OpcaoPagamento[];
+}
+
+/** "PIX", "Crédito 3x", "Boleto à vista", "Carnê 3x". */
+export function rotuloOpcao(o: OpcaoPagamento): string {
+  if (o.carne) return `Carnê ${o.numeroParcelas}x`;
+  if (o.forma === 'BOLETO') return 'Boleto à vista';
+  return rotuloTaxa(o.forma, o.numeroParcelas);
+}
+
+const REAIS = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Parcelas agrupadas: "R$ 355,07 + 2× R$ 355,06", "12× R$ 95,13", "R$ 1.000,00". */
+export function resumoParcelas(valores: number[]): string {
+  const grupos: { valor: number; vezes: number }[] = [];
+  for (const v of valores) {
+    const ultimo = grupos.at(-1);
+    if (ultimo && ultimo.valor === v) ultimo.vezes++;
+    else grupos.push({ valor: v, vezes: 1 });
+  }
+  return grupos
+    .map((g) => `${g.vezes > 1 ? `${g.vezes}× ` : ''}R$ ${REAIS.format(g.valor)}`)
+    .join(' + ');
+}

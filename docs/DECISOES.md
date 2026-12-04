@@ -582,6 +582,12 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - Tabelas `orcamento` e `item_orcamento` (V30, só `CREATE`), com checagens no banco (desconto ≤ valor, final = valor − desconto, motivo quando há desconto).
 - Ainda não: validade do orçamento, ligar itens a consultas/procedimentos do prontuário e a cobrança (próximas etapas).
 
+**D-129 — Fase 5, etapa 3: calculadora e simulação do pagamento** · 2026-12-04 · Detalha D-010, D-035, D-036, D-126
+- **Calculadora** (`CalculadoraPagamento`) com as fórmulas do CONTEXTO §8.3: `GARANTIR_LIQUIDO` (padrão) e `ACRESCIMO_SIMPLES`, meio para o par, 2 casas; parcelas truncadas no centavo e os centavos que sobram vão um em cada, **nas primeiras parcelas** (a soma é exatamente o total).
+- **Carnê próprio** (boleto por mês, 2 a 12 parcelas): usa a taxa do **boleto à vista** vigente para cada boleto — o % sobre o total e o **valor fixo uma vez por boleto**. Juros do carnê 0% = divisão simples; acima de 0% = **tabela Price** (parcelas iguais) sobre o valor com a taxa, com os juros mostrados à parte. Tarifa real do boleto e juros seguem A CONFIRMAR (D-036).
+- **Simulação** só de leitura (nada é gravado; o pagamento — etapa 4 — guarda o snapshot): para cada forma com **taxa vigente hoje** (PIX, dinheiro, débito, crédito 1x–12x, boleto à vista, carnê 2x–12x), mostra total, taxa (e juros) e parcelas. Botão **"Simular pagamento"** no orçamento (aberto ou fechado) — avisa quando há desconto esperando o MASTER. Também há a simulação de um valor avulso pela API (`GET /api/v1/financeiro/simulacao?valor=`), ainda sem tela. Recepção (ADMIN) e MASTER; a simulação do orçamento fica na auditoria como consulta do orçamento.
+- Correção no CONTEXTO §8.3: no exemplo com 10% de desconto as parcelas são **319,56 + 319,56 + 319,55** (a tabela dizia 319,57 + 2×319,55, que não segue a regra de distribuir os centavos nas primeiras parcelas).
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

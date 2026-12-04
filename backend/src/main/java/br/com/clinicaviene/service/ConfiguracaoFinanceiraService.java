@@ -120,6 +120,17 @@ public class ConfiguracaoFinanceiraService {
                 .findFirst();
     }
 
+    /** A taxa que vale hoje para cada forma + nº de parcelas configurada (para a simulação — D-129). */
+    @Transactional(readOnly = true)
+    public List<ConfiguracaoTaxa> taxasVigentesHoje() {
+        LocalDate hoje = hoje();
+        Set<String> vistas = new HashSet<>();
+        return taxaRepository.findAllByOrderByFormaAscParcelasAscVigenciaInicioDescCriadoEmDesc().stream()
+                .filter(t -> !t.getVigenciaInicio().isAfter(hoje))
+                .filter(t -> vistas.add(t.getForma() + ":" + t.getParcelas()))
+                .toList();
+    }
+
     // --- repasses ---
 
     @Transactional(readOnly = true)

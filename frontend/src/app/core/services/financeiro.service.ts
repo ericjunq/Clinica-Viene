@@ -9,6 +9,7 @@ import {
   NovoItemOrcamento,
   Orcamento,
   Repasse,
+  SimulacaoPagamento,
   Taxa,
 } from '../models/financeiro.model';
 
@@ -114,5 +115,19 @@ export class FinanceiroService {
 
   descontosAguardando(): Observable<Orcamento[]> {
     return this.http.get<Orcamento[]>('/api/v1/orcamentos/descontos-aguardando');
+  }
+
+  // --- simulação de pagamento (D-129) ---
+
+  /** Total, taxa e parcelas de cada forma com taxa vigente, para o total do orçamento. */
+  simularOrcamento(orcamentoId: string): Observable<SimulacaoPagamento> {
+    return this.http.get<SimulacaoPagamento>(`/api/v1/orcamentos/${orcamentoId}/simulacao`);
+  }
+
+  /** Calculadora avulsa: simula um valor qualquer. */
+  simular(valor: number): Observable<SimulacaoPagamento> {
+    return this.http.get<SimulacaoPagamento>('/api/v1/financeiro/simulacao', {
+      params: { valor: valor.toFixed(2) },
+    });
   }
 }

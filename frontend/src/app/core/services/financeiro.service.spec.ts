@@ -70,4 +70,18 @@ describe('FinanceiroService', () => {
       .flush({ taxas: 16, repasses: 8, configuracaoGeral: true });
     expect((await exemplo).taxas).toBe(16);
   });
+
+  it('simula o orçamento e um valor avulso (D-129)', async () => {
+    const doOrcamento = firstValueFrom(servico.simularOrcamento('o1'));
+    http.expectOne({ method: 'GET', url: '/api/v1/orcamentos/o1/simulacao' }).flush({ opcoes: [] });
+    await doOrcamento;
+
+    const avulsa = firstValueFrom(servico.simular(1000));
+    const req = http.expectOne(
+      (r) => r.method === 'GET' && r.url === '/api/v1/financeiro/simulacao',
+    );
+    expect(req.request.params.get('valor')).toBe('1000.00');
+    req.flush({ opcoes: [] });
+    await avulsa;
+  });
 });

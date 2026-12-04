@@ -180,14 +180,15 @@ valorClinica        = base − valorProfissional
 - Modo de cálculo configurável: `GARANTIR_LIQUIDO` (padrão) ou `ACRESCIMO_SIMPLES` (`valorCobrado = base × (1 + taxa%)`), guardado no snapshot.
 - Arredondamento: `HALF_EVEN`, 2 casas. A soma das parcelas é **exatamente** igual ao `valorCobrado`.
 - Se `valorClinica` ficar negativo ou abaixo de um limite configurável (desconto alto) → alerta e exige aprovação do MASTER.
-- O valor total, a taxa, o valor por parcela e a quantidade de parcelas **são exibidos ao paciente antes** de confirmar.
+- O valor total, a taxa, o valor por parcela e a quantidade de parcelas **são exibidos ao paciente antes** de confirmar: botão **"Simular pagamento"** no orçamento, com cada forma que tem taxa vigente hoje (D-129).
+- **Carnê próprio** (boleto mensal, 2 a 12 parcelas): taxa do boleto à vista em cada boleto (o % sobre o total; o valor fixo uma vez por boleto). Juros do carnê 0% → divisão simples; acima de 0% → tabela Price (parcelas iguais), juros mostrados à parte (D-129).
 
 **Exemplos (taxas de referência da §8.5):**
 
 | Caso | Base | Cobrado | Parcelas | Taxa operadora | Clínica recebe | Profissional (60%) | Clínica fica |
 |---|---|---|---|---|---|---|---|
 | Implante R$ 1.000, crédito 3x (6,12%) | 1.000,00 | 1.065,19 | 355,07 + 2×355,06 | 65,19 | 1.000,00 | 600,00 | 400,00 |
-| Mesmo, com 10% de desconto | 900,00 | 958,67 | 319,57 + 2×319,55 | 58,67 | 900,00 | 600,00 | 300,00 |
+| Mesmo, com 10% de desconto | 900,00 | 958,67 | 2×319,56 + 319,55 | 58,67 | 900,00 | 600,00 | 300,00 |
 | Implante R$ 1.000, crédito 12x (12,40%) | 1.000,00 | 1.141,55 | 11×95,13 + 95,12 | 141,55 | 1.000,00 | 600,00 | 400,00 |
 
 (Comparação: no modo antigo "somar por cima", 3x daria R$ 1.061,20 cobrados e a operadora levaria R$ 64,95 → clínica receberia R$ 996,25, não R$ 1.000.)

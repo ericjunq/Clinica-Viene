@@ -27,7 +27,8 @@ interface FormItem {
   descricao: string;
   profissionalId: string;
   valorProcedimento: number | null;
-  descontoTipo: TipoDesconto | null;
+  /** 'NENHUM' em vez de null: o seletor mostra "Sem desconto" escolhido (o rótulo não cobre o campo). */
+  descontoTipo: TipoDesconto | 'NENHUM';
   desconto: number | null;
   descontoMotivo: string;
 }
@@ -37,7 +38,7 @@ const ITEM_VAZIO: FormItem = {
   descricao: '',
   profissionalId: '',
   valorProcedimento: null,
-  descontoTipo: null,
+  descontoTipo: 'NENHUM',
   desconto: null,
   descontoMotivo: '',
 };
@@ -133,7 +134,7 @@ export class OrcamentosPacienteComponent implements OnInit {
           descricao: item.descricao ?? '',
           profissionalId: item.profissionalId,
           valorProcedimento: item.valorProcedimento,
-          descontoTipo: item.descontoTipo,
+          descontoTipo: item.descontoTipo ?? 'NENHUM',
           desconto:
             item.descontoTipo === 'PERCENTUAL' ? item.descontoPercentual : item.descontoInformado,
           descontoMotivo: item.descontoMotivo ?? '',

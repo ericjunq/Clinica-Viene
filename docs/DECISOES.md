@@ -561,7 +561,7 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 
 **D-126 — Fase 5 (financeiro): decisões do autor** · 2026-12-04 · Resolve D-012, D-038, D-048 (taxas/repasses), D-015/D-036 (provisório), D-070 (repasses); detalha D-035
 - **Base do repasse (D-012)**: o % do profissional incide **só sobre o valor do procedimento** (cheio), independente de desconto e taxa — a clínica arca com o desconto.
-- **Carnê/boleto próprio (D-035)**: boletos **mensais, um por parcela**. O paciente pode **pagar um valor maior para adiantar** ou **quitar parcelas futuras** antes do vencimento (detalhe da regra de abatimento a confirmar — ver Q-018). Proposta para o repasse nesse caso: **proporcional ao que entra** — cada parcela paga libera a parte do profissional; parcela em atraso não gera repasse até ser paga.
+- **Carnê/boleto próprio (D-035)**: boletos **mensais, um por parcela**. O paciente pode **pagar um valor maior para adiantar** ou **quitar parcelas futuras** antes do vencimento O valor excedente **abate as últimas parcelas** (o carnê termina antes; o paciente segue pagando todo mês) — *observação do autor: regra a rever com a clínica*. Adiantar **não dá desconto** (valor cheio; o carnê próprio está com juros de 0%). **Momento do repasse** nesse caso ainda A CONFIRMAR (o autor vai ver como a clínica faz hoje): implementar **configurável** — `CONFORME_PAGAMENTO` (padrão: cada parcela paga ou adiantada libera a parte do profissional; atraso não gera repasse) ou `NA_CONTRATACAO` (parte inteira quando o orçamento é fechado).
 - **Limite de desconto sem aprovação (D-038)**: configurável **só pelo MASTER e pelo DEV**; valor inicial 10%.
 - **Taxas da maquininha e do boleto (D-015, D-036)**: começa com a **tabela de referência** (CONTEXTO §8.5); configurável **só pelo MASTER e pelo DEV**, com vigência (mudar não altera pagamentos já feitos — snapshot). Provedor real continua a confirmar.
 - **Carga inicial (D-048)**: taxas e repasses entram por **botão "carregar exemplo"** do MASTER/DEV, como termos e categorias — sem migration de `INSERT`.
@@ -617,7 +617,7 @@ Recusada em favor da conferência posterior (D-125): a espera por aprovação tr
 **D-012 — Base do repasse ao profissional** · ~~A CONFIRMAR~~ → decidida em 2026-12-04: valor cheio do procedimento (D-126) · 2026-11-26
 Regra provisória: `valorProfissional = valorProcedimento (cheio) × %profissional`, independente de desconto e taxa. Consequência: **a clínica arca integralmente com o desconto**. Implementar configurável (`BASE_REPASSE = VALOR_PROCEDIMENTO | VALOR_COM_DESCONTO`).
 
-**D-035 — Momento do repasse em pagamentos parcelados próprios (boleto/carnê)** · A CONFIRMAR (proposta na D-126: proporcional às parcelas pagas; adiantamento em Q-018)
+**D-035 — Momento do repasse em pagamentos parcelados próprios (boleto/carnê)** · A CONFIRMAR (o autor vai ver como a clínica faz; implementado configurável — D-126)
 Repasse integral na contratação ou proporcional às parcelas recebidas? O que acontece em inadimplência?
 
 **D-015 — Provedor da maquininha e tabela real de taxas** · A CONFIRMAR

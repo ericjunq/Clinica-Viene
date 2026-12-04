@@ -23,4 +23,4 @@ O monograma "V" do sistema é um desenho em SVG que reproduz o logo das imagens.
 
 **Q-014 — resolvida em 2026-11-30**: só o DEV cria ou promove a MASTER; o MASTER solicita ao DEV por uma seção em Usuários (D-114). Ativar/desativar MASTER segue como estava (D-067).
 
-**Q-018 — resolvida em parte em 2026-12-04** (D-126): excedente abate as últimas parcelas (anotado para rever com a clínica); sem desconto no adiantamento. **Em aberto:** quando o profissional recebe o repasse no carnê próprio (conforme o paciente paga, ou tudo na contratação) — o autor vai ver como a clínica faz hoje; até lá fica configurável, com padrão "conforme o paciente paga".
+**Q-018 — resolvida em parte em 2026-12-04** (D-126): excedente abate as últimas parcelas (anotado para rever com a clínica); sem desconto no adiantamento. **Em aberto:** quando o profissional recebe o repasse no carnê próprio (conforme o paciente paga, ou tudo na contratação) — o autor vai ver como a clínica faz hoje; até lá fica configurável, com padrão "conforme o paciente paga" (implementado na D-131).

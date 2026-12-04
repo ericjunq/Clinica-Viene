@@ -9,6 +9,9 @@ import {
   NovoItemOrcamento,
   Orcamento,
   PagamentosOrcamento,
+  RelatorioFinanceiro,
+  RepassesDoProfissional,
+  ResumoRepasse,
   Repasse,
   SimulacaoPagamento,
   Taxa,
@@ -60,6 +63,7 @@ export class FinanceiroService {
     modoCalculo: ModoCalculo;
     momentoRepasseCarne: MomentoRepasseCarne;
     jurosCarneMensal: number;
+    adminPodeEstornar: boolean;
   }): Observable<ConfiguracaoFinanceira> {
     return this.http.put<ConfiguracaoFinanceira>(`${this.config}/geral`, geral);
   }
@@ -169,6 +173,33 @@ export class FinanceiroService {
   cancelarPagamento(pagamentoId: string, motivo: string): Observable<PagamentosOrcamento> {
     return this.http.post<PagamentosOrcamento>(`/api/v1/pagamentos/${pagamentoId}/cancelar`, {
       motivo,
+    });
+  }
+
+  // --- repasses e relatório (D-131, só o MASTER) ---
+
+  repassesPorProfissional(): Observable<ResumoRepasse[]> {
+    return this.http.get<ResumoRepasse[]>('/api/v1/financeiro/repasses');
+  }
+
+  repassesDoProfissional(profissionalId: string): Observable<RepassesDoProfissional> {
+    return this.http.get<RepassesDoProfissional>(`/api/v1/financeiro/repasses/${profissionalId}`);
+  }
+
+  /** Paga ao profissional tudo o que está liberado. */
+  acertarRepasse(
+    profissionalId: string,
+    observacao: string | null,
+  ): Observable<RepassesDoProfissional> {
+    return this.http.post<RepassesDoProfissional>(
+      `/api/v1/financeiro/repasses/${profissionalId}/acertos`,
+      { observacao },
+    );
+  }
+
+  relatorio(inicio: string, fim: string): Observable<RelatorioFinanceiro> {
+    return this.http.get<RelatorioFinanceiro>('/api/v1/financeiro/relatorio', {
+      params: { inicio, fim },
     });
   }
 }

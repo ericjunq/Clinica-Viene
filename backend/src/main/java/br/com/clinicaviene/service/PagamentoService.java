@@ -52,7 +52,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Pagamentos de um orçamento fechado (CONTEXTO §8.1–8.4, D-130): pagamento misto (cada pagamento cobre uma parte), com
  * snapshot da taxa vigente; PIX, dinheiro, débito e crédito quitados no registro; boleto à vista e carnê acompanhados
  * parcela a parcela, com adiantamento que abate as últimas parcelas (D-035). Cancelar sem nada recebido: recepção ou
- * MASTER; estornar o que foi recebido: só o MASTER. Tudo auditado; recebimentos e estornos em lançamentos (somente
+ * MASTER; estornar o que foi recebido: o MASTER (a recepção só com a permissão ligada — D-131). Cada pagamento gera os
+ * repasses dos itens (D-131). Tudo auditado; recebimentos e estornos em lançamentos (somente
  * inclusão).
  */
 @Service
@@ -68,6 +69,7 @@ public class PagamentoService {
     private final OrcamentoRepository orcamentoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ConfiguracaoFinanceiraService configuracaoFinanceira;
+    private final RepasseService repasseService;
     private final AuditoriaService auditoriaService;
     private final AgendaProperties agenda;
     private final Clock clock;
@@ -129,6 +131,7 @@ public class PagamentoService {
             lancamentoRepository.save(new LancamentoPagamento(
                     p.getId(), null, TipoLancamento.RECEBIMENTO, p.getValorCobrado(), null, ator.id(), agora));
         }
+        repasseService.gerar(o, p, agora);
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(), AcaoAuditoria.PAGAMENTO_REGISTRADO, ENTIDADE, p.getId().toString(),
                 forma + " " + n + "x, base " + p.getBase() + ", cobrado " + p.getValorCobrado()));
@@ -146,6 +149,7 @@ public class PagamentoService {
             lancamentoRepository.save(new LancamentoPagamento(
                     p.getId(), a.parcela().getId(), TipoLancamento.RECEBIMENTO, a.valor(), obs, ator.id(), agora));
         }
+        repasseService.acompanharRecebimento(p, agora);
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(), AcaoAuditoria.PAGAMENTO_RECEBIDO, ENTIDADE, p.getId().toString(), "valor " + valor));
         return resposta(orcamento(p.getOrcamentoId()));
@@ -156,12 +160,15 @@ public class PagamentoService {
     public PagamentosOrcamentoResponse cancelar(UUID pagamentoId, String motivo, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
         Pagamento p = pagamento(pagamentoId);
-        if (p.getValorRecebido().signum() > 0 && p.getSituacao().ativo() && !ator.eh(Perfil.MASTER)) {
+        // estornar o que já foi recebido: o MASTER; a recepção só com a permissão ligada (D-131)
+        if (p.getValorRecebido().signum() > 0 && p.getSituacao().ativo() && !ator.eh(Perfil.MASTER)
+                && !configuracaoFinanceira.adminPodeEstornar()) {
             throw new AccessDeniedException("Só o MASTER estorna um pagamento já recebido");
         }
         Instant agora = agora();
         String m = motivo.trim();
         BigDecimal estornado = p.cancelar(m, ator.id(), agora);
+        repasseService.cancelar(p, agora);
         if (estornado.signum() > 0) {
             lancamentoRepository.save(new LancamentoPagamento(
                     p.getId(), null, TipoLancamento.ESTORNO, estornado, m, ator.id(), agora));

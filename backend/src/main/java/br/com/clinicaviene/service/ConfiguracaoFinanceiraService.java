@@ -12,6 +12,7 @@ import br.com.clinicaviene.dto.TaxaResponse;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.CategoriaProcedimento;
 import br.com.clinicaviene.entity.ConfiguracaoFinanceira;
+import br.com.clinicaviene.entity.ConfiguracaoPermissaoFinanceira;
 import br.com.clinicaviene.entity.ConfiguracaoRepasse;
 import br.com.clinicaviene.entity.ConfiguracaoTaxa;
 import br.com.clinicaviene.entity.Usuario;
@@ -26,6 +27,7 @@ import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.CategoriaProcedimentoRepository;
 import br.com.clinicaviene.repository.ConfiguracaoFinanceiraRepository;
+import br.com.clinicaviene.repository.ConfiguracaoPermissaoFinanceiraRepository;
 import br.com.clinicaviene.repository.ConfiguracaoRepasseRepository;
 import br.com.clinicaviene.repository.ConfiguracaoTaxaRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
@@ -69,6 +71,7 @@ public class ConfiguracaoFinanceiraService {
     private final ConfiguracaoTaxaRepository taxaRepository;
     private final ConfiguracaoRepasseRepository repasseRepository;
     private final ConfiguracaoFinanceiraRepository geralRepository;
+    private final ConfiguracaoPermissaoFinanceiraRepository permissaoRepository;
     private final CategoriaProcedimentoRepository categoriaRepository;
     private final UsuarioRepository usuarioRepository;
     private final AuditoriaService auditoriaService;
@@ -189,14 +192,23 @@ public class ConfiguracaoFinanceiraService {
     /** Para o orçamento e a cobrança (limite de desconto, modo de cálculo, repasse do carnê). */
     @Transactional(readOnly = true)
     public ConfiguracaoFinanceiraResponse geralVigente() {
+        boolean adminEstorna = adminPodeEstornar();
         return geralRepository.findFirstByOrderByCriadoEmDesc()
                 .map(g -> new ConfiguracaoFinanceiraResponse(
                         g.getLimiteDescontoPercentual(), g.getModoCalculo(), g.getMomentoRepasseCarne(),
                         g.getJurosCarneMensal(), true, nomes(Set.of(g.getCriadoPor())).get(g.getCriadoPor()),
-                        g.getCriadoEm()))
+                        g.getCriadoEm(), adminEstorna))
                 .orElseGet(() -> new ConfiguracaoFinanceiraResponse(
                         LIMITE_DESCONTO_PADRAO, ModoCalculo.GARANTIR_LIQUIDO, MomentoRepasseCarne.CONFORME_PAGAMENTO,
-                        JUROS_CARNE_PADRAO, false, null, null));
+                        JUROS_CARNE_PADRAO, false, null, null, adminEstorna));
+    }
+
+    /** A recepção (ADMIN) pode estornar pagamentos já recebidos? Padrão: não — só o MASTER (D-131). */
+    @Transactional(readOnly = true)
+    public boolean adminPodeEstornar() {
+        return permissaoRepository.findFirstByOrderByCriadoEmDesc()
+                .map(ConfiguracaoPermissaoFinanceira::isAdminPodeEstornar)
+                .orElse(false);
     }
 
     @Transactional
@@ -207,6 +219,13 @@ public class ConfiguracaoFinanceiraService {
                 pedido.jurosCarneMensal(), ator.id(), agora()));
         auditoriaService.registrar(RegistroAuditoria.sobre(
                 ator.id(), AcaoAuditoria.CONFIGURACAO_FINANCEIRA_ALTERADA, ENTIDADE, g.getId()));
+        if (pedido.adminPodeEstornar() != null && pedido.adminPodeEstornar() != adminPodeEstornar()) {
+            ConfiguracaoPermissaoFinanceira p = permissaoRepository.save(
+                    new ConfiguracaoPermissaoFinanceira(pedido.adminPodeEstornar(), ator.id(), agora()));
+            auditoriaService.registrar(new RegistroAuditoria(
+                    ator.id(), AcaoAuditoria.CONFIGURACAO_PERMISSAO_FINANCEIRA_ALTERADA, ENTIDADE, p.getId().toString(),
+                    "recepção pode estornar: " + (p.isAdminPodeEstornar() ? "sim" : "não")));
+        }
         return geralVigente();
     }
 

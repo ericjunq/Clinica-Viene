@@ -9,6 +9,7 @@ import java.time.Instant;
  * Configurações gerais vigentes.
  *
  * @param configurada {@code false} = ninguém salvou ainda; valem os valores padrão (D-126)
+ * @param adminPodeEstornar a recepção (ADMIN) também estorna pagamentos já recebidos (padrão: não — D-131)
  */
 public record ConfiguracaoFinanceiraResponse(
         BigDecimal limiteDescontoPercentual,
@@ -17,4 +18,5 @@ public record ConfiguracaoFinanceiraResponse(
         BigDecimal jurosCarneMensal,
         boolean configurada,
         String alteradoPor,
-        Instant alteradoEm) {}
+        Instant alteradoEm,
+        boolean adminPodeEstornar) {}

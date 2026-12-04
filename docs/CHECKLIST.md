@@ -7,7 +7,7 @@
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-12-04)
 Estado: **Fases 0–4 concluídas**, com CI verde (`b219623`). A Fase 2 aguarda só itens do autor (revisão dos textos, ZapSign). A Fase 4 (prontuário) fechou com vínculo + ficha de saúde (D-118), configuração por área (D-120), registro de atendimento e adendo (D-121), acesso de emergência com conferência do MASTER (D-122, D-125) e telas (D-123).
 
-**Em andamento: Fase 5 — Financeiro** (etapa 1, configurações — D-127; etapa 2, orçamento e desconto — D-128; etapa 3, calculadora e simulação — D-129; etapa 4, pagamentos — D-130; próxima: repasses e relatórios). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
+**Em andamento: Fase 5 — Financeiro** (etapa 1, configurações — D-127; etapa 2, orçamento e desconto — D-128; etapa 3, calculadora e simulação — D-129; etapa 4, pagamentos — D-130; etapa 5, repasses e relatório — D-131; Fase 5 implementada, pendente de confirmações da clínica: Q-018, D-015, D-036). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
@@ -222,9 +222,11 @@ Plano aprovado em 2026-11-30 (D-116).
 - [x] Simulação exibida ao paciente (total, taxa, nº e valor das parcelas): "Simular pagamento" no orçamento + `GET /api/v1/financeiro/simulacao` (D-129) — Vitest + `SimulacaoPagamentoIT` — **CI verde** (`76e4c8e`)
   - [ ] Tela da calculadora avulsa (valor qualquer) — só a API por enquanto
 - [x] Cancelamento e estorno (estorno só pelo MASTER, lançamento inverso) (D-130) — `PagamentoIT` — **CI verde** (`e4d14eb`)
-  - [ ] Confirmar com a clínica: estorno só pelo MASTER
-- [ ] `Repasse` (regra configurável — D-012/D-035 a confirmar)
-- [ ] Relatórios: recebido, em aberto, atrasado, repasses por profissional
+  - [x] Recepção estorna só com a permissão ligada pelo MASTER/DEV (pedido do autor) (D-131) — `RepasseIT` — implementado — testes pendentes de execução (CI)
+- [x] `Repasse` por pagamento e item (valor cheio × % × fração; liberação imediata, conforme o paciente paga ou na contratação — configurável até a Q-018) + acerto com crédito de estornos (V32) (D-131) — `RepasseTest`, `RepasseIT` — implementado — testes pendentes de execução (CI)
+  - [ ] Profissional ver os próprios repasses; recibo do acerto
+- [x] Relatórios: recebido, em aberto, atrasado, repasses por profissional — tela Financeiro do MASTER (D-131) — Vitest passou localmente; E2E implementado — testes pendentes de execução (CI)
+  - [ ] Exportar relatório (PDF/planilha)
 
 ## Fase 6 — Documentos e assinaturas
 - [ ] Interface `ProvedorAssinatura` + implementação interna (OTP + desenho + evidências)

@@ -3,6 +3,7 @@ package br.com.clinicaviene.repository;
 import br.com.clinicaviene.entity.Pagamento;
 import br.com.clinicaviene.enums.SituacaoPagamento;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -24,4 +25,6 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Pagamento p where p.id = :id")
     Optional<Pagamento> travar(@Param("id") UUID id);
+
+    List<Pagamento> findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThan(Instant inicio, Instant fim);
 }

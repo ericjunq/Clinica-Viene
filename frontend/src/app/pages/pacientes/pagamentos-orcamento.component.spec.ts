@@ -32,7 +32,7 @@ const CARNE_4X = {
 } as OpcaoPagamento;
 
 describe('PagamentosOrcamentoComponent (D-130)', () => {
-  function criar(dados: PagamentosOrcamento = VAZIO) {
+  function criar(dados: PagamentosOrcamento = VAZIO, permissaoEstorno = false) {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -41,6 +41,9 @@ describe('PagamentosOrcamentoComponent (D-130)', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/orcamentos/o1/pagamentos').flush(dados);
+    http
+      .expectOne('/api/v1/financeiro/configuracao/geral')
+      .flush({ adminPodeEstornar: permissaoEstorno });
     fixture.detectChanges();
     return { componente: fixture.componentInstance, http, fixture };
   }
@@ -129,5 +132,20 @@ describe('PagamentosOrcamentoComponent (D-130)', () => {
     const req = http.expectOne('/api/v1/pagamentos/p1/recebimentos');
     expect(req.request.body).toEqual({ valor: 150, observacao: null });
     req.flush(VAZIO);
+  });
+
+  it('a recepção estorna quando o MASTER liga a permissão (D-131)', () => {
+    const quitado = {
+      id: 'p2',
+      forma: 'PIX',
+      numeroParcelas: 1,
+      situacao: 'QUITADO',
+      valorRecebido: 100,
+      valoresParcelas: [100],
+      parcelas: [],
+      lancamentos: [],
+    } as unknown as Pagamento;
+    const { componente } = criar({ ...VAZIO, pagamentos: [quitado] }, true);
+    expect(componente['podeCancelar'](quitado)).toBe(true);
   });
 });

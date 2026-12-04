@@ -75,7 +75,8 @@ class PagamentoIT {
         taxa("BOLETO", 1, "0");
         como(master).contentType(ContentType.JSON)
                 .body(Map.of("limiteDescontoPercentual", "10", "modoCalculo", "GARANTIR_LIQUIDO",
-                        "momentoRepasseCarne", "CONFORME_PAGAMENTO", "jurosCarneMensal", "0"))
+                        "momentoRepasseCarne", "CONFORME_PAGAMENTO", "jurosCarneMensal", "0",
+                        "adminPodeEstornar", false))
                 .put("/api/v1/financeiro/configuracao/geral").then().statusCode(200);
         categoria = como(master).contentType(ContentType.JSON)
                 .body(Map.of("areaAtuacao", "ODONTOLOGIA", "codigo", "PAG_" + System.nanoTime(), "nome", "Pag " + System.nanoTime()))

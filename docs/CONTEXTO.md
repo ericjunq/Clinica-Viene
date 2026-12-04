@@ -155,7 +155,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - `ConfiguracaoTaxa` (forma, nº parcelas, % e valor fixo, provedor, **vigência**; bandeira ainda não — D-127). Somente inclusão; vigência nunca retroativa; só MASTER/DEV alteram (D-126).
 - `ConfiguracaoRepasse` (categoria, % profissional, **vigência**). % clínica = 100 − % profissional. Configurável por categoria de cada área e alterável depois por nova vigência (D-126).
 - `ConfiguracaoFinanceira` (limite de desconto sem aprovação, modo de cálculo, momento do repasse no carnê, juros do carnê) — vale a última gravada (D-127).
-- `Repasse` (valor devido ao profissional por item, status).
+- `Repasse` (por pagamento e item: valor cheio × % vigente × fração do orçamento que o pagamento cobre; liberado na hora, conforme o paciente paga ou na contratação; cancelado com o pagamento) e `AcertoRepasse` (pagamento ao profissional de tudo o que está liberado; somente inclusão) — D-131.
 
 ### 8.2 Formas de pagamento
 
@@ -204,7 +204,7 @@ valorClinica        = base − valorProfissional
 - **Boleto/carnê parcelado** (parcelamento próprio): cada parcela tem vencimento e status; o pagamento é `PARCIAL` enquanto houver parcela em aberto.
 - Sempre exibir: total, pago, em aberto, parcelas pagas / restantes (ex.: "3 de 10 pagas — 7 restantes"), valor por parcela, próximo vencimento, atrasos.
 - Histórico de mudanças de status (quem, quando): lançamentos (recebimento/estorno) + auditoria.
-- Cancelamento e estorno com motivo; estorno não apaga, gera lançamento inverso. Cancelar (nada recebido): recepção ou MASTER; estornar (já recebido): só o MASTER (D-130).
+- Cancelamento e estorno com motivo; estorno não apaga, gera lançamento inverso. Cancelar (nada recebido): recepção ou MASTER; estornar (já recebido): o MASTER, e a recepção só com a permissão ligada pelo MASTER/DEV (D-130, D-131).
 - **Recebimento no carnê** (D-035, D-130): paga primeiro a parcela em aberto mais antiga; o excedente abate as **últimas** parcelas. `ATRASADA` é calculada na consulta (pendente com vencimento passado).
 
 ### 8.5 Tabela de taxas de referência (seed inicial)

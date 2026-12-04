@@ -57,6 +57,13 @@
         [(ngModel)]="geralForm.jurosCarneMensal"
       />
     </mat-form-field>
+    <mat-checkbox
+      id="financeiro-admin-estorna"
+      name="adminEstorna"
+      [(ngModel)]="geralForm.adminPodeEstornar"
+    >
+      Recepção também pode estornar pagamentos já recebidos
+    </mat-checkbox>
     <button mat-flat-button type="submit" [disabled]="ocupado()">Salvar</button>
   </form>
   @if (geral(); as g) {

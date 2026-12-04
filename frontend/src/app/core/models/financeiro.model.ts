@@ -51,6 +51,8 @@ export interface ConfiguracaoFinanceira {
   configurada: boolean;
   alteradoPor: string | null;
   alteradoEm: string | null;
+  /** A recepção (ADMIN) também estorna pagamentos já recebidos (D-131). */
+  adminPodeEstornar: boolean;
 }
 
 /** Linha da tabela de taxas: a que vale hoje e a próxima agendada de cada forma/nº de parcelas. */
@@ -347,4 +349,72 @@ export function andamentoParcelas(p: Pagamento): string {
   const pagas = p.parcelas.filter((x) => x.situacao === 'PAGA').length;
   if (total <= 1) return pagas ? 'paga' : 'em aberto';
   return `${pagas} de ${total} pagas — ${p.parcelasRestantes} restantes`;
+}
+
+// --- repasses e relatório (D-131) ---
+
+export type MomentoRepasse = 'IMEDIATO' | 'CONFORME_PAGAMENTO' | 'NA_CONTRATACAO';
+
+export const ROTULO_MOMENTO_REPASSE: Record<MomentoRepasse, string> = {
+  IMEDIATO: 'na hora',
+  CONFORME_PAGAMENTO: 'conforme o paciente paga',
+  NA_CONTRATACAO: 'na contratação',
+};
+
+export interface ResumoRepasse {
+  profissionalId: string;
+  profissionalNome: string | null;
+  devido: number;
+  liberado: number;
+  pago: number;
+  /** Negativo = a clínica tem crédito (estorno depois do acerto). */
+  aPagar: number;
+  aguardando: number;
+}
+
+export interface ItemRepasse {
+  id: string;
+  orcamentoId: string;
+  pacienteNome: string | null;
+  categoriaNome: string | null;
+  descricao: string | null;
+  forma: FormaPagamento;
+  numeroParcelas: number;
+  valorProcedimento: number;
+  percentualProfissional: number | null;
+  valor: number;
+  momento: MomentoRepasse;
+  valorLiberado: number;
+  valorPago: number;
+  situacao: 'ATIVO' | 'CANCELADO';
+  criadoEm: string;
+}
+
+export interface AcertoRepasse {
+  id: string;
+  valor: number;
+  observacao: string | null;
+  registradoPor: string | null;
+  registradoEm: string;
+}
+
+export interface RepassesDoProfissional {
+  resumo: ResumoRepasse;
+  repasses: ItemRepasse[];
+  acertos: AcertoRepasse[];
+}
+
+export interface RelatorioFinanceiro {
+  inicio: string;
+  fim: string;
+  recebido: number;
+  estornado: number;
+  recebidoLiquido: number;
+  taxas: number;
+  porForma: { forma: FormaPagamento; recebido: number; estornado: number }[];
+  emAberto: number;
+  atrasado: number;
+  parcelasAtrasadas: number;
+  acertosNoPeriodo: number;
+  repasses: ResumoRepasse[];
 }

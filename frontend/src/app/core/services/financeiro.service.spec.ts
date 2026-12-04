@@ -57,6 +57,7 @@ describe('FinanceiroService', () => {
         modoCalculo: 'GARANTIR_LIQUIDO',
         momentoRepasseCarne: 'CONFORME_PAGAMENTO',
         jurosCarneMensal: 0,
+        adminPodeEstornar: false,
       }),
     );
     const r1 = http.expectOne('/api/v1/financeiro/configuracao/geral');

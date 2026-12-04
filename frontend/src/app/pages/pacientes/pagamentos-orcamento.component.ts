@@ -28,7 +28,7 @@ import { hojeNaClinica } from '../agenda/calendario';
 /**
  * Pagamentos de um orçamento fechado (D-130): pagamento misto (cada um cobre uma parte), escolhido a partir da
  * simulação; boleto/carnê com parcelas e recebimentos (valor maior = adiantamento, abate as últimas); cancelar (nada
- * recebido) ou estornar (só o MASTER).
+ * recebido) ou estornar (o MASTER; a recepção só com a permissão ligada — D-131).
  */
 @Component({
   selector: 'app-pagamentos-orcamento',
@@ -58,6 +58,8 @@ export class PagamentosOrcamentoComponent implements OnInit {
   protected readonly rotuloSituacao = ROTULO_SITUACAO_PAGAMENTO;
   protected readonly rotuloParcela = ROTULO_SITUACAO_PARCELA;
   protected readonly ehMaster = computed(() => this.usuario()?.perfil === 'MASTER');
+  /** A recepção também estorna quando o MASTER liga a permissão (D-131). */
+  protected readonly adminPodeEstornar = signal(false);
   protected readonly hoje = hojeNaClinica();
 
   protected readonly dados = signal<PagamentosOrcamento | null>(null);
@@ -82,6 +84,10 @@ export class PagamentosOrcamentoComponent implements OnInit {
     this.financeiro.pagamentos(this.orcamentoId()).subscribe({
       next: (d) => this.dados.set(d),
       error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
+    });
+    this.financeiro.geral().subscribe({
+      next: (g) => this.adminPodeEstornar.set(g.adminPodeEstornar),
+      error: () => this.adminPodeEstornar.set(false),
     });
   }
 
@@ -165,10 +171,10 @@ export class PagamentosOrcamentoComponent implements OnInit {
     this.cancelando.set(p.id);
   }
 
-  /** Estorno (já houve recebimento) só o MASTER faz. */
+  /** Estorno (já houve recebimento): o MASTER, ou a recepção com a permissão ligada (D-131). */
   protected podeCancelar(p: Pagamento): boolean {
     const ativo = p.situacao !== 'CANCELADO' && p.situacao !== 'ESTORNADO';
-    return ativo && (p.valorRecebido === 0 || this.ehMaster());
+    return ativo && (p.valorRecebido === 0 || this.ehMaster() || this.adminPodeEstornar());
   }
 
   protected cancelar(p: Pagamento): void {

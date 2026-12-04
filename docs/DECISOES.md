@@ -598,6 +598,16 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - Tabelas `pagamento`, `parcela` e `lancamento_pagamento` (V31, só `CREATE`).
 - Ainda não: geração do boleto em si (banco/gateway — Fase 7), recibo, repasse ao profissional e relatórios (etapa 5). Estorno só pelo MASTER é escolha inicial, a confirmar com a clínica.
 
+**D-131 — Fase 5, etapa 5: repasses, acerto, relatório e permissão de estorno da recepção** · 2026-12-04 · Detalha D-012, D-035, D-126, D-130
+- **Estorno pela recepção (pedido do autor)**: o MASTER sempre estorna; a recepção (ADMIN) só com a permissão **"Recepção também pode estornar pagamentos já recebidos"** ligada pelo MASTER/DEV (Configurações → Financeiro → Geral; padrão desligada). Fica numa tabela nova `configuracao_permissao_financeira` (somente inclusão, auditada) em vez de uma coluna na `configuracao_financeira` — assim a migration só tem `CREATE` (D-047), sem precisar de `ALTER`.
+- **Repasse** gerado ao registrar cada pagamento, **um por item** do orçamento: valor **cheio** do procedimento × **% vigente** da categoria (snapshot) × fração do orçamento que o pagamento cobre (base do pagamento ÷ total do orçamento). A clínica arca com o desconto (D-012/D-126). Categoria sem % configurado → repasse zero, marcado "sem %".
+- **Liberação**: PIX/dinheiro/débito/crédito na hora; boleto/carnê conforme a configuração (Q-018, ainda a confirmar): **conforme o paciente paga** (liberado = repasse × recebido ÷ cobrado; atraso não libera) ou **na contratação** (tudo ao registrar).
+- **Pagamento cancelado/estornado** cancela o repasse: o liberado zera; o que já tinha sido pago ao profissional vira **crédito da clínica**, descontado nos próximos acertos.
+- **Acerto** (MASTER): paga ao profissional tudo o que está liberado (já descontado o crédito), registrado em `acerto_repasse` (somente inclusão, auditado); sem valor positivo a pagar, não há acerto. Dois acertos ao mesmo tempo são serializados por trava.
+- **Tela Financeiro do MASTER**: relatório do período (recebido, estornado, líquido, taxas e juros, pago aos profissionais, por forma; em aberto e atrasado hoje) e repasses por profissional (devido, aguardando, liberado, pago, a pagar), com detalhe por paciente/procedimento e o acerto. Consultas auditadas.
+- Tabelas `configuracao_permissao_financeira`, `repasse` e `acerto_repasse` (V32, só `CREATE`).
+- Ainda não: o profissional ver os próprios repasses, exportar relatório (PDF/planilha) e recibo do acerto.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

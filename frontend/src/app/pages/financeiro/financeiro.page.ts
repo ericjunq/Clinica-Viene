@@ -12,10 +12,12 @@ import { mensagemDeErro } from '../../core/models/erro.model';
 import { ItemOrcamento, Orcamento } from '../../core/models/financeiro.model';
 import { AvisosService } from '../../core/services/avisos.service';
 import { FinanceiroService } from '../../core/services/financeiro.service';
+import { RelatorioFinanceiroComponent } from './relatorio-financeiro.component';
+import { RepassesComponent } from './repasses.component';
 
 /**
- * Financeiro do MASTER (D-128): por enquanto, os descontos acima do limite esperando a decisão dele. Pagamentos,
- * repasses e relatórios entram nas próximas etapas da Fase 5.
+ * Financeiro do MASTER: descontos acima do limite esperando a decisão dele (D-128), relatório do período e repasses aos
+ * profissionais com acerto (D-131). Os pagamentos ficam no orçamento do paciente (D-130).
  */
 @Component({
   selector: 'app-financeiro-page',
@@ -26,6 +28,8 @@ import { FinanceiroService } from '../../core/services/financeiro.service';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    RelatorioFinanceiroComponent,
+    RepassesComponent,
   ],
   template: `
     <h1>Financeiro</h1>
@@ -74,6 +78,8 @@ import { FinanceiroService } from '../../core/services/financeiro.service';
         <p class="nota">Nenhum desconto esperando.</p>
       }
     </section>
+    <app-relatorio-financeiro />
+    <app-repasses />
   `,
   styles: `
     .cartao {

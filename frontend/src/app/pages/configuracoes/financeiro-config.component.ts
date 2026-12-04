@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -45,6 +46,7 @@ interface LinhaRepasse {
     DecimalPipe,
     FormsModule,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -92,6 +94,7 @@ export class FinanceiroConfigComponent implements OnInit {
     modoCalculo: 'GARANTIR_LIQUIDO' as ModoCalculo,
     momentoRepasseCarne: 'CONFORME_PAGAMENTO' as MomentoRepasseCarne,
     jurosCarneMensal: 0,
+    adminPodeEstornar: false,
   };
 
   protected taxaForm = {
@@ -217,6 +220,7 @@ export class FinanceiroConfigComponent implements OnInit {
           modoCalculo: geral.modoCalculo,
           momentoRepasseCarne: geral.momentoRepasseCarne,
           jurosCarneMensal: geral.jurosCarneMensal,
+          adminPodeEstornar: geral.adminPodeEstornar,
         };
       },
       error: (e: unknown) => this.erro.set(mensagemDeErro(e)),

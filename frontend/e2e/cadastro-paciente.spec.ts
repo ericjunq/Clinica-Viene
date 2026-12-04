@@ -511,3 +511,17 @@ test('pagamento: MASTER carrega as taxas de exemplo e paga o orçamento em PIX +
   await expect(carne).toContainText('1 de 2 pagas');
   await expect(pagamentos.getByTestId('total-recebido')).toContainText('563,16');
 });
+
+test('repasse: MASTER vê o liberado da dentista e registra o acerto (D-131)', async () => {
+  await page.getByRole('link', { name: 'Financeiro', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/financeiro$/);
+  await expect(page.getByTestId('relatorio-financeiro')).toBeVisible();
+  // Ortodontia 50% sobre R$ 1.000 (valor cheio): PIX 300/800 → 187,50; carnê 500/800 pela metade → 156,25
+  const linha = page.getByTestId('repasse-Dentista Ficticia');
+  await expect(linha.getByTestId('a-pagar')).toContainText('343,75');
+  await linha.getByRole('button', { name: 'Detalhes' }).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /Registrar acerto de R\$ 343,75/ }).click();
+  await expect(linha.getByTestId('a-pagar')).toContainText('0,00');
+  await expect(page.getByTestId('detalhe-repasse')).toContainText('Acertos');
+});

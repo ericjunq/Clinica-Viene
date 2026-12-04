@@ -222,10 +222,10 @@ Plano aprovado em 2026-11-30 (D-116).
 - [x] Simulação exibida ao paciente (total, taxa, nº e valor das parcelas): "Simular pagamento" no orçamento + `GET /api/v1/financeiro/simulacao` (D-129) — Vitest + `SimulacaoPagamentoIT` — **CI verde** (`76e4c8e`)
   - [ ] Tela da calculadora avulsa (valor qualquer) — só a API por enquanto
 - [x] Cancelamento e estorno (estorno só pelo MASTER, lançamento inverso) (D-130) — `PagamentoIT` — **CI verde** (`e4d14eb`)
-  - [x] Recepção estorna só com a permissão ligada pelo MASTER/DEV (pedido do autor) (D-131) — `RepasseIT` — implementado — testes pendentes de execução (CI)
-- [x] `Repasse` por pagamento e item (valor cheio × % × fração; liberação imediata, conforme o paciente paga ou na contratação — configurável até a Q-018) + acerto com crédito de estornos (V32) (D-131) — `RepasseTest`, `RepasseIT` — implementado — testes pendentes de execução (CI)
+  - [x] Recepção estorna só com a permissão ligada pelo MASTER/DEV (pedido do autor) (D-131) — `RepasseIT` — **CI verde** (`b5cb948`)
+- [x] `Repasse` por pagamento e item (valor cheio × % × fração; liberação imediata, conforme o paciente paga ou na contratação — configurável até a Q-018) + acerto com crédito de estornos (V32) (D-131) — `RepasseTest`, `RepasseIT` — **CI verde** (`b5cb948`)
   - [ ] Profissional ver os próprios repasses; recibo do acerto
-- [x] Relatórios: recebido, em aberto, atrasado, repasses por profissional — tela Financeiro do MASTER (D-131) — Vitest passou localmente; E2E implementado — testes pendentes de execução (CI)
+- [x] Relatórios: recebido, em aberto, atrasado, repasses por profissional — tela Financeiro do MASTER (D-131) — Vitest + E2E — **CI verde** (`b5cb948`)
   - [ ] Exportar relatório (PDF/planilha)
 
 ## Fase 6 — Documentos e assinaturas

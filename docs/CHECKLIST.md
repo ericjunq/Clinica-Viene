@@ -212,8 +212,8 @@ Plano aprovado em 2026-11-30 (D-116).
 - [x] Acesso de emergência: motivo administrativo (orientação na tela), aviso na hora ao profissional responsável, usos (o que foi aberto e quando) e conferência do MASTER ("conferido"/"questionado") na aba Prontuário (V28) (D-125) — `AcessoEmergenciaIT`, `ProntuarioControllerIT`, Vitest **130**, lint, build, E2E **6** — **executados localmente** (backend completo: 162 unitários + 231 integração, cobertura ok) — **CI verde** (`9a8d30d`)
 
 ## Fase 5 — Financeiro
-- [x] `ConfiguracaoTaxa`, `ConfiguracaoRepasse` e `ConfiguracaoFinanceira` com vigência (somente inclusão, sem retroagir) + "carregar exemplo" (taxas §8.5, repasses §8.6) — só MASTER/DEV (V29) (D-126, D-127) — `ConfiguracaoFinanceiraIT` — implementado — testes pendentes de execução
-- [x] Tela: aba Financeiro em Configurações (geral, taxas, repasse por categoria; DEV vê só essa aba) (D-127) — Vitest — implementado — testes pendentes de execução
+- [x] `ConfiguracaoTaxa`, `ConfiguracaoRepasse` e `ConfiguracaoFinanceira` com vigência (somente inclusão, sem retroagir) + "carregar exemplo" (taxas §8.5, repasses §8.6) — só MASTER/DEV (V29) (D-126, D-127) — `ConfiguracaoFinanceiraIT` — **CI verde** (`41b11ec`)
+- [x] Tela: aba Financeiro em Configurações (geral, taxas, repasse por categoria; DEV vê só essa aba) (D-127) — Vitest — **CI verde**
 - [ ] `Orcamento` + `ItemOrcamento` + desconto (% ou valor, motivo, aprovação)
 - [ ] Calculadora (GARANTIR_LIQUIDO / ACRESCIMO_SIMPLES) + testes com os exemplos de CONTEXTO §8.3
 - [ ] `Pagamento` com snapshot; pagamento misto

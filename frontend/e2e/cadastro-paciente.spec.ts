@@ -520,7 +520,7 @@ test('repasse: MASTER vê o liberado da dentista e registra o acerto (D-131)', a
   const linha = page.getByTestId('repasse-Dentista Ficticia');
   await expect(linha.getByTestId('a-pagar')).toContainText('343,75');
   await linha.getByRole('button', { name: 'Detalhes' }).click();
-  page.once('dialog', (d) => d.accept());
+  // o confirm() é aceito pelo tratador global da página (início do arquivo)
   await page.getByRole('button', { name: /Registrar acerto de R\$ 343,75/ }).click();
   await expect(linha.getByTestId('a-pagar')).toContainText('0,00');
   await expect(page.getByTestId('detalhe-repasse')).toContainText('Acertos');

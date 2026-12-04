@@ -63,7 +63,7 @@ public class Pagamento {
     private FormaPagamento forma;
 
     @Column(name = "numero_parcelas", nullable = false, updatable = false)
-    private int numeroParcelas;
+    private short numeroParcelas;
 
     @Column(nullable = false, updatable = false)
     private boolean carne;
@@ -137,7 +137,7 @@ public class Pagamento {
         this.id = IdUtils.novoId();
         this.orcamentoId = orcamentoId;
         this.forma = s.forma();
-        this.numeroParcelas = s.numeroParcelas();
+        this.numeroParcelas = (short) s.numeroParcelas();
         this.carne = s.forma() == FormaPagamento.BOLETO && s.numeroParcelas() > 1;
         this.base = s.calculo().base();
         this.valorCobrado = s.calculo().valorCobrado();

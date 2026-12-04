@@ -208,7 +208,7 @@ public class PagamentoService {
     private static PagamentosOrcamentoResponse.Pagamento item(
             Pagamento p, List<LancamentoPagamento> lancamentos, Map<UUID, String> nomes, LocalDate hoje) {
         Map<UUID, Integer> numeros = p.getParcelas().stream()
-                .collect(Collectors.toMap(Parcela::getId, Parcela::getNumero));
+                .collect(Collectors.toMap(Parcela::getId, x -> (int) x.getNumero()));
         List<PagamentosOrcamentoResponse.Parcela> parcelas = p.getParcelas().stream()
                 .map(x -> new PagamentosOrcamentoResponse.Parcela(
                         x.getId(), x.getNumero(), x.getValor(), x.getValorPago(), x.getVencimento(), x.situacaoEm(hoje),

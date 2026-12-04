@@ -35,7 +35,7 @@ public class Parcela {
     private Pagamento pagamento;
 
     @Column(nullable = false, updatable = false)
-    private int numero;
+    private short numero;
 
     @Column(nullable = false, updatable = false, precision = 12, scale = 2)
     private BigDecimal valor;
@@ -56,7 +56,7 @@ public class Parcela {
     Parcela(Pagamento pagamento, int numero, BigDecimal valor, LocalDate vencimento) {
         this.id = IdUtils.novoId();
         this.pagamento = pagamento;
-        this.numero = numero;
+        this.numero = (short) numero;
         this.valor = valor;
         this.valorPago = BigDecimal.ZERO.setScale(2);
         this.vencimento = vencimento;

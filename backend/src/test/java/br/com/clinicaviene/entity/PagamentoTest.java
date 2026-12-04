@@ -42,7 +42,7 @@ class PagamentoTest {
 
         // adiantamento: 250 na 2ª e 150 abatem a última
         List<Pagamento.Aplicacao> aplicacoes = p.receber(d("400"), AGORA);
-        assertThat(aplicacoes).extracting(a -> a.parcela().getNumero()).containsExactly(2, 4);
+        assertThat(aplicacoes).extracting(a -> (int) a.parcela().getNumero()).containsExactly(2, 4);
         assertThat(pagos(p)).containsExactly(d("250.00"), d("250.00"), d("0.00"), d("150.00"));
         assertThat(p.emAberto()).isEqualTo(d("350.00"));
 

@@ -6,6 +6,8 @@ import {
   FormaPagamento,
   ModoCalculo,
   MomentoRepasseCarne,
+  NovoItemOrcamento,
+  Orcamento,
   Repasse,
   Taxa,
 } from '../models/financeiro.model';
@@ -65,5 +67,52 @@ export class FinanceiroService {
       `${this.config}/exemplos`,
       null,
     );
+  }
+
+  // --- orçamentos (D-128) ---
+
+  orcamentosDoPaciente(pacienteId: string): Observable<Orcamento[]> {
+    return this.http.get<Orcamento[]>(`/api/v1/pacientes/${pacienteId}/orcamentos`);
+  }
+
+  criarOrcamento(pacienteId: string, observacao: string | null): Observable<Orcamento> {
+    return this.http.post<Orcamento>('/api/v1/orcamentos', { pacienteId, observacao });
+  }
+
+  adicionarItem(orcamentoId: string, item: NovoItemOrcamento): Observable<Orcamento> {
+    return this.http.post<Orcamento>(`/api/v1/orcamentos/${orcamentoId}/itens`, item);
+  }
+
+  alterarItem(orcamentoId: string, itemId: string, item: NovoItemOrcamento): Observable<Orcamento> {
+    return this.http.put<Orcamento>(`/api/v1/orcamentos/${orcamentoId}/itens/${itemId}`, item);
+  }
+
+  removerItem(orcamentoId: string, itemId: string): Observable<Orcamento> {
+    return this.http.delete<Orcamento>(`/api/v1/orcamentos/${orcamentoId}/itens/${itemId}`);
+  }
+
+  /** MASTER: aprova ou recusa um desconto acima do limite. */
+  decidirDesconto(
+    orcamentoId: string,
+    itemId: string,
+    aprovar: boolean,
+    resposta: string | null,
+  ): Observable<Orcamento> {
+    return this.http.post<Orcamento>(
+      `/api/v1/orcamentos/${orcamentoId}/itens/${itemId}/desconto/${aprovar ? 'aprovar' : 'recusar'}`,
+      { resposta },
+    );
+  }
+
+  fecharOrcamento(orcamentoId: string): Observable<Orcamento> {
+    return this.http.post<Orcamento>(`/api/v1/orcamentos/${orcamentoId}/fechar`, null);
+  }
+
+  cancelarOrcamento(orcamentoId: string, motivo: string): Observable<Orcamento> {
+    return this.http.post<Orcamento>(`/api/v1/orcamentos/${orcamentoId}/cancelar`, { motivo });
+  }
+
+  descontosAguardando(): Observable<Orcamento[]> {
+    return this.http.get<Orcamento[]>('/api/v1/orcamentos/descontos-aguardando');
   }
 }

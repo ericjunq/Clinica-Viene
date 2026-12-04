@@ -1,0 +1,270 @@
+<section class="cartao">
+  <div class="topo">
+    <p class="nota">
+      Desconto acima de {{ limite() | number: '1.0-2' : 'pt-BR' }}% (ou que deixe a clínica no
+      prejuízo) espera a aprovação do MASTER. Fechado = o paciente aceitou; não muda mais.
+    </p>
+    <button mat-flat-button (click)="novoOrcamento()" [disabled]="ocupado()">
+      <mat-icon fontSet="material-symbols-outlined">request_quote</mat-icon>
+      Novo orçamento
+    </button>
+  </div>
+  @if (erro(); as e) {
+    <p class="alerta erro" role="alert">{{ e }}</p>
+  }
+
+  @for (o of orcamentos(); track o.id) {
+    <article class="orcamento" [attr.data-situacao]="o.situacao" data-testid="orcamento">
+      <header>
+        <strong>Orçamento de {{ o.criadoEm | date: 'dd/MM/yyyy' : '-0300' }}</strong>
+        <span class="etiqueta situacao" [attr.data-situacao]="o.situacao">{{
+          o.situacao === 'ABERTO' ? 'aberto' : o.situacao === 'FECHADO' ? 'fechado' : 'cancelado'
+        }}</span>
+        @if (o.aguardandoAprovacao) {
+          <span class="etiqueta aguardando">aguardando o MASTER</span>
+        }
+      </header>
+
+      <table class="itens">
+        <thead>
+          <tr>
+            <th>Procedimento</th>
+            <th>Profissional</th>
+            <th class="num">Valor</th>
+            <th class="num">Desconto</th>
+            <th class="num">Final</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of o.itens; track i.id) {
+            <tr [attr.data-testid]="'item-orcamento-' + i.categoriaNome">
+              <td>
+                {{ i.categoriaNome }}
+                @if (i.descricao) {
+                  <div class="nota">{{ i.descricao }}</div>
+                }
+              </td>
+              <td>{{ i.profissionalNome }}</td>
+              <td class="num">R$ {{ i.valorProcedimento | number: '1.2-2' : 'pt-BR' }}</td>
+              <td class="num">
+                @if (i.valorDesconto > 0) {
+                  − R$ {{ i.valorDesconto | number: '1.2-2' : 'pt-BR' }}
+                  <div class="nota">
+                    {{ i.percentualDescontoEfetivo | number: '1.0-2' : 'pt-BR' }}% ·
+                    {{ i.descontoMotivo }}
+                  </div>
+                  <span class="etiqueta desconto" [attr.data-situacao]="i.descontoSituacao">{{
+                    rotuloDesconto[i.descontoSituacao]
+                  }}</span>
+                  @if (i.descontoResposta) {
+                    <div class="nota">MASTER: {{ i.descontoResposta }}</div>
+                  }
+                }
+              </td>
+              <td class="num">
+                R$ {{ i.valorFinal | number: '1.2-2' : 'pt-BR' }}
+                @if (i.parteProfissional !== null) {
+                  <div class="nota">
+                    prof. R$ {{ i.parteProfissional | number: '1.2-2' : 'pt-BR' }} · clínica R$
+                    {{ i.parteClinica | number: '1.2-2' : 'pt-BR' }}
+                  </div>
+                }
+              </td>
+              <td class="acoes">
+                @if (o.situacao === 'ABERTO') {
+                  @if (ehMaster() && i.descontoSituacao === 'AGUARDANDO_APROVACAO') {
+                    <button mat-flat-button (click)="aprovar(o, i)" [disabled]="ocupado()">
+                      Aprovar
+                    </button>
+                    <button mat-button (click)="recusando.set(i.id); respostaRecusa = ''">
+                      Recusar
+                    </button>
+                  }
+                  <button mat-button (click)="abrirItem(o, i)">Editar</button>
+                  <button
+                    mat-icon-button
+                    (click)="removerItem(o, i)"
+                    aria-label="Tirar do orçamento"
+                  >
+                    <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+            @if (recusando() === i.id) {
+              <tr>
+                <td colspan="6">
+                  <div class="linha-form">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>Motivo da recusa (a recepção vê)</mat-label>
+                      <input matInput [(ngModel)]="respostaRecusa" maxlength="300" />
+                    </mat-form-field>
+                    <button mat-button (click)="recusando.set(null)">Voltar</button>
+                    <button mat-flat-button (click)="recusar(o, i)" [disabled]="ocupado()">
+                      Recusar desconto
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="6" class="nota">Nenhum procedimento ainda.</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">Total</td>
+            <td class="num">R$ {{ o.totalProcedimentos | number: '1.2-2' : 'pt-BR' }}</td>
+            <td class="num">
+              @if (o.totalDescontos > 0) {
+                − R$ {{ o.totalDescontos | number: '1.2-2' : 'pt-BR' }}
+              }
+            </td>
+            <td class="num total" data-testid="total-orcamento">
+              R$ {{ o.totalFinal | number: '1.2-2' : 'pt-BR' }}
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+
+      @if (editando()?.orcamentoId === o.id) {
+        <form class="formulario-item" (ngSubmit)="salvarItem()">
+          <h4>{{ editando()?.itemId ? 'Editar procedimento' : 'Incluir procedimento' }}</h4>
+          <div class="linha-form">
+            <mat-form-field appearance="outline">
+              <mat-label>Profissional</mat-label>
+              <mat-select
+                id="orcamento-profissional"
+                name="prof"
+                [ngModel]="form.profissionalId"
+                (ngModelChange)="mudouProfissional($event)"
+              >
+                @for (p of profissionais(); track p.id) {
+                  <mat-option [value]="p.id">{{ p.nomeCompleto }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Categoria</mat-label>
+              <mat-select
+                id="orcamento-categoria"
+                name="cat"
+                [(ngModel)]="form.categoriaId"
+                [disabled]="!form.profissionalId"
+              >
+                @for (c of categoriasDoProfissional(); track c.id) {
+                  <mat-option [value]="c.id">{{ c.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="curto">
+              <mat-label>Valor (R$)</mat-label>
+              <input
+                matInput
+                id="orcamento-valor"
+                type="number"
+                min="0.01"
+                step="0.01"
+                name="valor"
+                [(ngModel)]="form.valorProcedimento"
+              />
+            </mat-form-field>
+          </div>
+          <mat-form-field appearance="outline" class="largura-total">
+            <mat-label>Descrição (opcional)</mat-label>
+            <input matInput name="descricao" maxlength="300" [(ngModel)]="form.descricao" />
+          </mat-form-field>
+          <div class="linha-form">
+            <mat-form-field appearance="outline" class="curto">
+              <mat-label>Desconto</mat-label>
+              <mat-select id="orcamento-desconto-tipo" name="tipo" [(ngModel)]="form.descontoTipo">
+                <mat-option [value]="null">Sem desconto</mat-option>
+                <mat-option value="PERCENTUAL">Em %</mat-option>
+                <mat-option value="VALOR">Em R$</mat-option>
+              </mat-select>
+            </mat-form-field>
+            @if (form.descontoTipo) {
+              <mat-form-field appearance="outline" class="curto">
+                <mat-label>{{ form.descontoTipo === 'PERCENTUAL' ? '%' : 'R$' }}</mat-label>
+                <input
+                  matInput
+                  id="orcamento-desconto"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  name="desconto"
+                  [(ngModel)]="form.desconto"
+                />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Motivo do desconto</mat-label>
+                <input
+                  matInput
+                  id="orcamento-desconto-motivo"
+                  name="motivo"
+                  maxlength="300"
+                  [(ngModel)]="form.descontoMotivo"
+                />
+              </mat-form-field>
+            }
+          </div>
+          @if (previa(); as p) {
+            <p class="nota" data-testid="previa-desconto">
+              Final: R$ {{ p.valorFinal | number: '1.2-2' : 'pt-BR' }}
+              @if (p.valorDesconto > 0) {
+                (desconto de R$ {{ p.valorDesconto | number: '1.2-2' : 'pt-BR' }} ·
+                {{ p.percentual | number: '1.0-2' : 'pt-BR' }}%)
+                @if (p.acimaDoLimite && !ehMaster()) {
+                  — <strong>passa do limite: vai esperar a aprovação do MASTER</strong>
+                }
+              }
+            </p>
+          }
+          <div class="acoes-form">
+            <button mat-button type="button" (click)="editando.set(null)">Cancelar</button>
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              Salvar procedimento
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (o.situacao === 'ABERTO' && editando()?.orcamentoId !== o.id) {
+        <div class="acoes-orcamento">
+          <button mat-stroked-button (click)="abrirItem(o, null)">Incluir procedimento</button>
+          <button
+            mat-flat-button
+            (click)="fechar(o)"
+            [disabled]="ocupado() || !o.itens.length || o.aguardandoAprovacao"
+          >
+            Fechar orçamento
+          </button>
+          <button mat-button (click)="cancelando.set(o.id); motivoCancelamento = ''">
+            Cancelar orçamento
+          </button>
+        </div>
+      }
+      @if (cancelando() === o.id) {
+        <div class="linha-form">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Motivo do cancelamento</mat-label>
+            <input matInput [(ngModel)]="motivoCancelamento" maxlength="300" />
+          </mat-form-field>
+          <button mat-button (click)="cancelando.set(null)">Voltar</button>
+          <button mat-flat-button (click)="cancelar(o)" [disabled]="ocupado()">
+            Confirmar cancelamento
+          </button>
+        </div>
+      }
+      @if (o.motivoCancelamento) {
+        <p class="nota">Cancelado: {{ o.motivoCancelamento }}</p>
+      }
+    </article>
+  } @empty {
+    <p class="nota">Nenhum orçamento.</p>
+  }
+</section>

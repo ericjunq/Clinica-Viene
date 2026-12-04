@@ -63,6 +63,9 @@ export class AvisosService {
   /** Data (aaaa-mm-dd) de um dia da agenda que mudou: as telas abertas recarregam. */
   readonly agendaAlterada = new Subject<string>();
 
+  /** Um desconto foi pedido ou decidido (D-128): as telas do financeiro recarregam. */
+  readonly descontosAlterados = new Subject<void>();
+
   /** Horários ou pedidos de bloqueio mudaram (D-113): a tela de horários recarrega. */
   readonly horariosAlterados = new Subject<void>();
 

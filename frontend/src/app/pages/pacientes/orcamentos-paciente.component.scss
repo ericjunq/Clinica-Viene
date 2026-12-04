@@ -1,0 +1,107 @@
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.orcamento {
+  border: 1px solid var(--viene-pessego);
+  border-radius: 0.8rem;
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+
+  &[data-situacao='CANCELADO'] {
+    opacity: 0.7;
+  }
+
+  header {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+}
+
+.situacao[data-situacao='FECHADO'] {
+  background: #e3efe3;
+  color: var(--viene-sucesso);
+}
+
+.aguardando,
+.desconto[data-situacao='AGUARDANDO_APROVACAO'] {
+  background: #fdf4e6;
+  color: #8a5300;
+}
+
+.desconto[data-situacao='RECUSADO'] {
+  background: #f8e3df;
+  color: var(--viene-erro);
+}
+
+.itens {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.4rem;
+    border-bottom: 1px solid var(--viene-creme);
+    vertical-align: top;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .total {
+    font-weight: 700;
+  }
+
+  .acoes {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.linha-form,
+.acoes-orcamento,
+.acoes-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: center;
+
+  mat-form-field {
+    flex: 1 1 12rem;
+  }
+
+  .curto {
+    flex: 0 1 9rem;
+  }
+}
+
+.acoes-form {
+  justify-content: flex-end;
+}
+
+.formulario-item h4 {
+  margin: 0.5rem 0;
+}
+
+.nota {
+  color: var(--viene-caramelo-escuro);
+  font-size: 0.8rem;
+}
+
+.cartao {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 8px 30px rgba(107, 74, 46, 0.08);
+  padding: 1.25rem 1.5rem;
+  margin-top: 1rem;
+}

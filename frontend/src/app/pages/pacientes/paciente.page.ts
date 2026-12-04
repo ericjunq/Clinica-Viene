@@ -28,6 +28,7 @@ import { AreaAtuacao } from '../../core/models/usuario.model';
 import { AuthService } from '../../core/services/auth.service';
 import { CepService, cepCompleto, preencherVazios } from '../../core/services/cep.service';
 import { PacienteService } from '../../core/services/paciente.service';
+import { OrcamentosPacienteComponent } from './orcamentos-paciente.component';
 import { VinculosPacienteComponent } from './vinculos-paciente.component';
 
 const AREAS: AreaAtuacao[] = [
@@ -59,6 +60,7 @@ const AREAS: AreaAtuacao[] = [
     MatSelectModule,
     MatTabsModule,
     VinculosPacienteComponent,
+    OrcamentosPacienteComponent,
   ],
   templateUrl: './paciente.page.html',
   styleUrl: './paciente.page.scss',

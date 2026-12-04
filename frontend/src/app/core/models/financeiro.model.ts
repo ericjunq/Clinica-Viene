@@ -91,3 +91,113 @@ export function linhasDeTaxa(taxas: Taxa[]): LinhaTaxa[] {
 export function rotuloTaxa(forma: FormaPagamento, parcelas: number): string {
   return forma === 'CREDITO' ? `${ROTULO_FORMA[forma]} ${parcelas}x` : ROTULO_FORMA[forma];
 }
+
+// --- orçamento (D-128) ---
+
+export type SituacaoOrcamento = 'ABERTO' | 'FECHADO' | 'CANCELADO';
+export type TipoDesconto = 'PERCENTUAL' | 'VALOR';
+export type SituacaoDesconto =
+  'SEM_DESCONTO' | 'DENTRO_DO_LIMITE' | 'AGUARDANDO_APROVACAO' | 'APROVADO' | 'RECUSADO';
+
+export const ROTULO_SITUACAO_DESCONTO: Record<SituacaoDesconto, string> = {
+  SEM_DESCONTO: '',
+  DENTRO_DO_LIMITE: 'desconto ok',
+  AGUARDANDO_APROVACAO: 'aguardando o MASTER',
+  APROVADO: 'desconto aprovado',
+  RECUSADO: 'desconto recusado',
+};
+
+export interface ItemOrcamento {
+  id: string;
+  ordem: number;
+  categoriaId: string;
+  categoriaNome: string;
+  descricao: string | null;
+  profissionalId: string;
+  profissionalNome: string;
+  valorProcedimento: number;
+  descontoTipo: TipoDesconto | null;
+  descontoPercentual: number | null;
+  descontoInformado: number | null;
+  valorDesconto: number;
+  valorFinal: number;
+  percentualDescontoEfetivo: number;
+  descontoMotivo: string | null;
+  descontoSituacao: SituacaoDesconto;
+  descontoPedidoPor: string | null;
+  descontoDecididoPor: string | null;
+  descontoResposta: string | null;
+  /** Só para o MASTER. */
+  parteProfissional: number | null;
+  parteClinica: number | null;
+}
+
+export interface Orcamento {
+  id: string;
+  pacienteId: string;
+  pacienteNome: string;
+  situacao: SituacaoOrcamento;
+  observacao: string | null;
+  itens: ItemOrcamento[];
+  totalProcedimentos: number;
+  totalDescontos: number;
+  totalFinal: number;
+  aguardandoAprovacao: boolean;
+  criadoPor: string | null;
+  criadoEm: string;
+  fechadoEm: string | null;
+  canceladoEm: string | null;
+  motivoCancelamento: string | null;
+}
+
+export interface NovoItemOrcamento {
+  categoriaId: string;
+  descricao: string | null;
+  profissionalId: string;
+  valorProcedimento: number;
+  descontoTipo: TipoDesconto | null;
+  desconto: number | null;
+  descontoMotivo: string | null;
+}
+
+/**
+ * Prévia do desconto na tela (o backend recalcula e decide a aprovação): valor do desconto em reais e se passa do
+ * limite. Mesmo arredondamento do backend (meio para o par, 2 casas).
+ */
+export function previaDesconto(
+  valor: number,
+  tipo: TipoDesconto | null,
+  desconto: number | null,
+  limitePercentual: number,
+): { valorDesconto: number; valorFinal: number; percentual: number; acimaDoLimite: boolean } {
+  if (!valor || valor <= 0 || !tipo || !desconto || desconto <= 0) {
+    return {
+      valorDesconto: 0,
+      valorFinal: valor > 0 ? valor : 0,
+      percentual: 0,
+      acimaDoLimite: false,
+    };
+  }
+  const bruto = tipo === 'PERCENTUAL' ? (valor * desconto) / 100 : desconto;
+  const valorDesconto = arredondarMeioParaPar(Math.min(bruto, valor));
+  const percentual = (valorDesconto * 100) / valor;
+  return {
+    valorDesconto,
+    valorFinal: arredondarMeioParaPar(valor - valorDesconto),
+    percentual,
+    acimaDoLimite: percentual > limitePercentual + 1e-9,
+  };
+}
+
+/** Arredonda em 2 casas, meio para o par (HALF_EVEN), como o backend. */
+export function arredondarMeioParaPar(v: number): number {
+  const centavos = v * 100;
+  const base = Math.floor(centavos);
+  const resto = centavos - base;
+  const eps = 1e-8;
+  let r: number;
+  if (resto > 0.5 + eps) r = base + 1;
+  else if (resto < 0.5 - eps) r = base;
+  else r = base % 2 === 0 ? base : base + 1;
+  return r / 100;
+}

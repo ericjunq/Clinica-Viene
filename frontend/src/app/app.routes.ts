@@ -104,6 +104,14 @@ export const routes: Routes = [
         title: 'Horários dos profissionais — ClinicaViene',
       },
       {
+        path: 'financeiro',
+        loadComponent: () =>
+          import('./pages/financeiro/financeiro.page').then((m) => m.FinanceiroPage),
+        // por enquanto só a aprovação de descontos (D-128); pagamentos e relatórios nas próximas etapas
+        canActivate: [perfilGuard('MASTER')],
+        title: 'Financeiro — ClinicaViene',
+      },
+      {
         path: 'configuracoes',
         loadComponent: () =>
           import('./pages/configuracoes/configuracoes.page').then((m) => m.ConfiguracoesPage),

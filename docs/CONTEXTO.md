@@ -148,8 +148,8 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 ### 8.1 Entidades
 
 - `TabelaPreco` (opcional): preço sugerido por categoria/procedimento.
-- `Orcamento` → `ItemOrcamento` (categoria, descrição, profissional, **valorProcedimento**).
-- `Desconto` por item: tipo `PERCENTUAL` ou `VALOR`, motivo obrigatório, usuário. Definido pela recepção (ADMIN/MASTER). Acima de um limite configurável (só MASTER/DEV alteram; inicial 10% — D-126) → exige aprovação do MASTER.
+- `Orcamento` (aberto → fechado/cancelado) → `ItemOrcamento` (categoria da área do profissional, descrição, profissional, **valorProcedimento**, desconto e situação da aprovação) — D-128.
+- `Desconto` por item: tipo `PERCENTUAL` ou `VALOR`, motivo obrigatório, usuário. Definido pela recepção (ADMIN/MASTER). Acima de um limite configurável (só MASTER/DEV alteram; inicial 10% — D-126) — ou se a parte da clínica ficaria negativa — → exige aprovação do MASTER (o desconto dado pelo MASTER já nasce aprovado — D-128).
 - `Pagamento` (N por orçamento — permite pagamento misto, ex. parte PIX + parte cartão).
 - `Parcela` (para formas parceladas).
 - `ConfiguracaoTaxa` (forma, nº parcelas, % e valor fixo, provedor, **vigência**; bandeira ainda não — D-127). Somente inclusão; vigência nunca retroativa; só MASTER/DEV alteram (D-126).

@@ -574,6 +574,14 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Carregar exemplo**: taxas de referência (se não houver nenhuma), % da odontologia para as categorias desse código ainda sem repasse e a configuração geral padrão — nada existente é alterado.
 - Tela: aba **Financeiro** em Configurações (o DEV vê só essa aba). Valores formatados em pt-BR (dados de localidade registrados, sem trocar o padrão do app).
 
+**D-128 — Fase 5, etapa 2: orçamento e desconto** · 2026-12-04 · Detalha D-012, D-126
+- **Orçamento** do paciente (aba "Orçamentos" na ficha), feito pela recepção (ADMIN) ou pelo MASTER: itens com **categoria da área do profissional**, profissional, valor e descrição; situações **aberto** (editável), **fechado** (o paciente aceitou; não muda mais — segue para o pagamento) e **cancelado** (com motivo; fica registrado). Item pode ser tirado só com o orçamento aberto.
+- **Desconto por item** em % ou em R$, **motivo obrigatório**; arredondamento meio para o par, 2 casas. Precisa da **aprovação do MASTER** quando passa do limite (D-126) **ou** quando a parte da clínica ficaria negativa (repasse sobre o valor cheio — D-012). Desconto dado pelo próprio MASTER já nasce aprovado (fica registrado quem deu). Recusado: a recepção ajusta (volta a ser avaliado) ou tira o item. **Fechar** exige pelo menos um item e nada aguardando/recusado. Alterar um item apaga a decisão anterior sobre o desconto.
+- **Aviso em tempo real**: desconto aguardando → todos os MASTER ("Ver" leva a **Financeiro**, nova tela do MASTER com os descontos para aprovar/recusar); decisão → quem pediu.
+- A **divisão do repasse** (parte do profissional e da clínica) só aparece para o MASTER. Consultar orçamentos é auditado, assim como criar, alterar, aprovar/recusar desconto, fechar e cancelar.
+- Tabelas `orcamento` e `item_orcamento` (V30, só `CREATE`), com checagens no banco (desconto ≤ valor, final = valor − desconto, motivo quando há desconto).
+- Ainda não: validade do orçamento, ligar itens a consultas/procedimentos do prontuário e a cobrança (próximas etapas).
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

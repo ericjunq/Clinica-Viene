@@ -431,3 +431,34 @@ test('MASTER não cria MASTER: pede ao DEV pela tela de usuários (D-114)', asyn
   await page.getByRole('button', { name: 'Enviar pedido ao DEV' }).click();
   await expect(page.getByTestId('solicitacao-Socia Ficticia')).toContainText('Aguardando o DEV');
 });
+
+test('orçamento: MASTER inclui procedimento com desconto (já aprovado) e fecha (D-128)', async () => {
+  await page.getByRole('link', { name: 'Pacientes' }).first().click();
+  await expect(page).toHaveURL(/\/pacientes$/);
+  await expect(async () => {
+    await page.locator('#busca-paciente').fill('Paciente Ficticio');
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByRole('cell', { name: NOME_PACIENTE })).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
+  await page.getByRole('cell', { name: NOME_PACIENTE }).click();
+  await page.getByRole('tab', { name: 'Orçamentos' }).click();
+  await page.getByRole('button', { name: 'Novo orçamento' }).click();
+
+  await page.locator('#orcamento-profissional').click();
+  await page.getByRole('option', { name: 'Dentista Ficticia' }).click();
+  await page.locator('#orcamento-categoria').click();
+  await page.getByRole('option', { name: 'Ortodontia' }).click();
+  await page.locator('#orcamento-valor').fill('1000');
+  await page.locator('#orcamento-desconto-tipo').click();
+  await page.getByRole('option', { name: 'Em %' }).click();
+  await page.locator('#orcamento-desconto').fill('20');
+  await page.locator('#orcamento-desconto-motivo').fill('Cortesia');
+  await expect(page.getByTestId('previa-desconto')).toContainText('800,00');
+  await page.getByRole('button', { name: 'Salvar procedimento' }).click();
+
+  // acima do limite (10%), mas dado pela MASTER: já nasce aprovado
+  await expect(page.getByTestId('item-orcamento-Ortodontia')).toContainText('desconto aprovado');
+  await expect(page.getByTestId('total-orcamento')).toContainText('800,00');
+  await page.getByRole('button', { name: 'Fechar orçamento' }).click();
+  await expect(page.getByTestId('orcamento').first()).toContainText('fechado');
+});

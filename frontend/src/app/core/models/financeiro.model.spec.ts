@@ -1,4 +1,10 @@
-import { Taxa, linhasDeTaxa, rotuloTaxa } from './financeiro.model';
+import {
+  Taxa,
+  arredondarMeioParaPar,
+  linhasDeTaxa,
+  previaDesconto,
+  rotuloTaxa,
+} from './financeiro.model';
 
 function taxa(parcial: Partial<Taxa>): Taxa {
   return {
@@ -46,5 +52,24 @@ describe('financeiro — taxas', () => {
     const c3 = linhas[2];
     expect(c3.vigente?.id).toBe('c3');
     expect(c3.agendada?.id).toBe('c3-dez');
+  });
+});
+
+describe('financeiro — prévia do desconto', () => {
+  it('calcula em % e em reais e avisa quando passa do limite', () => {
+    expect(previaDesconto(1000, 'PERCENTUAL', 10, 10)).toEqual({
+      valorDesconto: 100,
+      valorFinal: 900,
+      percentual: 10,
+      acimaDoLimite: false,
+    });
+    expect(previaDesconto(1000, 'VALOR', 150, 10).acimaDoLimite).toBe(true);
+    expect(previaDesconto(1000, null, null, 10).valorFinal).toBe(1000);
+  });
+
+  it('arredonda meio para o par, como o backend', () => {
+    expect(arredondarMeioParaPar(0.125)).toBe(0.12);
+    expect(arredondarMeioParaPar(0.135)).toBe(0.14);
+    expect(arredondarMeioParaPar(33.3333)).toBe(33.33);
   });
 });

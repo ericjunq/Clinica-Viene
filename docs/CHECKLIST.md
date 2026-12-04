@@ -7,7 +7,7 @@
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-12-04)
 Estado: **Fases 0–4 concluídas**, com CI verde (`b219623`). A Fase 2 aguarda só itens do autor (revisão dos textos, ZapSign). A Fase 4 (prontuário) fechou com vínculo + ficha de saúde (D-118), configuração por área (D-120), registro de atendimento e adendo (D-121), acesso de emergência com conferência do MASTER (D-122, D-125) e telas (D-123).
 
-**Em andamento: Fase 5 — Financeiro** (etapa 1, configurações, feita — D-127; próxima: orçamento e desconto). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
+**Em andamento: Fase 5 — Financeiro** (etapa 1, configurações — D-127; etapa 2, orçamento e desconto — D-128; próxima: calculadora e simulação para o paciente). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
@@ -26,6 +26,7 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 - [ ] Fonte completa no PDF da ficha (hoje caracteres fora do português, como emoji, saem como `#`) — só se fizer falta (D-102)
 - [x] E2E instável (falhou em `c564152`, `69a330a`, `1b75b1e`): reproduzido localmente — a busca de pacientes era digitada enquanto a tela recém-aberta ainda era montada e o texto se perdia; o teste agora espera a navegação e repete a busca até achar o paciente — **5 E2E passaram localmente** (ambiente isolado)
 - [x] E2E intermitente (`007c2c2`, `77b8415`, `7a5c64c`): **causa encontrada** reproduzindo com o navegador em UTC (como no runner do CI) — o teste preenchia o dia da agenda no instante em que a tela abria, o Angular montava o campo de novo e voltava para "hoje"; a consulta ia para hoje às 9h (às vezes já passado → "horário que já passou"). Correção no teste: `irParaDia` preenche e espera as colunas mostrarem o dia, repetindo se o valor se perder — **E2E verde 2× em UTC e 1× no fuso local** — **CI verde** (`eeb1e0d`)
+- [ ] Teste unitário `auth.service.spec.ts` (renovação concorrente, sensível a tempo) falha de vez em quando ao rodar a suíte inteira localmente; passa sozinho e no CI — investigar se aparecer no CI
 - [ ] E2E do botão "Abrir neste aparelho" (encerra a sessão da recepção e abre o quiosque) — o E2E atual abre o link do convite direto (D-104)
 
 ## Fase 0 — Fundação do repositório
@@ -214,7 +215,7 @@ Plano aprovado em 2026-11-30 (D-116).
 ## Fase 5 — Financeiro
 - [x] `ConfiguracaoTaxa`, `ConfiguracaoRepasse` e `ConfiguracaoFinanceira` com vigência (somente inclusão, sem retroagir) + "carregar exemplo" (taxas §8.5, repasses §8.6) — só MASTER/DEV (V29) (D-126, D-127) — `ConfiguracaoFinanceiraIT` — **CI verde** (`41b11ec`)
 - [x] Tela: aba Financeiro em Configurações (geral, taxas, repasse por categoria; DEV vê só essa aba) (D-127) — Vitest — **CI verde**
-- [ ] `Orcamento` + `ItemOrcamento` + desconto (% ou valor, motivo, aprovação)
+- [x] `Orcamento` + `ItemOrcamento` + desconto (% ou valor, motivo, aprovação do MASTER acima do limite ou com a clínica no prejuízo; aviso em tempo real; tela Financeiro do MASTER) (V30) (D-128) — `OrcamentoIT`, `CalculoDescontoTest` — **CI verde** (`8e7c7d7`); telas: Vitest + E2E — implementado — testes pendentes de execução
 - [ ] Calculadora (GARANTIR_LIQUIDO / ACRESCIMO_SIMPLES) + testes com os exemplos de CONTEXTO §8.3
 - [ ] `Pagamento` com snapshot; pagamento misto
 - [ ] `Parcela` com distribuição de centavos; status e acompanhamento

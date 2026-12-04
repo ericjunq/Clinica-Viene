@@ -363,6 +363,13 @@
       </ng-template>
     </mat-tab>
 
+    <!-- ORÇAMENTOS (D-128): carregado só ao abrir a aba (a consulta é auditada) -->
+    <mat-tab label="Orçamentos">
+      <ng-template matTabContent>
+        <app-orcamentos-paciente [pacienteId]="p.id" />
+      </ng-template>
+    </mat-tab>
+
     <!-- HISTÓRICO -->
     <mat-tab label="Histórico">
       <section class="cartao">

@@ -10,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -57,10 +58,10 @@ public class ConfiguracaoFinanceira {
             UUID criadoPor,
             Instant agora) {
         this.id = IdUtils.novoId();
-        this.limiteDescontoPercentual = limiteDescontoPercentual;
+        this.limiteDescontoPercentual = limiteDescontoPercentual.setScale(4, RoundingMode.HALF_EVEN);
         this.modoCalculo = modoCalculo;
         this.momentoRepasseCarne = momentoRepasseCarne;
-        this.jurosCarneMensal = jurosCarneMensal;
+        this.jurosCarneMensal = jurosCarneMensal.setScale(4, RoundingMode.HALF_EVEN);
         this.criadoPor = criadoPor;
         this.criadoEm = agora;
     }

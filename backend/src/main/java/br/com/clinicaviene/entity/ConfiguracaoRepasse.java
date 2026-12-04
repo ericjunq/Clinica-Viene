@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -45,7 +46,7 @@ public class ConfiguracaoRepasse {
             UUID categoriaId, BigDecimal percentualProfissional, LocalDate vigenciaInicio, UUID criadoPor, Instant agora) {
         this.id = IdUtils.novoId();
         this.categoriaId = categoriaId;
-        this.percentualProfissional = percentualProfissional;
+        this.percentualProfissional = percentualProfissional.setScale(4, RoundingMode.HALF_EVEN);
         this.vigenciaInicio = vigenciaInicio;
         this.criadoPor = criadoPor;
         this.criadoEm = agora;

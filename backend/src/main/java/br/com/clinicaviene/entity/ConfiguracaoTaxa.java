@@ -9,6 +9,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -67,8 +68,9 @@ public class ConfiguracaoTaxa {
         this.id = IdUtils.novoId();
         this.forma = forma;
         this.parcelas = (short) parcelas;
-        this.percentual = percentual;
-        this.valorFixo = valorFixo;
+        // mesma escala das colunas (NUMERIC(7,4) e (12,2)): a resposta logo após gravar já sai igual à lida do banco
+        this.percentual = percentual.setScale(4, RoundingMode.HALF_EVEN);
+        this.valorFixo = valorFixo.setScale(2, RoundingMode.HALF_EVEN);
         this.provedor = provedor;
         this.vigenciaInicio = vigenciaInicio;
         this.criadoPor = criadoPor;

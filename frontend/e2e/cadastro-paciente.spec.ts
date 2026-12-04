@@ -389,7 +389,8 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   });
   // em "Meus horários" ela vê o bloqueio, mas não desfaz o que a MASTER fez
   await dentista.getByRole('link', { name: 'Meus horários' }).click();
-  await expect(dentista.getByText('Manutenção do equipamento')).toBeVisible();
+  // só na tela (o mesmo texto pode estar no aviso do painel, que some em 15 s)
+  await expect(dentista.locator('main').getByText('Manutenção do equipamento')).toBeVisible();
   await expect(dentista.getByRole('button', { name: 'Desfazer' })).toHaveCount(0);
   await contextoDentista.close();
 

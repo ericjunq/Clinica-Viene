@@ -107,7 +107,8 @@ export const routes: Routes = [
         path: 'configuracoes',
         loadComponent: () =>
           import('./pages/configuracoes/configuracoes.page').then((m) => m.ConfiguracoesPage),
-        canActivate: [perfilGuard('MASTER')],
+        // DEV: só a aba Financeiro (D-126)
+        canActivate: [perfilGuard('MASTER', 'DEV')],
         title: 'Configurações — ClinicaViene',
       },
     ],

@@ -1,0 +1,22 @@
+{
+  "fonte": "Tabela pública da InfinitePay (até R$ 20 mil/mês, Visa/Mastercard, com antecipação), consultada em 26/11/2026 — só referência (CONTEXTO §8.5); substituir pela do provedor contratado (D-015).",
+  "provedor": "Referência (InfinitePay)",
+  "taxas": [
+    { "forma": "PIX", "parcelas": 1, "percentual": "0.0000", "valorFixo": "0.00" },
+    { "forma": "DEBITO", "parcelas": 1, "percentual": "1.3700", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 1, "percentual": "3.1500", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 2, "percentual": "5.3900", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 3, "percentual": "6.1200", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 4, "percentual": "6.8500", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 5, "percentual": "7.5700", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 6, "percentual": "8.2800", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 7, "percentual": "8.9900", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 8, "percentual": "9.6900", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 9, "percentual": "10.3800", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 10, "percentual": "11.0600", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 11, "percentual": "11.7400", "valorFixo": "0.00" },
+    { "forma": "CREDITO", "parcelas": 12, "percentual": "12.4000", "valorFixo": "0.00" },
+    { "forma": "BOLETO", "parcelas": 1, "percentual": "5.0000", "valorFixo": "0.00" },
+    { "forma": "DINHEIRO", "parcelas": 1, "percentual": "0.0000", "valorFixo": "0.00" }
+  ]
+}

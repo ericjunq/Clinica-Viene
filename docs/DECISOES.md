@@ -567,6 +567,13 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Carga inicial (D-048)**: taxas e repasses entram por **botão "carregar exemplo"** do MASTER/DEV, como termos e categorias — sem migration de `INSERT`.
 - **% de repasse por categoria (D-070)**: a clínica configura para cada categoria de cada área (a tabela da §8.6 é só o exemplo de odontologia) e **pode alterar depois de criada**: cada mudança vira nova vigência a partir de uma data; o passado não muda.
 
+**D-127 — Fase 5, etapa 1: configurações do financeiro** · 2026-12-04 · Detalha D-126
+- Tabelas `configuracao_taxa`, `configuracao_repasse` e `configuracao_financeira` (V29, só `CREATE`), **somente inclusão** (trigger). Taxa por **forma + nº de parcelas** (crédito 1x–12x; as demais só 1x), % (abaixo de 100) + valor fixo + provedor; repasse = % do profissional por **categoria** (clínica = 100 − %); geral = limite de desconto, modo de cálculo, momento do repasse no carnê e juros do carnê (padrões enquanto ninguém salvar: 10%, garantir o líquido, conforme o paciente paga, 0%).
+- **Vigência**: cada mudança é uma nova linha a partir de uma data, **nunca antes de hoje**. Vale a de vigência mais recente até a data; mesma data gravada de novo = correção (a anterior fica "substituída"). A tela mostra a vigente e a próxima agendada.
+- **Quem**: MASTER e DEV configuram; a recepção lê taxas e configurações gerais (vai orçar e cobrar); repasses só MASTER/DEV. Bandeira do cartão (Elo/Amex…) ficou de fora por enquanto (não pedida).
+- **Carregar exemplo**: taxas de referência (se não houver nenhuma), % da odontologia para as categorias desse código ainda sem repasse e a configuração geral padrão — nada existente é alterado.
+- Tela: aba **Financeiro** em Configurações (o DEV vê só essa aba). Valores formatados em pt-BR (dados de localidade registrados, sem trocar o padrão do app).
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

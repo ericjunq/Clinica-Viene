@@ -65,7 +65,8 @@ Por lidar com dados de saúde, o projeto segue a **LGPD** como requisito de prim
 | Entrega da ficha assinada pela recepção (QR na tela ou e-mail), sem a recepção abrir o PDF | ✅ Concluído |
 | Agenda: consultórios, categorias, horários dos profissionais (fixos, extras, ausências), calendário do dia e da semana do profissional, lista do dia, marcação com vários procedimentos, tela inicial da recepção com as consultas de hoje e lembrete na hora da consulta, bloqueio de horário pelo profissional (pedido da recepção com aprovação) e de consultório, check-in com aviso em tempo real ao profissional (com confirmação de leitura registrada) e remarcação sem conflito (inclusive arrastando a consulta) | ✅ Concluído |
 | Prontuário: vínculo profissional↔paciente, leitura e revisão da ficha de saúde pelo profissional, configuração do registro por área (MASTER), registro de atendimento cifrado com adendo e acesso de emergência, com as telas do profissional (prontuário pela consulta) e do MASTER (acessos de emergência) | ✅ Concluído |
-| Financeiro, integrações | ⏳ Planejado |
+| Financeiro: taxas por forma/parcelas, repasse por categoria e configurações gerais com vigência (MASTER/DEV) | 🚧 Em andamento (orçamento, pagamentos e repasses a seguir) |
+| Integrações | ⏳ Planejado |
 
 O andamento detalhado fica em [`docs/CHECKLIST.md`](docs/CHECKLIST.md).
 
@@ -345,7 +346,7 @@ As regras completas de código, testes e banco estão em [`CLAUDE.md`](CLAUDE.md
 - [x] **Fase 2**: pacientes, termos LGPD, anamnese e assinatura *(código concluído; aguardando revisão dos textos e o teste real da ZapSign)*
 - [x] **Fase 3**: agenda
 - [x] **Fase 4**: prontuário
-- [ ] **Fase 5**: financeiro
+- [ ] **Fase 5**: financeiro *(em andamento)*
 - [ ] **Fase 6**: documentos e assinaturas
 - [ ] **Fase 7**: integrações
 - [ ] **Fase 8**: entrega contínua e implantação

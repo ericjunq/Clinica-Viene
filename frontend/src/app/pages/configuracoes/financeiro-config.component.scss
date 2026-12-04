@@ -1,0 +1,36 @@
+.linha-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: flex-start;
+
+  mat-form-field {
+    flex: 1 1 12rem;
+  }
+
+  .curto {
+    flex: 0 1 8rem;
+  }
+
+  button {
+    margin-top: 0.5rem;
+  }
+}
+
+.tabela-config {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.75rem;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--viene-creme);
+  }
+
+  th {
+    color: var(--viene-marrom);
+    font-weight: 600;
+  }
+}

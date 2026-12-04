@@ -152,8 +152,9 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - `Desconto` por item: tipo `PERCENTUAL` ou `VALOR`, motivo obrigatório, usuário. Definido pela recepção (ADMIN/MASTER). Acima de um limite configurável (só MASTER/DEV alteram; inicial 10% — D-126) → exige aprovação do MASTER.
 - `Pagamento` (N por orçamento — permite pagamento misto, ex. parte PIX + parte cartão).
 - `Parcela` (para formas parceladas).
-- `ConfiguracaoTaxa` (forma, nº parcelas, bandeira opcional, % e valor fixo, provedor, **vigência**).
-- `ConfiguracaoRepasse` (categoria, % profissional, **vigência**). % clínica = 100 − % profissional.
+- `ConfiguracaoTaxa` (forma, nº parcelas, % e valor fixo, provedor, **vigência**; bandeira ainda não — D-127). Somente inclusão; vigência nunca retroativa; só MASTER/DEV alteram (D-126).
+- `ConfiguracaoRepasse` (categoria, % profissional, **vigência**). % clínica = 100 − % profissional. Configurável por categoria de cada área e alterável depois por nova vigência (D-126).
+- `ConfiguracaoFinanceira` (limite de desconto sem aprovação, modo de cálculo, momento do repasse no carnê, juros do carnê) — vale a última gravada (D-127).
 - `Repasse` (valor devido ao profissional por item, status).
 
 ### 8.2 Formas de pagamento

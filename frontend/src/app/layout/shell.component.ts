@@ -50,7 +50,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     if (perfil === 'DEV' || perfil === 'MASTER') {
       itens.push({ rotulo: 'Usuários', icone: 'group', rota: '/usuarios' });
     }
-    if (perfil === 'MASTER') {
+    if (perfil === 'MASTER' || perfil === 'DEV') {
       itens.push({ rotulo: 'Configurações', icone: 'settings', rota: '/configuracoes' });
     }
     itens.push({ rotulo: 'Trocar senha', icone: 'key', rota: '/trocar-senha' });

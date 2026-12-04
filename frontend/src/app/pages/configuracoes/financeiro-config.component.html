@@ -1,0 +1,252 @@
+<section class="cartao">
+  <p class="nota">
+    Só o MASTER e o DEV alteram. Cada mudança vale a partir da data escolhida (hoje ou depois) —
+    pagamentos já feitos guardam o que usaram e nunca são recalculados.
+  </p>
+  @if (!linhasTaxa().length) {
+    <div class="barra">
+      <button mat-flat-button (click)="carregarExemplo()" [disabled]="ocupado()">
+        Carregar exemplo
+      </button>
+      <span class="nota"
+        >Taxas de referência (InfinitePay, 26/11/2026) e % de repasse da odontologia.</span
+      >
+    </div>
+  }
+  @if (erro(); as e) {
+    <p class="alerta erro" role="alert">{{ e }}</p>
+  }
+
+  <h3>Geral</h3>
+  <form class="linha-form" (ngSubmit)="salvarGeral()">
+    <mat-form-field appearance="outline">
+      <mat-label>Desconto sem aprovação do MASTER (%)</mat-label>
+      <input
+        matInput
+        id="financeiro-limite"
+        type="number"
+        min="0"
+        max="100"
+        step="0.5"
+        name="limite"
+        [(ngModel)]="geralForm.limiteDescontoPercentual"
+      />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Cálculo da taxa</mat-label>
+      <mat-select name="modo" [(ngModel)]="geralForm.modoCalculo">
+        <mat-option value="GARANTIR_LIQUIDO">Garantir o líquido (padrão)</mat-option>
+        <mat-option value="ACRESCIMO_SIMPLES">Acréscimo simples</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Repasse no carnê próprio</mat-label>
+      <mat-select name="repasse" [(ngModel)]="geralForm.momentoRepasseCarne">
+        <mat-option value="CONFORME_PAGAMENTO">Conforme o paciente paga</mat-option>
+        <mat-option value="NA_CONTRATACAO">Tudo na contratação</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Juros do carnê (% ao mês)</mat-label>
+      <input
+        matInput
+        type="number"
+        min="0"
+        step="0.1"
+        name="juros"
+        [(ngModel)]="geralForm.jurosCarneMensal"
+      />
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="ocupado()">Salvar</button>
+  </form>
+  @if (geral(); as g) {
+    <p class="nota">
+      @if (g.configurada) {
+        Alterado por {{ g.alteradoPor }} em {{ g.alteradoEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }}.
+      } @else {
+        Valores padrão (ninguém salvou ainda).
+      }
+    </p>
+  }
+
+  <h3>Taxas</h3>
+  <table class="tabela-config">
+    <thead>
+      <tr>
+        <th>Forma</th>
+        <th>Vigente</th>
+        <th>Próxima</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of linhasTaxa(); track l.forma + l.parcelas) {
+        <tr [attr.data-testid]="'taxa-' + l.forma + '-' + l.parcelas">
+          <td>{{ rotuloTaxa(l.forma, l.parcelas) }}</td>
+          <td>
+            @if (l.vigente; as v) {
+              {{ v.percentual | number: '1.2-4' : 'pt-BR' }}%
+              @if (v.valorFixo > 0) {
+                + R$ {{ v.valorFixo | number: '1.2-2' : 'pt-BR' }}
+              }
+            } @else {
+              <span class="nota">—</span>
+            }
+          </td>
+          <td>
+            @if (l.agendada; as a) {
+              {{ a.percentual | number: '1.2-4' : 'pt-BR' }}% a partir de
+              {{ a.vigenciaInicio | date: 'dd/MM/yyyy' : 'UTC' }}
+            }
+          </td>
+          <td><button mat-button (click)="alterarTaxa(l)">Alterar</button></td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="nota">Nenhuma taxa configurada.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <form class="linha-form" (ngSubmit)="salvarTaxa()">
+    <mat-form-field appearance="outline">
+      <mat-label>Forma</mat-label>
+      <mat-select
+        id="taxa-forma"
+        name="forma"
+        [ngModel]="taxaForm.forma"
+        (ngModelChange)="mudouForma($event)"
+      >
+        @for (f of formas; track f) {
+          <mat-option [value]="f">{{ rotuloForma[f] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (taxaForm.forma === 'CREDITO') {
+      <mat-form-field appearance="outline" class="curto">
+        <mat-label>Parcelas</mat-label>
+        <mat-select name="parcelas" [(ngModel)]="taxaForm.parcelas">
+          @for (p of parcelasCredito; track p) {
+            <mat-option [value]="p">{{ p }}x</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" class="curto">
+      <mat-label>Taxa (%)</mat-label>
+      <input
+        matInput
+        id="taxa-percentual"
+        type="number"
+        min="0"
+        max="99.99"
+        step="0.01"
+        name="percentual"
+        [(ngModel)]="taxaForm.percentual"
+      />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="curto">
+      <mat-label>Valor fixo (R$)</mat-label>
+      <input
+        matInput
+        type="number"
+        min="0"
+        step="0.01"
+        name="fixo"
+        [(ngModel)]="taxaForm.valorFixo"
+      />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Provedor (opcional)</mat-label>
+      <input matInput name="provedor" maxlength="80" [(ngModel)]="taxaForm.provedor" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Vale a partir de</mat-label>
+      <input
+        matInput
+        id="taxa-vigencia"
+        type="date"
+        name="vigencia"
+        [(ngModel)]="taxaForm.vigenciaInicio"
+      />
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="ocupado()">Salvar taxa</button>
+  </form>
+
+  <h3>Repasse por categoria</h3>
+  <p class="nota">
+    % do profissional sobre o valor do procedimento (o desconto é da clínica — D-126). Clínica = 100
+    − %.
+  </p>
+  <table class="tabela-config">
+    <thead>
+      <tr>
+        <th>Categoria</th>
+        <th>Profissional / clínica</th>
+        <th>Próxima</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of linhasRepasse(); track l.categoria.id) {
+        <tr [attr.data-testid]="'repasse-' + l.categoria.codigo">
+          <td>
+            {{ l.categoria.nome }}
+            <span class="nota">{{ rotuloArea[l.categoria.areaAtuacao] }}</span>
+          </td>
+          <td>
+            @if (l.vigente; as v) {
+              {{ v.percentualProfissional | number: '1.0-2' : 'pt-BR' }}% /
+              {{ v.percentualClinica | number: '1.0-2' : 'pt-BR' }}%
+            } @else {
+              <span class="nota">não configurado</span>
+            }
+          </td>
+          <td>
+            @if (l.agendada; as a) {
+              {{ a.percentualProfissional | number: '1.0-2' : 'pt-BR' }}% a partir de
+              {{ a.vigenciaInicio | date: 'dd/MM/yyyy' : 'UTC' }}
+            }
+          </td>
+          <td><button mat-button (click)="alterarRepasse(l)">Alterar</button></td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="nota">
+            Nenhuma categoria ativa (cadastre na aba Categorias de procedimento).
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <form class="linha-form" (ngSubmit)="salvarRepasse()">
+    <mat-form-field appearance="outline">
+      <mat-label>Categoria</mat-label>
+      <mat-select id="repasse-categoria" name="categoria" [(ngModel)]="repasseForm.categoriaId">
+        @for (l of linhasRepasse(); track l.categoria.id) {
+          <mat-option [value]="l.categoria.id"
+            >{{ l.categoria.nome }} ({{ rotuloArea[l.categoria.areaAtuacao] }})</mat-option
+          >
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="curto">
+      <mat-label>Profissional (%)</mat-label>
+      <input
+        matInput
+        id="repasse-percentual"
+        type="number"
+        min="0"
+        max="100"
+        step="1"
+        name="pct"
+        [(ngModel)]="repasseForm.percentualProfissional"
+      />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Vale a partir de</mat-label>
+      <input matInput type="date" name="vigencia" [(ngModel)]="repasseForm.vigenciaInicio" />
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="ocupado()">Salvar repasse</button>
+  </form>
+</section>

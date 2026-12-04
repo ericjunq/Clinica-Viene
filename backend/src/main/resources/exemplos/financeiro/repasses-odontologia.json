@@ -1,0 +1,10 @@
+[
+  { "codigo": "HARMONIZACAO_FACIAL", "percentualProfissional": "70" },
+  { "codigo": "FACETA", "percentualProfissional": "60" },
+  { "codigo": "IMPLANTE", "percentualProfissional": "60" },
+  { "codigo": "ORTODONTIA", "percentualProfissional": "50" },
+  { "codigo": "ENDODONTIA", "percentualProfissional": "50" },
+  { "codigo": "PROTESE", "percentualProfissional": "40" },
+  { "codigo": "CIRURGIA", "percentualProfissional": "40" },
+  { "codigo": "CLINICA", "percentualProfissional": "30" }
+]

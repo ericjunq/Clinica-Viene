@@ -30,3 +30,7 @@ Pergunta do autor: "na prática eles vão assinar juntos na mesma hora ali, né?
 
 **Q-020 — Regras financeiras para confirmar com a clínica** · 2026-12-04 · Fase 5 (D-015, D-035, D-036, D-126, D-131)
 Tudo já funciona com valores configuráveis; falta saber da clínica: (1) a **tabela real de taxas** da maquininha/provedor; (2) a **tarifa do boleto** e se o carnê terá **juros**; (3) quando o profissional recebe o repasse no **carnê** (conforme o paciente paga ou tudo na contratação — Q-018); (4) se o **adiantamento** do carnê abate as últimas parcelas (como está) ou as próximas; (5) se a recepção deve poder **estornar** (hoje só com a permissão ligada pelo MASTER — D-131).
+
+
+**Q-021 — Permissão de estorno: tabela própria ou coluna com `ALTER`?** · 2026-12-04 · D-131, D-047
+A permissão "recepção também pode estornar" foi gravada numa tabela nova (`configuracao_permissao_financeira`, somente inclusão, V32) para a migration ter só `CREATE`. Alternativa: uma coluna `admin_pode_estornar` na `configuracao_financeira`, que exige `ALTER TABLE` — só com aprovação do autor. Funciona igual nas duas; a tabela também guarda o histórico de quem ligou/desligou. Sugestão: **manter a tabela**.

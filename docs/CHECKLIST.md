@@ -23,6 +23,7 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 - [ ] Logo oficial em SVG/PNG para substituir o monograma desenhado (Q-012, D-082)
 - [ ] Financeiro com a clínica: tabela real de taxas do provedor (D-015), tarifa do boleto e juros do carnê (D-036), momento do repasse no carnê (Q-018/D-035), regra do adiantamento no carnê (D-126) — hoje tudo configurável, com valores de referência
 - [ ] Responder a Q-019 (assinatura do procedimento: juntos na hora ou o paciente depois) antes da Fase 6
+- [ ] Responder a Q-021 (permissão de estorno: manter a tabela própria ou trocar por coluna com `ALTER`)
 - [ ] Decisões A CONFIRMAR das próximas fases: hospedagem e backups (D-041), storage de produção (D-060), retenção (D-040), tablet da recepção (D-037), impactos multiprofissionais (D-070)
 
 **Técnicas**

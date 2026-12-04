@@ -559,6 +559,14 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - **Usos**: cada abertura com a emergência grava na auditoria **o que** foi aberto (prontuário ou ficha de saúde) e quando; a lista do MASTER mostra isso, sem conteúdo clínico.
 - **Conferência** (tabela `conferencia_acesso_emergencia`, V28, só `CREATE`, somente inclusão, uma por acesso): cada acesso aparece **"A conferir"** até o MASTER marcar **"Conferido"** ou **"Questionado"** (comentário obrigatório). `POST /api/v1/acessos-emergencia/{id}/conferencia`; auditoria `ACESSO_EMERGENCIA_CONFERIDO`. Questionado serve de base para conversar com o profissional ou, se for o caso, com o advogado; apuração formal (perícia) continua para o fluxo de pedidos LGPD (exportação da auditoria pelo DEV a pedido por escrito do MASTER).
 
+**D-126 — Fase 5 (financeiro): decisões do autor** · 2026-12-04 · Resolve D-012, D-038, D-048 (taxas/repasses), D-015/D-036 (provisório), D-070 (repasses); detalha D-035
+- **Base do repasse (D-012)**: o % do profissional incide **só sobre o valor do procedimento** (cheio), independente de desconto e taxa — a clínica arca com o desconto.
+- **Carnê/boleto próprio (D-035)**: boletos **mensais, um por parcela**. O paciente pode **pagar um valor maior para adiantar** ou **quitar parcelas futuras** antes do vencimento (detalhe da regra de abatimento a confirmar — ver Q-018). Proposta para o repasse nesse caso: **proporcional ao que entra** — cada parcela paga libera a parte do profissional; parcela em atraso não gera repasse até ser paga.
+- **Limite de desconto sem aprovação (D-038)**: configurável **só pelo MASTER e pelo DEV**; valor inicial 10%.
+- **Taxas da maquininha e do boleto (D-015, D-036)**: começa com a **tabela de referência** (CONTEXTO §8.5); configurável **só pelo MASTER e pelo DEV**, com vigência (mudar não altera pagamentos já feitos — snapshot). Provedor real continua a confirmar.
+- **Carga inicial (D-048)**: taxas e repasses entram por **botão "carregar exemplo"** do MASTER/DEV, como termos e categorias — sem migration de `INSERT`.
+- **% de repasse por categoria (D-070)**: a clínica configura para cada categoria de cada área (a tabela da §8.6 é só o exemplo de odontologia) e **pode alterar depois de criada**: cada mudança vira nova vigência a partir de uma data; o passado não muda.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 
@@ -606,10 +614,10 @@ Recusada em favor da conferência posterior (D-125): a espera por aprovação tr
 
 ## ⏳ A confirmar
 
-**D-012 — Base do repasse ao profissional** · A CONFIRMAR (com a dona da clínica) · 2026-11-26
+**D-012 — Base do repasse ao profissional** · ~~A CONFIRMAR~~ → decidida em 2026-12-04: valor cheio do procedimento (D-126) · 2026-11-26
 Regra provisória: `valorProfissional = valorProcedimento (cheio) × %profissional`, independente de desconto e taxa. Consequência: **a clínica arca integralmente com o desconto**. Implementar configurável (`BASE_REPASSE = VALOR_PROCEDIMENTO | VALOR_COM_DESCONTO`).
 
-**D-035 — Momento do repasse em pagamentos parcelados próprios (boleto/carnê)** · A CONFIRMAR
+**D-035 — Momento do repasse em pagamentos parcelados próprios (boleto/carnê)** · A CONFIRMAR (proposta na D-126: proporcional às parcelas pagas; adiantamento em Q-018)
 Repasse integral na contratação ou proporcional às parcelas recebidas? O que acontece em inadimplência?
 
 **D-015 — Provedor da maquininha e tabela real de taxas** · A CONFIRMAR
@@ -623,7 +631,7 @@ Critérios: custo por documento, API, assinatura presencial em tablet, pacote de
 
 **D-037 — Aquisição de tablet para a recepção** · A CONFIRMAR
 
-**D-038 — Limite de desconto sem aprovação do MASTER** · A CONFIRMAR (sugestão: 10%)
+**D-038 — Limite de desconto sem aprovação do MASTER** · ~~A CONFIRMAR~~ → configurável só por MASTER/DEV, inicial 10% (D-126)
 
 **D-039 — Prazo de validade da anamnese** · ~~A CONFIRMAR~~ → 12 meses, configurável (D-092)
 
@@ -639,7 +647,7 @@ Definido mais para o fim do projeto, após levantamento de custos: volume estima
 
 **D-043 — Biblioteca de UI** · ~~A CONFIRMAR~~ → decidida em 2026-11-26 (ver Aceitas: hoje Angular Material — D-084 — e calendário próprio — D-085).
 
-**D-048 — Como carregar dados de configuração reais (seeds) em produção** · A CONFIRMAR · 2026-11-26 · **Parte do primeiro usuário decidida em 2026-11-26** (ver Aceitas: inicializador cria o DEV). Continua A CONFIRMAR para taxas, repasses, anamnese e termos.
+**D-048 — Como carregar dados de configuração reais (seeds) em produção** · A CONFIRMAR · 2026-11-26 · **Parte do primeiro usuário decidida em 2026-11-26** (ver Aceitas: inicializador cria o DEV). Taxas e repasses decididos em 2026-12-04 (botão "carregar exemplo" — D-126); anamnese e termos já seguem o mesmo modelo (D-089).
 A D-047 só permite `INSERT` de dados fictícios em testes, mas o sistema precisa de configurações iniciais reais: taxas (§8.5), repasses (§8.6), modelo de anamnese, termos LGPD e o primeiro usuário MASTER. Opções: (a) migration de `INSERT` específica, aprovada caso a caso; (b) cadastro pela tela de configurações/endpoint administrativo, sem seed no banco; (c) inicializador na aplicação (ex.: `ApplicationRunner`) idempotente. Decidir antes da Fase 1 (primeiro usuário) e da Fase 5 (taxas/repasses).
 
 **D-056 — Storage S3 local (substituto do MinIO)** · ~~A CONFIRMAR~~ → decidida em 2026-11-26 (ver Aceitas: SeaweedFS em dev/teste; produção em D-060).

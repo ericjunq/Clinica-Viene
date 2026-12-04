@@ -149,7 +149,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 
 - `TabelaPreco` (opcional): preço sugerido por categoria/procedimento.
 - `Orcamento` → `ItemOrcamento` (categoria, descrição, profissional, **valorProcedimento**).
-- `Desconto` por item: tipo `PERCENTUAL` ou `VALOR`, motivo obrigatório, usuário. Definido pela recepção (ADMIN/MASTER). Acima de um limite configurável → exige aprovação do MASTER.
+- `Desconto` por item: tipo `PERCENTUAL` ou `VALOR`, motivo obrigatório, usuário. Definido pela recepção (ADMIN/MASTER). Acima de um limite configurável (só MASTER/DEV alteram; inicial 10% — D-126) → exige aprovação do MASTER.
 - `Pagamento` (N por orçamento — permite pagamento misto, ex. parte PIX + parte cartão).
 - `Parcela` (para formas parceladas).
 - `ConfiguracaoTaxa` (forma, nº parcelas, bandeira opcional, % e valor fixo, provedor, **vigência**).
@@ -172,7 +172,7 @@ valorCobrado        = arredonda( (base + taxaFixa) / (1 − taxa%) )  (o que o p
 valorTaxa           = valorCobrado − base                           (fica com a operadora)
 valorParcela        = valorCobrado / nParcelas  (centavos restantes distribuídos nas primeiras parcelas)
 
-valorProfissional   = valorProcedimento × %profissional            (D-012: base = valor CHEIO do procedimento — A CONFIRMAR)
+valorProfissional   = valorProcedimento × %profissional            (D-012/D-126: base = valor CHEIO do procedimento)
 valorClinica        = base − valorProfissional
 ```
 
@@ -191,7 +191,7 @@ valorClinica        = base − valorProfissional
 
 (Comparação: no modo antigo "somar por cima", 3x daria R$ 1.061,20 cobrados e a operadora levaria R$ 64,95 → clínica receberia R$ 996,25, não R$ 1.000.)
 
-> No exemplo com desconto o profissional recebe sobre o valor cheio (R$ 1.000), ou seja, **a clínica arca com o desconto**. Isso segue a regra provisória D-012 — A CONFIRMAR.
+> No exemplo com desconto o profissional recebe sobre o valor cheio (R$ 1.000), ou seja, **a clínica arca com o desconto**. Isso segue a D-012, decidida na D-126.
 
 ### 8.4 Status e acompanhamento
 

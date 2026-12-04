@@ -26,10 +26,10 @@ O sistema será construído **em partes** (ver `docs/CHECKLIST.md`), não de uma
 
 | Perfil | Quem é | Pode |
 |---|---|---|
-| **DEV** | Desenvolvedor (o autor) | Administração técnica; **único que cria MASTER** (inclusive atendendo as solicitações dos MASTER — D-114) e cria usuários ADMIN/PROFISSIONAL; ativar/desativar ADMIN e PROFISSIONAL. **Independente do MASTER** (D-067): criado só pelo inicializador, o MASTER não vê/edita/desativa DEV, e o DEV não desativa MASTER. **Não acessa dados de pacientes em produção** (acesso técnico excepcional só com justificativa e auditoria). |
-| **MASTER** | Dono(a) da clínica | Tudo, exceto gerenciar DEV: criar usuários (ADMIN, PROFISSIONAL) e **solicitar** novo MASTER ao DEV (D-114), ativar/desativar usuários, configurações, relatórios, financeiro, aprovar descontos acima do limite, bloquear horário de profissional direto (com justificativa; ele é notificado — D-113). Pode atuar na recepção. **Não lê conteúdo clínico** (anamnese, prontuário) — D-088. |
-| **ADMIN** | Recepção | Cadastro de pacientes, gerar link/QR de cadastro, agenda (marcar/remarcar/cancelar, horários fixos e extras dos profissionais, **pedido** de bloqueio de horário — o profissional aprova —, bloqueio de consultório), check-in e aviso ao profissional, orçamentos, pagamentos, configuração de preços/taxas/repasses, transferir vínculo paciente↔profissional. **Não vê conteúdo clínico** (anamnese, procedimentos descritos, documentos clínicos) — só dados cadastrais, agenda e financeiro. |
-| **PROFISSIONAL** | Profissional de saúde (dentista, psicólogo, médico…), com área de atuação e registro no conselho | Ver e registrar no prontuário **apenas** de pacientes com vínculo ativo com ele; ver a própria agenda; bloquear os próprios horários (com justificativa) e aprovar/recusar os pedidos de bloqueio da recepção (D-113); receber aviso de chegada (e confirmar com "Ciente" — D-111); ver os próprios repasses. |
+| **DEV** | Desenvolvedor (o autor) | Administração técnica; **único que cria MASTER** (inclusive atendendo as solicitações dos MASTER — D-114) e cria usuários ADMIN/PROFISSIONAL; ativar/desativar ADMIN e PROFISSIONAL. **Independente do MASTER** (D-067): criado só pelo inicializador, o MASTER não vê/edita/desativa DEV, e o DEV não desativa MASTER. Configura o financeiro (taxas, repasses, configurações gerais — D-126/D-127), sem ver dados de pacientes. **Não acessa dados de pacientes em produção** (acesso técnico excepcional só com justificativa e auditoria). |
+| **MASTER** | Dono(a) da clínica | Tudo, exceto gerenciar DEV: criar usuários (ADMIN, PROFISSIONAL) e **solicitar** novo MASTER ao DEV (D-114), ativar/desativar usuários, configurações, relatórios, financeiro (taxas, repasses, configurações gerais; relatório do período; repasses e acertos com os profissionais; estorno de pagamento — D-126, D-130, D-131), aprovar descontos acima do limite, bloquear horário de profissional direto (com justificativa; ele é notificado — D-113). Pode atuar na recepção. **Não lê conteúdo clínico** (anamnese, prontuário) — D-088. |
+| **ADMIN** | Recepção | Cadastro de pacientes, gerar link/QR de cadastro, agenda (marcar/remarcar/cancelar, horários fixos e extras dos profissionais, **pedido** de bloqueio de horário — o profissional aprova —, bloqueio de consultório), check-in e aviso ao profissional, orçamentos (desconto acima do limite espera o MASTER), simulação e registro de pagamentos, recebimento de boleto/carnê, cancelar pagamento sem nada recebido (estornar o já recebido só se o MASTER/DEV ligar a permissão — D-131), transferir vínculo paciente↔profissional. **Lê** taxas e configurações gerais, mas não as altera (D-126). **Não vê conteúdo clínico** (anamnese, procedimentos descritos, documentos clínicos) — só dados cadastrais, agenda e financeiro. |
+| **PROFISSIONAL** | Profissional de saúde (dentista, psicólogo, médico…), com área de atuação e registro no conselho | Ver e registrar no prontuário **apenas** de pacientes com vínculo ativo com ele; ver a própria agenda; bloquear os próprios horários (com justificativa) e aprovar/recusar os pedidos de bloqueio da recepção (D-113); receber aviso de chegada (e confirmar com "Ciente" — D-111); ver os próprios repasses (previsto — hoje só o MASTER vê os repasses, D-131). |
 
 Regras:
 
@@ -248,7 +248,7 @@ Carnê/boleto parcelado próprio: juros ao mês configurável (padrão 0% — A 
 
 ### 8.7 Snapshot
 
-Cada `Pagamento` guarda: modo de cálculo, % e valor fixo da taxa, provedor, % profissional, valores calculados, usuário e data. Mudar configurações **nunca** altera pagamentos já registrados.
+Cada `Pagamento` guarda: a taxa usada (id, % e valor fixo, provedor), modo de cálculo, juros do carnê, valores calculados (cobrado, taxa, juros), usuário e data (D-130). Cada `Repasse` guarda o % do profissional vigente no registro e o valor do procedimento (D-131). Mudar configurações **nunca** altera pagamentos nem repasses já registrados.
 
 ---
 
@@ -352,13 +352,17 @@ PedidoBloqueio(id, profissional_id, consultorio_id?, inicio, fim, motivo, situac
 BloqueioConsultorio(id, consultorio_id, inicio, fim, motivo, criadoPor, criadoEm, canceladoPor?, canceladoEm?)   (D-113)
 Agendamento(id, paciente_id, profissional_id, consultorio_id, periodo tstzrange, categoriaPrevista, status, motivoCancelamento, agendamentoOrigem_id?, createdAt)
 AvisoChegadaCiente(id, agendamento_id UK, profissional_id, cienteEm)   (somente inclusão — D-111)
-Orcamento(id, paciente_id, status, criadoPor, createdAt)
-ItemOrcamento(id, orcamento_id, profissional_id, categoria, descricao, valorProcedimento, descontoTipo, descontoValor, descontoMotivo, aprovadoPor?)
-ConfiguracaoTaxa(id, forma, parcelas, bandeira?, percentual, valorFixo, provedor, vigenciaInicio, vigenciaFim)
-ConfiguracaoRepasse(id, categoria, percentualProfissional, vigenciaInicio, vigenciaFim)
-Pagamento(id, orcamento_id, forma, parcelas, modoCalculo, base, valorCobrado, valorTaxa, snapshot jsonb, status, createdAt)
-Parcela(id, pagamento_id, numero, valor, vencimento, pagoEm, status)
-Repasse(id, itemOrcamento_id, profissional_id, valor, status, pagoEm)
+ConfiguracaoTaxa(id, forma, parcelas, percentual, valorFixo, provedor?, vigenciaInicio, criadoPor, criadoEm)   (somente inclusão — D-127)
+ConfiguracaoRepasse(id, categoria_id, percentualProfissional, vigenciaInicio, criadoPor, criadoEm)   (somente inclusão — D-127)
+ConfiguracaoFinanceira(id, limiteDescontoPercentual, modoCalculo, momentoRepasseCarne, jurosCarneMensal, criadoPor, criadoEm)   (somente inclusão; vale a última — D-127)
+ConfiguracaoPermissaoFinanceira(id, adminPodeEstornar, criadoPor, criadoEm)   (somente inclusão; vale a última — D-131)
+Orcamento(id, paciente_id, situacao ABERTO|FECHADO|CANCELADO, observacao?, criadoPor, criadoEm, fechadoPor?, fechadoEm?, canceladoPor?, canceladoEm?, motivoCancelamento?)   (D-128)
+ItemOrcamento(id, orcamento_id, ordem, categoria_id, descricao?, profissional_id, valorProcedimento, descontoTipo?, descontoPercentual?, descontoInformado?, valorDesconto, valorFinal, descontoMotivo?, descontoSituacao, descontoPedidoPor?, descontoDecididoPor?, descontoDecididoEm?, descontoResposta?)   (D-128)
+Pagamento(id, orcamento_id, forma, numeroParcelas, carne, base, valorCobrado, valorTaxa, valorJuros, valorRecebido, taxa_id, taxaPercentual, taxaValorFixo, taxaProvedor?, modoCalculo, jurosCarneMensal, situacao PENDENTE|PARCIAL|QUITADO|CANCELADO|ESTORNADO, registradoPor, registradoEm, canceladoPor?, canceladoEm?, motivoCancelamento?)   (D-130)
+Parcela(id, pagamento_id, numero, valor, valorPago, vencimento, situacao PENDENTE|PAGA|CANCELADA, quitadaEm?)   (boleto/carnê; ATRASADA só na consulta — D-130)
+LancamentoPagamento(id, pagamento_id, parcela_id?, tipo RECEBIMENTO|ESTORNO, valor, observacao?, registradoPor, registradoEm)   (somente inclusão — D-130)
+Repasse(id, pagamento_id, itemOrcamento_id, profissional_id, valorProcedimento, percentualProfissional?, valor, momento IMEDIATO|CONFORME_PAGAMENTO|NA_CONTRATACAO, valorLiberado, valorPago, situacao ATIVO|CANCELADO)   (D-131)
+AcertoRepasse(id, profissional_id, valor, observacao?, registradoPor, registradoEm)   (somente inclusão — D-131)
 Documento(id, tipo, paciente_id, chaveArmazenamento, sha256, tamanhoBytes, criadoEm)   (somente inclusão)
 Assinatura(id, documento_id, provedor, identificadorProvedor?, tipoSignatario, nomeSignatario, metodo DESENHO|NOME_DIGITADO, evidencias (cifradas), assinadoEm)   (somente inclusão)
 EntregaDocumento(id, documento_id, tokenHash, criadaEm, expiraEm, downloads, tentativasCpf, ultimoDownloadEm?)   (D-094)

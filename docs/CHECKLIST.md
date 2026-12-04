@@ -5,13 +5,15 @@
 > Desenvolvimento direto na `main` (D-058). Itens antigos citam a branch em que foram feitos.
 
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-12-04)
-Estado: **Fases 0–4 concluídas**, com CI verde (`b219623`). A Fase 2 aguarda só itens do autor (revisão dos textos, ZapSign). A Fase 4 (prontuário) fechou com vínculo + ficha de saúde (D-118), configuração por área (D-120), registro de atendimento e adendo (D-121), acesso de emergência com conferência do MASTER (D-122, D-125) e telas (D-123).
+Estado: **Fases 0–4 concluídas** e **Fase 5 (financeiro) implementada**, tudo com CI verde (último: `b5cb948`). A Fase 2 aguarda só itens do autor (revisão dos textos, ZapSign). A Fase 4 (prontuário) fechou com vínculo + ficha de saúde (D-118), configuração por área (D-120), registro de atendimento e adendo (D-121), acesso de emergência com conferência do MASTER (D-122, D-125) e telas (D-123).
 
-**Em andamento: Fase 5 — Financeiro** (etapa 1, configurações — D-127; etapa 2, orçamento e desconto — D-128; etapa 3, calculadora e simulação — D-129; etapa 4, pagamentos — D-130; etapa 5, repasses e relatório — D-131; Fase 5 implementada, pendente de confirmações da clínica: Q-018, D-015, D-036). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
+**Fase 5 — Financeiro: implementada** (etapa 1, configurações — D-127; etapa 2, orçamento e desconto — D-128; etapa 3, calculadora e simulação — D-129; etapa 4, pagamentos — D-130; etapa 5, repasses, acerto, relatório e permissão de estorno da recepção — D-131). Falta a clínica confirmar: taxas reais (D-015), tarifa do boleto e juros do carnê (D-036), momento do repasse no carnê (Q-018/D-035) e a regra do adiantamento do carnê (D-126). Melhorias anotadas para depois: tela da calculadora avulsa, profissional ver os próprios repasses, recibo do acerto, exportar relatório.
+
+**Próximo passo: Fase 6 — Documentos e assinaturas.** Antes de começar, responder a Q-019 (profissional e paciente assinam o procedimento juntos, na hora, ou o paciente pode assinar depois por link?). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
-## Pendências em aberto (resumo — atualizado em 2026-11-27)
+## Pendências em aberto (resumo — atualizado em 2026-12-04)
 Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 
 **Dependem do autor**
@@ -19,7 +21,9 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 - [ ] Dados da clínica para os termos: razão social, CNPJ, endereço, encarregado de dados (DPO), prazo de guarda do prontuário (D-040)
 - [ ] Ligar a ZapSign ao fluxo da ficha e testar com documento real — quando o projeto estiver avançado (plano gratuito: 3 documentos/mês) (D-103)
 - [ ] Logo oficial em SVG/PNG para substituir o monograma desenhado (Q-012, D-082)
-- [ ] Decisões A CONFIRMAR das próximas fases: hospedagem e backups (D-041), storage de produção (D-060), retenção (D-040), regras financeiras (D-012, D-015, D-035, D-036, D-038), tablet da recepção (D-037), impactos multiprofissionais (D-070)
+- [ ] Financeiro com a clínica: tabela real de taxas do provedor (D-015), tarifa do boleto e juros do carnê (D-036), momento do repasse no carnê (Q-018/D-035), regra do adiantamento no carnê (D-126) — hoje tudo configurável, com valores de referência
+- [ ] Responder a Q-019 (assinatura do procedimento: juntos na hora ou o paciente depois) antes da Fase 6
+- [ ] Decisões A CONFIRMAR das próximas fases: hospedagem e backups (D-041), storage de produção (D-060), retenção (D-040), tablet da recepção (D-037), impactos multiprofissionais (D-070)
 
 **Técnicas**
 - [ ] Formatar o backend (Spotless/palantir) e ligar `spotless:check` no CI (D-063) — pode ser feito pelo próprio CI

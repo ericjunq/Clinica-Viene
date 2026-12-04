@@ -37,7 +37,8 @@ Documentação desatualizada é considerada bug.
 - **Prontuário, anamnese e documentos assinados são imutáveis.** Nada de UPDATE/DELETE: correções são feitas por adendo/nova versão.
 - **Toda leitura e alteração de dado de saúde gera registro em `audit_log`.**
 - Enums persistidos sempre com `@Enumerated(EnumType.STRING)`. Nunca `ORDINAL`.
-- Dinheiro sempre `BigDecimal` / `NUMERIC(12,2)`; percentuais `NUMERIC(7,4)`. Nunca `double`/`float`.
+- Dinheiro sempre `BigDecimal` / `NUMERIC(12,2)`; percentuais `NUMERIC(7,4)`. Nunca `double`/`float`. Na entidade, `setScale` na escala da coluna (2 ou 4, `HALF_EVEN`) para a resposta logo após gravar sair igual à lida do banco.
+- Coluna `SMALLINT` → campo `short` na entidade (com `int` o `ddl-auto=validate` derruba a aplicação).
 - Pagamentos guardam **snapshot** das taxas e percentuais usados (nunca recalcular o passado).
 - Datas em UTC (`Instant`/`OffsetDateTime`) no banco; exibição em `America/Bahia`.
 - Schema só via **Flyway** (`ddl-auto=validate`), com migrations em **SQL puro**. Política de migrations (D-047):
@@ -93,7 +94,8 @@ br.com.clinicaviene/
   `curl -s https://api.github.com/repos/ericjunq/Clinica-Viene/actions/runs?branch=main`), leia as falhas, corrija e reenvie.
 - CI vermelho na `main` é prioridade: corrija antes de seguir para a próxima implementação.
 - Nomes: testes unitários terminam em `Test` (Surefire, `./mvnw test`); de integração em `IT` (Failsafe, `./mvnw verify`).
-- E2E (Playwright): depois de abrir um diálogo, espere o foco inicial (`toBeFocused()` no primeiro campo) antes de preencher; e use `exact: true` em nomes curtos de botão/texto (`getByRole` compara sem diferenciar maiúsculas e por trecho: "Ciente" casa com "Paciente").
+- Os ITs compartilham o mesmo banco: cada teste grava no `@BeforeEach` a configuração de que depende (taxas, configuração geral, permissões) e devolve ao padrão o que ligou (ex.: permissão de estorno no `@AfterEach`).
+- E2E (Playwright): depois de abrir um diálogo, espere o foco inicial (`toBeFocused()` no primeiro campo) antes de preencher; e use `exact: true` em nomes curtos de botão/texto (`getByRole` compara sem diferenciar maiúsculas e por trecho: "Ciente" casa com "Paciente"). Em `cadastro-paciente.spec.ts` a página do MASTER já aceita todo `confirm()` (`page.on('dialog')` no início): não registre outro tratador nela.
 
 Comandos:
 

@@ -608,6 +608,9 @@ Teste `CamadasArchTest` (roda no CI e falha o build se a regra for quebrada): (1
 - Tabelas `configuracao_permissao_financeira`, `repasse` e `acerto_repasse` (V32, só `CREATE`).
 - Ainda não: o profissional ver os próprios repasses, exportar relatório (PDF/planilha) e recibo do acerto.
 
+**D-132 — Convenções técnicas aprendidas na Fase 5** · 2026-12-04
+Registradas no `CLAUDE.md`: (1) coluna `SMALLINT` mapeada como `short` na entidade — com `int` a validação do schema derrubou a aplicação no CI (`7599142`); (2) entidades com dinheiro/percentual fazem `setScale` na escala da coluna; (3) os ITs compartilham o banco, então cada teste grava no `@BeforeEach` a configuração de que depende e devolve ao padrão o que ligou; (4) no E2E `cadastro-paciente.spec.ts` a página do MASTER já aceita todo `confirm()` — um segundo tratador quebrou o teste (`9b5a295`). Motivo: evitar repetir falhas de CI já vistas.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 
@@ -656,16 +659,16 @@ Recusada em favor da conferência posterior (D-125): a espera por aprovação tr
 ## ⏳ A confirmar
 
 **D-012 — Base do repasse ao profissional** · ~~A CONFIRMAR~~ → decidida em 2026-12-04: valor cheio do procedimento (D-126) · 2026-11-26
-Regra provisória: `valorProfissional = valorProcedimento (cheio) × %profissional`, independente de desconto e taxa. Consequência: **a clínica arca integralmente com o desconto**. Implementar configurável (`BASE_REPASSE = VALOR_PROCEDIMENTO | VALOR_COM_DESCONTO`).
+Regra: `valorProfissional = valorProcedimento (cheio) × %profissional`, independente de desconto e taxa. Consequência: **a clínica arca integralmente com o desconto**. Com a decisão do autor (D-126), ficou fixa — a opção configurável `BASE_REPASSE` não foi implementada. Aplicada nos repasses (D-131).
 
-**D-035 — Momento do repasse em pagamentos parcelados próprios (boleto/carnê)** · A CONFIRMAR (o autor vai ver como a clínica faz; implementado configurável — D-126)
-Repasse integral na contratação ou proporcional às parcelas recebidas? O que acontece em inadimplência?
+**D-035 — Momento do repasse em pagamentos parcelados próprios (boleto/carnê)** · A CONFIRMAR (o autor vai ver como a clínica faz — Q-018; implementado configurável — D-126, D-131)
+Repasse integral na contratação ou proporcional às parcelas recebidas? O que acontece em inadimplência? Implementado: `CONFORME_PAGAMENTO` (padrão; atraso não libera repasse) ou `NA_CONTRATACAO`, escolhido em Configurações → Financeiro.
 
 **D-015 — Provedor da maquininha e tabela real de taxas** · A CONFIRMAR
-Seed atual usa tabela pública da InfinitePay (até R$ 20 mil/mês, Visa/Master, 26/11/2026) apenas como referência.
+Seed atual usa tabela pública da InfinitePay (até R$ 20 mil/mês, Visa/Master, 26/11/2026) apenas como referência ("carregar exemplo"). Quando a clínica informar a tabela real, basta cadastrar novas vigências em Configurações → Financeiro (D-126); pagamentos antigos mantêm o snapshot.
 
 **D-036 — Tarifa do boleto e juros do carnê próprio** · A CONFIRMAR
-Seed: boleto 5% (valor legado), juros 0% a.m.
+Seed: boleto 5% (valor legado), juros 0% a.m. No carnê, a taxa do boleto à vista vale para cada boleto e juros acima de 0% usam a tabela Price (D-129). A geração do boleto em si (banco/gateway) fica para a Fase 7 (D-130; o autor concordou em 2026-12-04).
 
 **D-016 — Plataforma de assinatura (Clicksign, ZapSign, D4Sign, outra)** · ~~A CONFIRMAR~~ → decidida em 2026-11-27: **ZapSign** (D-090)
 Critérios: custo por documento, API, assinatura presencial em tablet, pacote de evidências, aceitação de ICP-Brasil.

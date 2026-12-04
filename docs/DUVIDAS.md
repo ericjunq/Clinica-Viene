@@ -24,3 +24,9 @@ O monograma "V" do sistema é um desenho em SVG que reproduz o logo das imagens.
 **Q-014 — resolvida em 2026-11-30**: só o DEV cria ou promove a MASTER; o MASTER solicita ao DEV por uma seção em Usuários (D-114). Ativar/desativar MASTER segue como estava (D-067).
 
 **Q-018 — resolvida em parte em 2026-12-04** (D-126): excedente abate as últimas parcelas (anotado para rever com a clínica); sem desconto no adiantamento. **Em aberto:** quando o profissional recebe o repasse no carnê próprio (conforme o paciente paga, ou tudo na contratação) — o autor vai ver como a clínica faz hoje; até lá fica configurável, com padrão "conforme o paciente paga" (implementado na D-131).
+
+**Q-019 — Assinatura do procedimento: juntos, na hora?** · 2026-12-04 · Fase 6 (CONTEXTO §9)
+Pergunta do autor: "na prática eles vão assinar juntos na mesma hora ali, né?". Opções: (a) **juntos, no mesmo aparelho**, logo após o registro (o profissional assina e passa o tablet/celular ao paciente) — mais simples e é o comum no consultório; (b) **o paciente pode assinar depois**, por link seguro com código (para quando não deu tempo ou o paciente saiu); (c) as duas — padrão na hora, com o link como alternativa. Sugestão: **(c)**, com o procedimento marcado "aguardando assinatura do paciente" enquanto o link não for usado.
+
+**Q-020 — Regras financeiras para confirmar com a clínica** · 2026-12-04 · Fase 5 (D-015, D-035, D-036, D-126, D-131)
+Tudo já funciona com valores configuráveis; falta saber da clínica: (1) a **tabela real de taxas** da maquininha/provedor; (2) a **tarifa do boleto** e se o carnê terá **juros**; (3) quando o profissional recebe o repasse no **carnê** (conforme o paciente paga ou tudo na contratação — Q-018); (4) se o **adiantamento** do carnê abate as últimas parcelas (como está) ou as próximas; (5) se a recepção deve poder **estornar** (hoje só com a permissão ligada pelo MASTER — D-131).

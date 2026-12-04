@@ -216,10 +216,10 @@ Plano aprovado em 2026-11-30 (D-116).
 - [x] `ConfiguracaoTaxa`, `ConfiguracaoRepasse` e `ConfiguracaoFinanceira` com vigência (somente inclusão, sem retroagir) + "carregar exemplo" (taxas §8.5, repasses §8.6) — só MASTER/DEV (V29) (D-126, D-127) — `ConfiguracaoFinanceiraIT` — **CI verde** (`41b11ec`)
 - [x] Tela: aba Financeiro em Configurações (geral, taxas, repasse por categoria; DEV vê só essa aba) (D-127) — Vitest — **CI verde**
 - [x] `Orcamento` + `ItemOrcamento` + desconto (% ou valor, motivo, aprovação do MASTER acima do limite ou com a clínica no prejuízo; aviso em tempo real; tela Financeiro do MASTER) (V30) (D-128) — `OrcamentoIT`, `CalculoDescontoTest` — **CI verde** (`8e7c7d7`); telas: Vitest + E2E — **CI verde** (`4025071`)
-- [x] Calculadora (GARANTIR_LIQUIDO / ACRESCIMO_SIMPLES, carnê com juros pela tabela Price) + testes com os exemplos de CONTEXTO §8.3 (D-129) — `CalculadoraPagamentoTest`, `SimulacaoPagamentoIT` — implementado — testes pendentes de execução (CI)
+- [x] Calculadora (GARANTIR_LIQUIDO / ACRESCIMO_SIMPLES, carnê com juros pela tabela Price) + testes com os exemplos de CONTEXTO §8.3 (D-129) — `CalculadoraPagamentoTest`, `SimulacaoPagamentoIT` — **CI verde** (`76e4c8e`)
 - [ ] `Pagamento` com snapshot; pagamento misto
 - [ ] `Parcela` com distribuição de centavos; status e acompanhamento
-- [x] Simulação exibida ao paciente (total, taxa, nº e valor das parcelas): "Simular pagamento" no orçamento + `GET /api/v1/financeiro/simulacao` (D-129) — Vitest passou localmente; backend: implementado — testes pendentes de execução (CI)
+- [x] Simulação exibida ao paciente (total, taxa, nº e valor das parcelas): "Simular pagamento" no orçamento + `GET /api/v1/financeiro/simulacao` (D-129) — Vitest + `SimulacaoPagamentoIT` — **CI verde** (`76e4c8e`)
   - [ ] Tela da calculadora avulsa (valor qualquer) — só a API por enquanto
 - [ ] Cancelamento e estorno
 - [ ] `Repasse` (regra configurável — D-012/D-035 a confirmar)

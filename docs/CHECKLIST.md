@@ -20,10 +20,10 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 - [ ] Revisão da ficha de saúde (dentista) e dos termos (advogado) — arquivo enviado: `Revisao-ficha-de-saude-e-termos` (PDF/DOCX) (D-089)
 - [ ] Dados da clínica para os termos: razão social, CNPJ, endereço, encarregado de dados (DPO), prazo de guarda do prontuário (D-040)
 - [ ] Ligar a ZapSign ao fluxo da ficha e testar com documento real — quando o projeto estiver avançado (plano gratuito: 3 documentos/mês) (D-103)
-- [ ] Logo oficial em SVG/PNG para substituir o monograma desenhado (Q-012, D-082)
+- [x] Logo oficial: monograma extraído da foto da fachada e vetorizado, nome em letras finas como na arte, favicon novo (D-134) — Vitest **145**, lint, build, conferido em tela (login, computador e celular)
 - [ ] Financeiro com a clínica: tabela real de taxas do provedor (D-015), tarifa do boleto e juros do carnê (D-036), momento do repasse no carnê (Q-018/D-035), regra do adiantamento no carnê (D-126) — hoje tudo configurável, com valores de referência
-- [ ] Responder a Q-019 (assinatura do procedimento: juntos na hora ou o paciente depois) antes da Fase 6
-- [ ] Responder a Q-021 (permissão de estorno: manter a tabela própria ou trocar por coluna com `ALTER`)
+- [x] Q-019 respondida: assinam juntos na hora; link para o paciente só como alternativa (D-135)
+- [x] Q-021 respondida: mantida a tabela própria (D-135)
 - [ ] Decisões A CONFIRMAR das próximas fases: hospedagem e backups (D-041), storage de produção (D-060), retenção (D-040), tablet da recepção (D-037), impactos multiprofissionais (D-070)
 
 **Técnicas**

@@ -276,7 +276,7 @@ Motivo: segurança contra força bruta e enumeração de CPFs sem travar o usuá
 - Regra de senha repetida no frontend só por usabilidade.
 - **E2E (Playwright) no CI**: job `e2e` sobe o ambiente completo (`docker compose --profile app`) com `.env` descartável (chaves geradas na hora, DEV inicial fictício) e percorre o primeiro acesso no navegador, calculando o código TOTP no teste.
 
-**D-082 — Identidade visual Viene no frontend** · 2026-11-26
+**D-082 — Identidade visual Viene no frontend** · 2026-11-26 · *Monograma e nome da marca ajustados pela D-134 (logo oficial)*
 Seguindo as peças enviadas pelo autor (Viene Odontologia & Saúde): fundo creme (`#F6E9E0`) com formas pêssego e linhas brancas finas; caramelo do monograma (`#C69A72`); marrom nos textos (`#6B4A2E`); ação (botões) em caramelo escuro `#8C6240` (contraste AA com texto branco); títulos em serifa clássica (**Cormorant Garamond**) e texto em **Montserrat** — ambas OFL, **hospedadas no próprio sistema** (pacotes `@fontsource`), sem Google Fonts (o navegador não envia o IP do usuário a terceiros — LGPD). Divisor com ✦ e marca "VIENE / ODONTOLOGIA & SAÚDE". O monograma é um SVG que reproduz o logo; substituir pelo arquivo oficial quando houver (ver DUVIDAS).
 
 **D-084 — Angular Material no lugar do PrimeNG** · 2026-11-26 · Substitui a parte de PrimeNG da D-043
@@ -621,6 +621,18 @@ Registro do que foi conversado, para não se perder só no resultado técnico:
 - **Correção no CONTEXTO §8.3.** O Claude notou que o exemplo com 10% de desconto não seguia a regra de distribuir os centavos nas primeiras parcelas e corrigiu (D-129).
 - **Documentação.** O autor pediu para atualizar toda a documentação (`a8d8a00`) e, em seguida, que ela registrasse também "nossas decisões e discussões aqui" — este item.
 - **Em aberto ao fim da sessão:** Q-019 (assinatura juntos na hora ou o paciente depois — antes da Fase 6), Q-020 (confirmações da clínica sobre taxas, boleto, juros, repasse no carnê, adiantamento e estorno) e Q-021 (tabela ou coluna para a permissão de estorno).
+
+**D-134 — Logo oficial nas telas** · 2026-12-05 · Ajusta D-082; resolve Q-012
+- O autor enviou a arte oficial: uma **foto da fachada iluminada** (PNG 1536×1024, fundo cinza com brilho — não é arquivo com fundo transparente). Usá-la direto nas telas (fundo creme) ficaria ruim; por isso o **contorno do monograma foi extraído da foto** (região do símbolo, linha de contorno → máscara da faixa → contorno suavizado) e virou um **vetor** (`docs/identidade/monograma.svg`), nítido em qualquer tamanho. A foto original fica guardada em `docs/identidade/logo-oficial-fachada.png`.
+- O desenho antigo (aproximação do "V") deu lugar ao monograma oficial: faixa contínua em forma de "V"/coração com duas alças.
+- **Tipografia do nome** seguindo a arte: "VIENE" em letras **finas sem serifa** (Montserrat 300, espaçamento largo) e "ODONTOLOGIA & SAÚDE" fino e espaçado — antes "VIENE" usava a serifa Cormorant. Os títulos das telas continuam em Cormorant (D-082). Cores mantidas (monograma caramelo, nome marrom), porque a arte é para fundo escuro/iluminado.
+- **Favicon** novo com o monograma (`favicon.svg` + `favicon.ico`).
+- Vale em todas as telas que usam o componente da marca (login, 2FA, recuperar/trocar senha, cadastro público, documento e o menu do sistema). O PDF da ficha continua com a marca em texto (mudar o modelo do documento assinado fica para a Fase 6, se o autor quiser).
+- Se um dia houver o arquivo vetorial original (designer), basta trocar o `path` do componente.
+
+**D-135 — Respostas às dúvidas Q-019 e Q-021** · 2026-12-05 · Fase 6; D-131
+- **Q-019 (assinatura do procedimento)**: o autor escolheu a opção (c) com ênfase: "o fluxo correto e natural é que paciente e profissional assinem na hora"; o **link** para o paciente assinar depois é só **alternativa** para quando realmente não der para fazer na hora. Na tela, o padrão é assinar juntos, no mesmo aparelho, logo após o registro; o link aparece como opção secundária, e o procedimento fica "aguardando assinatura do paciente" até ser usado.
+- **Q-021 (permissão de estorno)**: mantida a **tabela própria** `configuracao_permissao_financeira` (só `CREATE`, guarda o histórico de quem ligou/desligou) — sem `ALTER`.
 
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.

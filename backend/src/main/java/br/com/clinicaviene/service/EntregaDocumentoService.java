@@ -199,7 +199,11 @@ public class EntregaDocumentoService {
         auditoriaService.registrar(new RegistroAuditoria(
                 null, AcaoAuditoria.DOCUMENTO_BAIXADO, ENTIDADE, documento.getPacienteId().toString(),
                 "documento " + documento.getId() + " baixado pelo link"));
-        return new DocumentoBaixadoDto("ficha-cadastro-viene.pdf", pdf);
+        return new DocumentoBaixadoDto(
+                documento.getTipo() == TipoDocumento.REGISTRO_PROCEDIMENTO
+                        ? "registro-procedimento-viene.pdf"
+                        : "ficha-cadastro-viene.pdf",
+                pdf);
     }
 
     /** CPF do paciente; se o paciente não tiver CPF (menor), o do responsável legal. */

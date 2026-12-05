@@ -233,8 +233,55 @@
                   <button mat-stroked-button type="button" (click)="registroParaAssinar.set(r)">
                     Paciente assinar agora
                   </button>
+                  <button mat-button type="button" (click)="abrirLink(r)">
+                    Link para assinar depois
+                  </button>
                 }
               </p>
+              @if (linkAberto() === r.id) {
+                <div class="link-assinatura" data-testid="link-assinatura">
+                  @if (linkGerado(); as l) {
+                    <img
+                      [src]="l.qrCode"
+                      alt="QR code do link para assinar"
+                      width="180"
+                      height="180"
+                    />
+                    <p>
+                      @if (l.emailEnviadoPara) {
+                        Link enviado para {{ l.emailEnviadoPara }}.
+                      } @else {
+                        Peça para o paciente ler o QR code com o celular.
+                      }
+                      Vale até {{ l.expiraEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }}, uma única vez;
+                      a página pede o CPF de quem assina.
+                    </p>
+                    <p class="nota link-texto">{{ l.link }}</p>
+                  } @else {
+                    <p class="nota">
+                      Use só quando não der para assinar agora. Gerar um novo link cancela o
+                      anterior.
+                    </p>
+                    <button
+                      mat-flat-button
+                      type="button"
+                      (click)="gerarLink(r, true)"
+                      [disabled]="ocupado()"
+                    >
+                      Enviar por e-mail
+                    </button>
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="gerarLink(r, false)"
+                      [disabled]="ocupado()"
+                    >
+                      Mostrar QR code
+                    </button>
+                  }
+                  <button mat-button type="button" (click)="linkAberto.set(null)">Fechar</button>
+                </div>
+              }
             }
           }
           @for (ad of r.adendos; track ad.id) {

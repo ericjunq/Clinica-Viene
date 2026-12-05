@@ -155,6 +155,31 @@ class ProntuarioControllerIT {
         como(recepcao).get("/api/v1/acessos-emergencia").then().statusCode(403);
     }
 
+    @Test
+    void linkDeAssinaturaPelaApi() {
+        // página pública: link inválido → 404; sem CPF → 400
+        given().port(porta)
+                .contentType(ContentType.JSON)
+                .header("X-Assinatura-Procedimento", "token-que-nao-existe")
+                .body(Map.of("cpf", "529.982.247-25"))
+                .post("/api/v1/publico/assinaturas-procedimento/resumo")
+                .then()
+                .statusCode(404);
+        given().port(porta)
+                .contentType(ContentType.JSON)
+                .body(Map.of())
+                .post("/api/v1/publico/assinaturas-procedimento/assinar")
+                .then()
+                .statusCode(400);
+        // gerar o link é do profissional autor
+        como(novoUsuario(Perfil.ADMIN))
+                .contentType(ContentType.JSON)
+                .body(Map.of("enviarEmail", false))
+                .post("/api/v1/registros-atendimento/" + UUID.randomUUID() + "/link-assinatura")
+                .then()
+                .statusCode(403);
+    }
+
     private Usuario novoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(

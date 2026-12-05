@@ -116,6 +116,9 @@ public enum AcaoAuditoria {
     // Assinatura do paciente no registro de atendimento (D-136)
     REGISTRO_ASSINADO_PACIENTE,
     REGISTRO_PDF_BAIXADO,
+    ASSINATURA_LINK_GERADO,
+    ASSINATURA_LINK_ABERTO,
+    ASSINATURA_LINK_CPF_INCORRETO,
 
     // Financeiro — configurações (D-126)
     CONFIGURACAO_TAXA_CRIADA,

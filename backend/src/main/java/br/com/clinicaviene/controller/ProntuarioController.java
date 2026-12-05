@@ -3,7 +3,9 @@ package br.com.clinicaviene.controller;
 import br.com.clinicaviene.auth.UsuarioAutenticadoProvider;
 import br.com.clinicaviene.dto.AssinarRegistroRequest;
 import br.com.clinicaviene.dto.DocumentoBaixadoDto;
+import br.com.clinicaviene.dto.LinkAssinaturaResponse;
 import br.com.clinicaviene.dto.NovoAdendoRequest;
+import br.com.clinicaviene.dto.NovoLinkAssinaturaRequest;
 import br.com.clinicaviene.dto.NovoRegistroAtendimentoRequest;
 import br.com.clinicaviene.dto.ProntuarioResponse;
 import br.com.clinicaviene.service.AssinaturaProcedimentoService;
@@ -67,6 +69,15 @@ public class ProntuarioController {
         return assinaturaProcedimentoService.assinarNaHora(
                 registroId, request.assinatura(), request.declaracao(), usuarioAutenticadoProvider.obter(),
                 http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
+    }
+
+    /** Link para o paciente assinar depois — só alternativa, quando não deu na hora (D-135, D-137). */
+    @PostMapping("/api/v1/registros-atendimento/{registroId}/link-assinatura")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LinkAssinaturaResponse linkAssinatura(
+            @PathVariable UUID registroId, @RequestBody(required = false) NovoLinkAssinaturaRequest request) {
+        return assinaturaProcedimentoService.criarLink(
+                registroId, request != null && request.enviar(), usuarioAutenticadoProvider.obter());
     }
 
     /** PDF do registro assinado pelo paciente (D-136). */

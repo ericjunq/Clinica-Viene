@@ -109,6 +109,14 @@ export interface AssinaturaPaciente {
   assinadoEm: string;
 }
 
+/** Link para o paciente assinar depois (D-137). */
+export interface LinkAssinatura {
+  link: string;
+  qrCode: string;
+  expiraEm: string;
+  emailEnviadoPara: string | null;
+}
+
 /** Mesma declaração do PDF (o backend é quem grava o texto). */
 export const DECLARACAO_PROCEDIMENTO =
   'Declaro que os procedimentos descritos acima foram realizados nesta data e que recebi as explicações e ' +

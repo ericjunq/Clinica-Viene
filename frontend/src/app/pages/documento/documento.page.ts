@@ -61,7 +61,7 @@ export class DocumentoPage implements OnInit {
     this.erro.set(null);
     this.servico.baixar(this.token, this.cpf.value).subscribe({
       next: (pdf) => {
-        salvarArquivo(pdf, 'ficha-cadastro-viene.pdf');
+        salvarArquivo(pdf, 'documento-viene.pdf');
         this.baixado.set(true);
         this.enviando.set(false);
       },

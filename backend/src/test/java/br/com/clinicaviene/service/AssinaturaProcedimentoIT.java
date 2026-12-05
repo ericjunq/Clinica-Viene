@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import br.com.clinicaviene.CpfsFicticios;
 import br.com.clinicaviene.TestcontainersConfiguration;
 import br.com.clinicaviene.dto.AssinaturaRequest;
+import br.com.clinicaviene.dto.LinkAssinaturaResponse;
+import br.com.clinicaviene.dto.ResumoAssinaturaResponse;
 import br.com.clinicaviene.dto.NovoPacienteRequest;
 import br.com.clinicaviene.dto.NovoRegistroAtendimentoRequest;
 import br.com.clinicaviene.dto.NovoUsuarioDto;
@@ -20,6 +22,8 @@ import br.com.clinicaviene.enums.Parentesco;
 import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.enums.TipoSignatario;
 import br.com.clinicaviene.exceptions.ConflitoException;
+import br.com.clinicaviene.exceptions.CpfNaoConfereException;
+import br.com.clinicaviene.exceptions.LinkAssinaturaInvalidoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.CategoriaProcedimentoRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
@@ -163,7 +167,76 @@ class AssinaturaProcedimentoIT {
                 .hasMessageContaining("não tem procedimentos");
     }
 
+    @Test
+    void linkParaAssinarDepoisComCpfUsoUnicoECancelaOAnterior() {
+        String nome = "Paciente Link " + UUID.randomUUID();
+        String cpf = CpfsFicticios.gerar();
+        UUID paciente = pacienteService
+                .preCadastrar(
+                        new NovoPacienteRequest(nome, cpf, LocalDate.of(1979, 3, 3), null, "77999990010", null, null, null, false),
+                        recepcao)
+                .getId();
+        ProntuarioResponse.Registro r = comProcedimento(paciente);
+
+        UsuarioAutenticado colega = usuario(Perfil.PROFISSIONAL);
+        vinculoService.criarManual(paciente, colega.id(), "Apoio", recepcao);
+        assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), false, colega)).isInstanceOf(AccessDeniedException.class);
+        // sem e-mail cadastrado: pedir envio por e-mail é recusado (mostra o QR)
+        assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), true, dentista))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("QR code");
+
+        String primeiro = token(assinaturaService.criarLink(r.id(), false, dentista));
+        LinkAssinaturaResponse segundo = assinaturaService.criarLink(r.id(), false, dentista);
+        assertThat(segundo.qrCode()).startsWith("data:image/png;base64,");
+        assertThat(segundo.link()).contains("/assinar#");
+        String token = token(segundo);
+        // gerar outro cancela o anterior
+        assertThatThrownBy(() -> assinaturaService.resumo(primeiro, cpf)).isInstanceOf(LinkAssinaturaInvalidoException.class);
+
+        assertThatThrownBy(() -> assinaturaService.resumo(token, CpfsFicticios.gerar()))
+                .isInstanceOf(CpfNaoConfereException.class);
+        ResumoAssinaturaResponse resumo = assinaturaService.resumo(token, cpf);
+        assertThat(resumo.signatario()).isEqualTo(nome);
+        assertThat(resumo.procedimentos()).singleElement().satisfies(p -> assertThat(p.descricao()).isEqualTo("Restauração"));
+        assertThat(auditoria("ASSINATURA_LINK_ABERTO", r.id())).isEqualTo(1);
+
+        assertThatThrownBy(() -> assinaturaService.assinarPeloLink(token, cpf, digitado(nome), false, IP, APARELHO))
+                .isInstanceOf(RegraNegocioException.class);
+        ProntuarioResponse.AssinaturaPaciente a =
+                assinaturaService.assinarPeloLink(token, cpf, digitado(nome), true, IP, APARELHO);
+        assertThat(a.tipoSignatario()).isEqualTo(TipoSignatario.PACIENTE);
+        // uso único; já assinado não gera outro link
+        assertThatThrownBy(() -> assinaturaService.resumo(token, cpf)).isInstanceOf(LinkAssinaturaInvalidoException.class);
+        assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), false, dentista)).isInstanceOf(ConflitoException.class);
+        String evidencias = jdbc.queryForObject(
+                "SELECT a.evidencias FROM assinatura a JOIN assinatura_registro_atendimento ar ON ar.documento_id = a.documento_id"
+                        + " WHERE ar.registro_id = ?", String.class, r.id());
+        assertThat(evidencias).isNotNull();
+    }
+
+    @Test
+    void cincoCpfsErradosBloqueiamOLink() {
+        String cpf = CpfsFicticios.gerar();
+        UUID paciente = pacienteService
+                .preCadastrar(
+                        new NovoPacienteRequest("Paciente Bloqueio " + UUID.randomUUID(), cpf, LocalDate.of(1970, 1, 1),
+                                null, "77999990011", null, null, null, false),
+                        recepcao)
+                .getId();
+        String token = token(assinaturaService.criarLink(comProcedimento(paciente).id(), false, dentista));
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> assinaturaService.resumo(token, CpfsFicticios.gerar()))
+                    .isInstanceOf(CpfNaoConfereException.class);
+        }
+        assertThatThrownBy(() -> assinaturaService.resumo(token, cpf)).isInstanceOf(LinkAssinaturaInvalidoException.class);
+    }
+
     // --- apoio ---
+
+    private static String token(LinkAssinaturaResponse link) {
+        return link.link().substring(link.link().indexOf('#') + 1);
+    }
 
     private ProntuarioResponse.Registro comProcedimento(UUID paciente) {
         if (!vinculoService.temVinculoAtivo(paciente, dentista.id())) {

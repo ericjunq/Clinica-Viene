@@ -379,6 +379,39 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await dentista.locator('#texto-adendo').fill('Orientado retorno em 30 dias.');
   await registro.getByRole('button', { name: 'Salvar adendo' }).click();
   await expect(registro.getByTestId('adendo')).toContainText('Orientado retorno em 30 dias.');
+
+  // alternativa (D-137): sem dar tempo de assinar na hora, o link vai para o paciente assinar depois
+  await dentista.getByRole('button', { name: 'Adicionar procedimento' }).click();
+  const novoProcedimento = dentista.getByTestId('procedimento').first();
+  await novoProcedimento.getByRole('combobox', { name: 'Categoria' }).click();
+  await dentista.getByRole('option', { name: /Clínica geral/ }).click();
+  await novoProcedimento.getByLabel('Descrição').fill('Polimento final');
+  await dentista.locator('#reg-evolucao').fill('Polimento após o ajuste.');
+  dentista.once('dialog', (d) => void d.accept());
+  await dentista.locator('#registrar-atendimento').click();
+  await dentista
+    .getByTestId('assinatura-paciente')
+    .getByRole('button', { name: 'Assinar depois' })
+    .click();
+  const pendente = dentista.getByTestId('registro').first();
+  await expect(pendente.getByTestId('aguardando-assinatura')).toBeVisible();
+  await pendente.getByRole('button', { name: 'Link para assinar depois' }).click();
+  await pendente.getByRole('button', { name: 'Mostrar QR code' }).click();
+  const linkAssinatura = (await pendente.locator('.link-texto').textContent())?.trim() ?? '';
+  const celular = await browser.newContext();
+  const pacienteCelular = await celular.newPage();
+  await pacienteCelular.goto(linkAssinatura.slice(linkAssinatura.indexOf('/assinar')));
+  await pacienteCelular.locator('#cpf').pressSequentially(CPF_PACIENTE);
+  await pacienteCelular.getByRole('button', { name: 'Continuar' }).click();
+  await expect(pacienteCelular.getByTestId('procedimentos')).toContainText('Polimento final');
+  await pacienteCelular.getByText('Digitar o nome', { exact: true }).click();
+  await pacienteCelular.locator('#nome-assinatura').fill(NOME_PACIENTE);
+  await pacienteCelular.locator('#declaracao input').check();
+  await pacienteCelular.locator('#assinar').click();
+  await expect(pacienteCelular.getByTestId('assinatura-concluida')).toBeVisible();
+  await celular.close();
+  await dentista.reload();
+  await expect(dentista.getByTestId('registro').first().getByTestId('assinado-paciente')).toBeVisible();
   await dentista.getByRole('link', { name: '← Agenda' }).click();
 
   // a MASTER bloqueia um horário da dentista (com justificativa) e ela é avisada na hora (D-113)

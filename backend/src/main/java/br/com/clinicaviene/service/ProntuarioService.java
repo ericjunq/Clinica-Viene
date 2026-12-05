@@ -22,6 +22,7 @@ import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import br.com.clinicaviene.enums.AlertaFicha;
 import br.com.clinicaviene.enums.AreaAtuacao;
+import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.enums.StatusAgendamento;
 import br.com.clinicaviene.exceptions.ConflitoException;
 import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
@@ -223,12 +224,31 @@ public class ProntuarioService {
      */
     @Transactional
     public RegistroParaAssinaturaDto paraAssinatura(UUID registroId, UsuarioAutenticado ator) {
+        if (ator.perfil() != Perfil.PROFISSIONAL) {
+            throw new AccessDeniedException("Só o profissional autor do registro colhe a assinatura do paciente");
+        }
         RegistroAtendimento r = registroRepository.findById(registroId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Registro de atendimento não encontrado."));
-        Usuario profissional = exigirVinculo(r.getPacienteId(), ator);
+        exigirVinculo(r.getPacienteId(), ator);
         if (!r.getProfissionalId().equals(ator.id())) {
             throw new AccessDeniedException("Só quem fez o registro colhe a assinatura do paciente");
         }
+        return pendenteDeAssinatura(r);
+    }
+
+    /**
+     * Para a assinatura pelo link (D-137): quem chama já conferiu o token e o CPF de quem assina. Sem usuário logado.
+     */
+    @Transactional
+    public RegistroParaAssinaturaDto paraAssinaturaPeloLink(UUID registroId) {
+        RegistroAtendimento r = registroRepository.findById(registroId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Registro de atendimento não encontrado."));
+        return pendenteDeAssinatura(r);
+    }
+
+    private RegistroParaAssinaturaDto pendenteDeAssinatura(RegistroAtendimento r) {
+        UUID registroId = r.getId();
+        Usuario profissional = usuarioRepository.findById(r.getProfissionalId()).orElseThrow();
         ConteudoRegistro conteudo = jsonMapper.readValue(r.getConteudo(), ConteudoRegistro.class);
         if (conteudo.procedimentos() == null || conteudo.procedimentos().isEmpty()) {
             throw new RegraNegocioException("Este registro não tem procedimentos: não precisa da assinatura do paciente.");

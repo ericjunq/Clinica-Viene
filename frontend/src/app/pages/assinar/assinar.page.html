@@ -1,0 +1,112 @@
+<main class="pagina-publica">
+  <app-logo />
+  <mat-card appearance="raised">
+    <mat-card-header>
+      <mat-card-title>Assinatura do atendimento</mat-card-title>
+      <mat-card-subtitle>Viene Odontologia &amp; Saúde</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @if (assinado()) {
+        <div class="alerta sucesso" role="status" data-testid="assinatura-concluida">
+          Assinatura registrada. Obrigado! Se houver e-mail cadastrado, você vai receber o link para
+          baixar o documento assinado.
+        </div>
+      } @else if (resumo(); as r) {
+        <p>
+          Atendimento de <strong>{{ r.pacienteNome }}</strong> com {{ r.profissionalNome }} em
+          {{ r.atendidoEm }}.
+        </p>
+        <h3>Procedimentos realizados</h3>
+        <ul data-testid="procedimentos">
+          @for (p of r.procedimentos; track $index) {
+            <li>
+              {{ p.categoriaNome }} — {{ p.descricao }}
+              @if (p.denteRegiao) {
+                ({{ p.denteRegiao }})
+              }
+            </li>
+          }
+        </ul>
+        <p>
+          Quem assina: <strong>{{ r.signatario }}</strong> ({{ r.papel }})
+        </p>
+
+        <mat-button-toggle-group
+          class="metodos"
+          [value]="metodo()"
+          (change)="metodo.set($event.value)"
+          aria-label="Como assinar"
+        >
+          <mat-button-toggle value="DESENHO">Desenhar</mat-button-toggle>
+          <mat-button-toggle value="NOME_DIGITADO">Digitar o nome</mat-button-toggle>
+        </mat-button-toggle-group>
+        @if (metodo() === 'DESENHO') {
+          <app-quadro-assinatura (assinatura)="desenho.set($event)" />
+        } @else {
+          <mat-form-field appearance="outline" class="largura-total">
+            <mat-label>Nome completo</mat-label>
+            <input
+              matInput
+              id="nome-assinatura"
+              [(ngModel)]="nomeDigitado"
+              [ngModelOptions]="{ standalone: true }"
+              autocomplete="off"
+            />
+            <mat-hint>Escreva exatamente: {{ r.signatario }}</mat-hint>
+          </mat-form-field>
+        }
+        <mat-checkbox
+          id="declaracao"
+          [checked]="declaracao()"
+          (change)="declaracao.set($event.checked)"
+        >
+          {{ r.declaracao }}
+        </mat-checkbox>
+        @if (erro(); as mensagem) {
+          <div class="alerta erro" role="alert">{{ mensagem }}</div>
+        }
+        <button
+          mat-flat-button
+          type="button"
+          id="assinar"
+          class="largura-total botao-principal"
+          (click)="assinar()"
+          [disabled]="!pronto()"
+        >
+          Assinar
+        </button>
+      } @else if (token) {
+        <form class="formulario" (ngSubmit)="conferir()">
+          <p>
+            Para sua segurança, informe o CPF de quem assina: o do paciente ou, se for menor de
+            idade, o do responsável.
+          </p>
+          <mat-form-field appearance="outline">
+            <mat-label>CPF</mat-label>
+            <input
+              matInput
+              id="cpf"
+              appCpfMask
+              [formControl]="cpf"
+              placeholder="000.000.000-00"
+              inputmode="numeric"
+            />
+          </mat-form-field>
+          @if (erro(); as mensagem) {
+            <div class="alerta erro" role="alert">{{ mensagem }}</div>
+          }
+          <button
+            mat-flat-button
+            type="submit"
+            class="largura-total botao-principal"
+            [disabled]="enviando()"
+          >
+            Continuar
+          </button>
+        </form>
+      } @else {
+        <div class="alerta erro" role="alert">{{ erro() }}</div>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>

@@ -40,10 +40,16 @@ export const routes: Routes = [
     title: 'Cadastro — Viene Odontologia & Saúde',
   },
   {
-    // Download da ficha assinada pelo link do e-mail (público; token depois do # — D-094).
+    // Download do documento assinado (ficha ou registro de procedimento) pelo link (público; token depois do # — D-094).
     path: 'documento',
     loadComponent: () => import('./pages/documento/documento.page').then((m) => m.DocumentoPage),
-    title: 'Ficha assinada — Viene Odontologia & Saúde',
+    title: 'Documento assinado — Viene Odontologia & Saúde',
+  },
+  {
+    // O paciente assina o registro de procedimento depois, pelo link (público; token depois do # — D-137).
+    path: 'assinar',
+    loadComponent: () => import('./pages/assinar/assinar.page').then((m) => m.AssinarPage),
+    title: 'Assinatura do atendimento — Viene Odontologia & Saúde',
   },
   {
     path: '',

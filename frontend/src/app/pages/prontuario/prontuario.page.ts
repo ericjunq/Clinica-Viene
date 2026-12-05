@@ -13,6 +13,7 @@ import { mensagemDeErro } from '../../core/models/erro.model';
 import { ROTULO_AREA } from '../../core/models/paciente.model';
 import {
   AcessoClinico,
+  LinkAssinatura,
   ProcedimentoEdicao,
   Prontuario,
   RegistroAtendimento,
@@ -83,6 +84,9 @@ export class ProntuarioPage implements OnInit {
   protected readonly adendoAberto = signal<string | null>(null);
   /** Registro com procedimentos esperando a assinatura do paciente na tela (D-136). */
   protected readonly registroParaAssinar = signal<RegistroAtendimento | null>(null);
+  /** Link para assinar depois (D-137): de qual registro está aberto e o que foi gerado. */
+  protected readonly linkAberto = signal<string | null>(null);
+  protected readonly linkGerado = signal<LinkAssinatura | null>(null);
   protected textoAdendo = '';
 
   ngOnInit(): void {
@@ -171,6 +175,23 @@ export class ProntuarioPage implements OnInit {
     this.registroParaAssinar.set(null);
     this.avisos.open('Assinatura do paciente registrada.', 'OK', { duration: 3000 });
     this.carregar(false);
+  }
+
+  protected abrirLink(r: RegistroAtendimento): void {
+    this.linkGerado.set(null);
+    this.linkAberto.set(r.id);
+  }
+
+  protected gerarLink(r: RegistroAtendimento, enviarEmail: boolean): void {
+    this.ocupado.set(true);
+    this.erro.set(null);
+    this.servico.linkAssinatura(r.id, enviarEmail).subscribe({
+      next: (l) => {
+        this.ocupado.set(false);
+        this.linkGerado.set(l);
+      },
+      error: (e: unknown) => this.falhou(e),
+    });
   }
 
   protected baixarPdf(r: RegistroAtendimento): void {

@@ -256,7 +256,7 @@ Cada `Pagamento` guarda: a taxa usada (id, % e valor fixo, provedor), modo de c�
 
 - Documentos gerados em PDF (HTML Thymeleaf → openhtmltopdf), guardados em storage privado S3 compatível (criptografado; AWS SDK S3 com endpoint configurável — SeaweedFS em dev/teste, produção A CONFIRMAR — D-056/D-060), referenciados por **chave**, nunca URL pública. Hash SHA-256 guardado no banco.
 - Tipos: ficha de cadastro + anamnese, termo de consentimento do procedimento, registro de procedimento, termos LGPD aceitos.
-- **Registro de procedimento** (D-136): todo registro de atendimento com procedimentos é assinado pelo paciente (ou responsável, se menor) **na hora**, no aparelho do profissional, logo após o registro; o link para assinar depois é só alternativa (D-135). O PDF traz paciente, profissional, data, procedimentos, a assinatura do profissional (o registro com hash) e a do paciente, com trilha de evidências — sem as anotações clínicas.
+- **Registro de procedimento** (D-136): todo registro de atendimento com procedimentos é assinado pelo paciente (ou responsável, se menor) **na hora**, no aparelho do profissional, logo após o registro; o link para assinar depois é só alternativa (D-135): uso único, por e-mail ou QR code, a página pede o CPF de quem assina e mostra só os procedimentos (D-137). O PDF traz paciente, profissional, data, procedimentos, a assinatura do profissional (o registro com hash) e a do paciente, com trilha de evidências — sem as anotações clínicas.
 - **Paciente**: assinatura eletrônica avançada (Lei 14.063/2020) — OTP por e-mail/SMS ou presencial no tablet, desenho da assinatura, IP, dispositivo, data/hora, hash, trilha de evidências.
 - **Profissional**: preferencialmente certificado digital ICP-Brasil (Resolução CFO 91/2009 – NGS2).
 - **Plataforma de assinatura: ZapSign** (D-090), via interface `ProvedorAssinatura`, com assinatura embutida no sistema (desenhada ou digitada). Até haver conta/sandbox, e nos testes, provedor interno atrás da mesma interface. Cliente da API da ZapSign pronto e desligado (`clinicaviene.zapsign.habilitado=false`, PDF até 10 MB — D-103).
@@ -337,6 +337,7 @@ ModeloAnamnese(id, areaAtuacao, versao, perguntas jsonb, status RASCUNHO|PUBLICA
 FichaAnamnese(id, paciente_id, modelo_id, convite_id UK, documento_id UK, origem, peloResponsavel, respostas, alertas, acompanhante? (cifrados), criadaEm, validadeMeses, validaAte)   (somente inclusão — D-102, D-118)
 RevisaoAnamnese(id, ficha_id, profissional_id, agendamento_id?, revisadaEm)   (somente inclusão — D-118)
 Prontuario(id, paciente_id UK, createdAt)
+PedidoAssinaturaRegistro(id, registro_id, tokenHash UK, criadoPor, criadoEm, expiraEm, enviadoPara?, tentativasCpf, usadoEm?, canceladoEm?)   (link para assinar depois — D-137)
 AssinaturaRegistroAtendimento(id, registro_id UK, documento_id UK, criadoEm)   (somente inclusão — D-136; o documento é do tipo REGISTRO_PROCEDIMENTO)
 ConfiguracaoProntuario(id, areaAtuacao, campoQueixa, campoEvolucao, campoConduta, campoProcedimentos, campoDenteRegiao, campoEncaminhamento, sigiloReforcado, emergenciaPermitida, criadoPor, criadoEm)   (somente inclusão; vale a mais recente da área — D-120)
 VinculoProfissionalPaciente(id, paciente_id, profissional_id, origem CHECKIN|MANUAL|TRANSFERENCIA, inicio, criadoPor, motivo, vinculoAnterior_id?, fim?, encerradoPor?, motivoEncerramento?)   (D-118)

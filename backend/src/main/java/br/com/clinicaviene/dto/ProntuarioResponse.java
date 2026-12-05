@@ -2,6 +2,8 @@ package br.com.clinicaviene.dto;
 
 import br.com.clinicaviene.enums.AlertaFicha;
 import br.com.clinicaviene.enums.AreaAtuacao;
+import br.com.clinicaviene.enums.MetodoAssinatura;
+import br.com.clinicaviene.enums.TipoSignatario;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +26,8 @@ public record ProntuarioResponse(
      * @param restrito {@code true}: registro de outra área — só aparece que houve atendimento (sem conteúdo)
      * @param conteudo {@code null} quando restrito
      * @param integro o hash confere com o conteúdo guardado
+     * @param pedeAssinaturaPaciente o registro tem procedimentos: o paciente (ou responsável) assina (D-136)
+     * @param assinaturaPaciente {@code null} enquanto o paciente não assinou
      */
     public record Registro(
             UUID id,
@@ -37,7 +41,13 @@ public record ProntuarioResponse(
             ConteudoRegistro conteudo,
             boolean integro,
             boolean meu,
-            List<Adendo> adendos) {}
+            List<Adendo> adendos,
+            boolean pedeAssinaturaPaciente,
+            AssinaturaPaciente assinaturaPaciente) {}
+
+    /** Quem assinou pelo paciente (o próprio ou o responsável legal), como e quando (D-136). */
+    public record AssinaturaPaciente(
+            String nomeSignatario, TipoSignatario tipoSignatario, MetodoAssinatura metodo, Instant assinadoEm) {}
 
     public record Adendo(UUID id, String profissionalNome, String texto, Instant criadoEm, boolean integro) {}
 }

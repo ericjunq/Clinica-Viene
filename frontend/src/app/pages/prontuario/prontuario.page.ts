@@ -24,6 +24,7 @@ import {
 } from '../../core/models/prontuario.model';
 import { AgendaService } from '../../core/services/agenda.service';
 import { ProntuarioService } from '../../core/services/prontuario.service';
+import { AssinaturaPacienteComponent } from './assinatura-paciente.component';
 
 /**
  * Prontuário do paciente para o profissional (D-121, D-122): alerta da ficha de saúde, registrar atendimento com os
@@ -33,6 +34,7 @@ import { ProntuarioService } from '../../core/services/prontuario.service';
 @Component({
   selector: 'app-prontuario-page',
   imports: [
+    AssinaturaPacienteComponent,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -79,6 +81,8 @@ export class ProntuarioPage implements OnInit {
   // emergência e adendos
   protected justificativa = '';
   protected readonly adendoAberto = signal<string | null>(null);
+  /** Registro com procedimentos esperando a assinatura do paciente na tela (D-136). */
+  protected readonly registroParaAssinar = signal<RegistroAtendimento | null>(null);
   protected textoAdendo = '';
 
   ngOnInit(): void {
@@ -149,8 +153,10 @@ export class ProntuarioPage implements OnInit {
     this.ocupado.set(true);
     this.erro.set(null);
     this.servico.registrar(this.pacienteId, pedido).subscribe({
-      next: () => {
+      next: (registrado) => {
         this.ocupado.set(false);
+        // com procedimentos, o paciente assina na hora (D-135)
+        this.registroParaAssinar.set(registrado.pedeAssinaturaPaciente ? registrado : null);
         this.texto = { queixa: '', evolucao: '', conduta: '', encaminhamento: '' };
         this.procedimentos.set([]);
         this.ciente = false;
@@ -158,6 +164,26 @@ export class ProntuarioPage implements OnInit {
         this.carregar(false);
       },
       error: (e: unknown) => this.falhou(e),
+    });
+  }
+
+  protected pacienteAssinou(): void {
+    this.registroParaAssinar.set(null);
+    this.avisos.open('Assinatura do paciente registrada.', 'OK', { duration: 3000 });
+    this.carregar(false);
+  }
+
+  protected baixarPdf(r: RegistroAtendimento): void {
+    this.servico.pdfRegistro(r.id).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'registro-de-procedimento.pdf';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
     });
   }
 

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Registro de procedimento</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 20mm 16mm;
+      @bottom-left { content: "Viene Odontologia &amp; Saúde · Registro de procedimento"; font-size: 8pt; color: #8c6240; }
+      @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 8pt; color: #8c6240; }
+    }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #3a2a1c; line-height: 1.35; }
+    h1 { font-family: Times, serif; font-size: 20pt; color: #6b4a2e; margin: 0; }
+    h2 { font-family: Times, serif; font-size: 14pt; color: #6b4a2e; border-bottom: 1px solid #c69a72; padding-bottom: 2pt; margin: 16pt 0 6pt 0; }
+    .marca { font-size: 9pt; letter-spacing: 2pt; color: #8c6240; }
+    .subtitulo { color: #6b4a2e; margin-top: 2pt; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 3pt 4pt; vertical-align: top; text-align: left; }
+    .dados td.rotulo { width: 32%; color: #6b4a2e; }
+    .procedimentos th { color: #6b4a2e; border-bottom: 0.75pt solid #c69a72; font-size: 9pt; }
+    .procedimentos td { border-bottom: 0.5pt solid #e2cdbb; }
+    .assinatura { margin-top: 10pt; border: 1pt solid #c69a72; padding: 8pt; page-break-inside: avoid; }
+    .assinatura img { height: 70pt; }
+    .nome-digitado { font-family: Times, serif; font-style: italic; font-size: 22pt; color: #2b1d12; }
+    .linha-assinatura { border-top: 0.75pt solid #3a2a1c; margin-top: 2pt; padding-top: 2pt; }
+    .evidencias td { font-size: 8.5pt; }
+    .evidencias td.rotulo { width: 28%; color: #6b4a2e; }
+    .hash { font-family: Courier, monospace; font-size: 7.5pt; word-wrap: break-word; }
+    .aviso { font-size: 8.5pt; color: #6b4a2e; }
+  </style>
+</head>
+<body>
+  <div class="marca">VIENE · ODONTOLOGIA &amp; SAÚDE</div>
+  <h1>Registro de procedimento</h1>
+  <div class="subtitulo">Atendimento em <span th:text="${atendidoEm}">data</span></div>
+
+  <h2>Paciente</h2>
+  <table class="dados">
+    <tr><td class="rotulo">Nome completo</td><td th:text="${paciente.nome}">nome</td></tr>
+    <tr><td class="rotulo">CPF</td><td th:text="${paciente.cpf}">cpf</td></tr>
+    <tr><td class="rotulo">Data de nascimento</td><td th:text="${paciente.nascimento}">nascimento</td></tr>
+  </table>
+
+  <h2>Profissional</h2>
+  <table class="dados">
+    <tr><td class="rotulo">Nome</td><td th:text="${profissional.nome}">nome</td></tr>
+    <tr><td class="rotulo">Registro no conselho</td><td th:text="${profissional.registro}">registro</td></tr>
+  </table>
+
+  <h2>Procedimentos realizados</h2>
+  <table class="procedimentos">
+    <tr>
+      <th>Categoria</th>
+      <th>Descrição</th>
+      <th th:if="${mostrarDente}">Dente / região</th>
+    </tr>
+    <tr th:each="p : ${procedimentos}">
+      <td th:text="${p.categoria}">categoria</td>
+      <td th:text="${p.descricao}">descrição</td>
+      <td th:if="${mostrarDente}" th:text="${p.dente}">dente</td>
+    </tr>
+  </table>
+
+  <h2>Assinatura do profissional</h2>
+  <p th:text="${assinaturaProfissional}">profissional</p>
+  <p class="aviso">Hash SHA-256 do registro do atendimento: <span class="hash" th:text="${hashRegistro}">hash</span></p>
+
+  <h2>Declaração e assinatura do paciente</h2>
+  <p th:text="${declaracao}">declaração</p>
+  <div class="assinatura">
+    <img th:if="${assinatura.imagem != null}" th:src="${assinatura.imagem}" alt="Assinatura" />
+    <div th:if="${assinatura.nomeDigitado != null}" class="nome-digitado" th:text="${assinatura.nomeDigitado}">nome</div>
+    <div class="linha-assinatura">
+      <strong th:text="${assinatura.signatario}">signatário</strong> ·
+      <span th:text="${assinatura.papel}">papel</span> ·
+      <span th:text="${assinatura.metodo}">método</span>
+    </div>
+  </div>
+
+  <h2>Trilha de evidências</h2>
+  <table class="evidencias">
+    <tr th:each="e : ${evidencias}">
+      <td class="rotulo" th:text="${e.rotulo}">rótulo</td>
+      <td th:classappend="${e.codigo} ? 'hash' : ''" th:text="${e.valor}">valor</td>
+    </tr>
+  </table>
+  <p class="aviso">
+    Documento assinado eletronicamente (Lei 14.063/2020). A integridade deste arquivo pode ser conferida pelo hash
+    SHA-256 registrado pela clínica no momento da assinatura. As anotações clínicas do atendimento ficam no prontuário
+    do paciente.
+  </p>
+</body>
+</html>

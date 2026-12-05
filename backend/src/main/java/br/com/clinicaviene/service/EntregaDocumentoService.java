@@ -12,6 +12,7 @@ import br.com.clinicaviene.entity.EntregaDocumento;
 import br.com.clinicaviene.entity.Paciente;
 import br.com.clinicaviene.entity.ResponsavelLegal;
 import br.com.clinicaviene.enums.AcaoAuditoria;
+import br.com.clinicaviene.enums.TipoDocumento;
 import br.com.clinicaviene.enums.TipoSignatario;
 import br.com.clinicaviene.exceptions.CpfNaoConfereException;
 import br.com.clinicaviene.exceptions.CriptografiaException;
@@ -73,12 +74,19 @@ public class EntregaDocumentoService {
      */
     @Transactional
     public Optional<String> enviarFichaAssinada(UUID pacienteId, UUID documentoId, boolean peloResponsavel) {
+        return enviarDocumentoAssinado(pacienteId, documentoId, peloResponsavel, TipoDocumento.FICHA_CADASTRO);
+    }
+
+    /** Envia o link de download de um documento recém-assinado (ficha ou registro de procedimento — D-136). */
+    @Transactional
+    public Optional<String> enviarDocumentoAssinado(
+            UUID pacienteId, UUID documentoId, boolean peloResponsavel, TipoDocumento tipo) {
         String destinatario = destinatario(pacienteId, peloResponsavel);
         if (destinatario == null) {
             return Optional.empty();
         }
         LinkGerado gerado = novoLink(documentoId);
-        enviarEmail(destinatario, gerado.link());
+        enviarEmail(destinatario, gerado.link(), tipo);
         auditoriaService.registrar(RegistroAuditoria.sobre(null, AcaoAuditoria.DOCUMENTO_LINK_ENVIADO, ENTIDADE, pacienteId));
         return Optional.of(ConviteService.mascararEmail(destinatario));
     }
@@ -114,7 +122,7 @@ public class EntregaDocumentoService {
                 ator.id(), AcaoAuditoria.DOCUMENTO_LINK_GERADO, ENTIDADE, pacienteId.toString(),
                 "documento " + documento.getId() + (enviarEmail ? " (enviado por e-mail)" : " (mostrado na tela)")));
         if (enviarEmail) {
-            enviarEmail(destinatario, gerado.link());
+            enviarEmail(destinatario, gerado.link(), documento.getTipo());
             auditoriaService.registrar(
                     RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.DOCUMENTO_LINK_ENVIADO, ENTIDADE, pacienteId));
         }
@@ -144,15 +152,24 @@ public class EntregaDocumentoService {
                 : Optional.ofNullable(paciente.getEmail()).orElse(emailResponsavel);
     }
 
-    private void enviarEmail(String destinatario, String link) {
+    private void enviarEmail(String destinatario, String link, TipoDocumento tipo) {
+        boolean procedimento = tipo == TipoDocumento.REGISTRO_PROCEDIMENTO;
+        String abertura = procedimento
+                ? "Olá!\n\nObrigado pela visita à Viene Odontologia & Saúde. Para baixar o registro do atendimento que"
+                        + " você assinou, acesse:\n\n"
+                : "Olá!\n\nSeu cadastro na Viene Odontologia & Saúde foi concluído. Para baixar a ficha assinada,"
+                        + " acesse:\n\n";
         emailService.enviar(
                 destinatario,
-                "Viene Odontologia & Saúde — sua ficha assinada",
-                "Olá!\n\nSeu cadastro na Viene Odontologia & Saúde foi concluído. Para baixar a ficha assinada, acesse:\n\n"
+                procedimento
+                        ? "Viene Odontologia & Saúde — registro do seu atendimento"
+                        : "Viene Odontologia & Saúde — sua ficha assinada",
+                abertura
                         + link + "\n\n"
                         + "Por segurança, a página vai pedir o CPF do paciente (ou do responsável, se o paciente não "
                         + "tiver CPF). O link vale por " + propriedades.validade().toDays() + " dias.\n"
-                        + "Se você não reconhece este cadastro, ignore esta mensagem e avise a clínica.\n");
+                        + "Se você não reconhece este " + (procedimento ? "atendimento" : "cadastro")
+                        + ", ignore esta mensagem e avise a clínica.\n");
     }
 
     /** Libera o PDF se o link estiver válido e o CPF conferir; CPF errado conta tentativa (e pode bloquear o link). */

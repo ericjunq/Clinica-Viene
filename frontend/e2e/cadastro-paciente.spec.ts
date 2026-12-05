@@ -361,9 +361,19 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   dentista.once('dialog', (d) => void d.accept());
   await dentista.locator('#registrar-atendimento').click();
   await expect(dentista.getByText('Atendimento registrado.')).toBeVisible();
+  // com procedimentos, o paciente assina na hora, no mesmo aparelho (D-135, D-136)
+  const painelAssinatura = dentista.getByTestId('assinatura-paciente');
+  await expect(painelAssinatura).toContainText('Manutenção do aparelho');
+  await expect(painelAssinatura).not.toContainText('Aparelho ajustado'); // anotação clínica não aparece
+  await painelAssinatura.getByText('Digitar o nome', { exact: true }).click();
+  await dentista.locator('#nome-assinatura-paciente').fill(NOME_PACIENTE);
+  await dentista.locator('#declaracao-procedimento input').check();
+  await dentista.locator('#assinar-procedimento').click();
+  await expect(dentista.getByText('Assinatura do paciente registrada.')).toBeVisible();
   const registro = dentista.getByTestId('registro').first();
   await expect(registro).toContainText('Aparelho ajustado; boa higiene.');
   await expect(registro).toContainText('Manutenção do aparelho');
+  await expect(registro.getByTestId('assinado-paciente')).toContainText(`Assinado por ${NOME_PACIENTE}`);
   // correção só por adendo
   await registro.getByRole('button', { name: 'Adicionar adendo' }).click();
   await dentista.locator('#texto-adendo').fill('Orientado retorno em 30 dias.');

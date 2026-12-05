@@ -9,7 +9,7 @@ Estado: **Fases 0–4 concluídas** e **Fase 5 (financeiro) implementada**, tudo
 
 **Fase 5 — Financeiro: implementada** (etapa 1, configurações — D-127; etapa 2, orçamento e desconto — D-128; etapa 3, calculadora e simulação — D-129; etapa 4, pagamentos — D-130; etapa 5, repasses, acerto, relatório e permissão de estorno da recepção — D-131). Falta a clínica confirmar: taxas reais (D-015), tarifa do boleto e juros do carnê (D-036), momento do repasse no carnê (Q-018/D-035) e a regra do adiantamento do carnê (D-126). Melhorias anotadas para depois: tela da calculadora avulsa, profissional ver os próprios repasses, recibo do acerto, exportar relatório.
 
-**Próximo passo: Fase 6 — Documentos e assinaturas.** Antes de começar, responder a Q-019 (profissional e paciente assinam o procedimento juntos, na hora, ou o paciente pode assinar depois por link?). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
+**Em andamento: Fase 6 — Documentos e assinaturas** (D-135, D-136): 6A (assinatura do procedimento na hora) feita; próxima, 6B (link para o paciente assinar depois, só como alternativa). Decisões do autor em 2026-12-04 (D-126): repasse sobre o valor cheio do procedimento; carnê com boleto mensal por parcela e adiantamento que abate as últimas parcelas, sem desconto (a rever com a clínica); momento do repasse no carnê configurável até a clínica confirmar (Q-018); limite de desconto, taxas e repasses configuráveis só por MASTER/DEV, carregados por "carregar exemplo" e alteráveis por vigência.
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
@@ -234,8 +234,10 @@ Plano aprovado em 2026-11-30 (D-116).
   - [ ] Exportar relatório (PDF/planilha)
 
 ## Fase 6 — Documentos e assinaturas
+Plano (D-136): 6A assinatura na hora → 6B link alternativo → 6C entrega/reenvio → 6D ZapSign e ICP-Brasil (dependem do autor).
 - [ ] Interface `ProvedorAssinatura` + implementação interna (OTP + desenho + evidências)
-- [ ] Assinatura de procedimento (profissional + paciente)
+- [~] 6A. Assinatura de procedimento na hora: profissional (o próprio registro, com hash) + paciente ou responsável (desenho ou nome digitado, declaração), PDF "Registro de procedimento" só com os procedimentos, guardado cifrado, "aguardando assinatura" no histórico, e-mail com link + CPF, documento na aba Documentos (V33) (D-135, D-136) — `AssinaturaProcedimentoIT`, Vitest, E2E **2**, Vitest **146**, lint, build, E2E **9** — **executados localmente** (backend completo: 193 unitários + 269 integração, cobertura ok), aguardando CI
+- [ ] 6B. Link para o paciente assinar depois (alternativa — D-135)
 - [ ] Envio seguro por e-mail (link autenticado / PDF com senha)
 - [ ] Integração com plataforma escolhida (D-016)
 - [ ] ICP-Brasil para profissional

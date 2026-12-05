@@ -56,6 +56,8 @@ const PRONTUARIO: Prontuario = {
       integro: true,
       meu: true,
       adendos: [],
+      pedeAssinaturaPaciente: false,
+      assinaturaPaciente: null,
     },
     {
       id: 'r2',
@@ -70,6 +72,8 @@ const PRONTUARIO: Prontuario = {
       integro: true,
       meu: false,
       adendos: [],
+      pedeAssinaturaPaciente: false,
+      assinaturaPaciente: null,
     },
   ],
 };
@@ -202,8 +206,29 @@ describe('ProntuarioPage', () => {
       procedimentos: [{ categoriaId: 'cat-imp', descricao: 'Implante 46', denteRegiao: null }],
       cienteAlertaFicha: true,
     });
-    req.flush({});
+    // com procedimento, o painel de assinatura do paciente abre na hora (D-135)
+    req.flush({
+      ...PRONTUARIO.registros[0],
+      id: 'r-novo',
+      pedeAssinaturaPaciente: true,
+      conteudo: {
+        ...PRONTUARIO.registros[0].conteudo!,
+        procedimentos: [
+          {
+            categoriaId: 'cat-imp',
+            categoriaCodigo: 'IMPLANTE',
+            categoriaNome: 'Implante',
+            descricao: 'Implante 46',
+            denteRegiao: null,
+          },
+        ],
+      },
+    });
     http.expectOne('/api/v1/pacientes/pa/prontuario').flush(PRONTUARIO);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="assinatura-paciente"]')?.textContent).toContain(
+      'Implante 46',
+    );
     http.verify();
   });
 

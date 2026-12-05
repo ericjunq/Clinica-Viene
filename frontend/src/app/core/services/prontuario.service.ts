@@ -5,6 +5,7 @@ import {
   AcessoClinico,
   AcessoEmergencia,
   AdendoRegistro,
+  AssinaturaPaciente,
   CamposProntuario,
   ConfiguracaoProntuario,
   NovoRegistro,
@@ -82,6 +83,28 @@ export class ProntuarioService {
     return this.http.post<AcessoEmergencia>(`/api/v1/acessos-emergencia/${id}/conferencia`, {
       situacao,
       comentario,
+    });
+  }
+
+  /** O paciente (ou responsável) assina na hora o registro com procedimentos (D-136). */
+  assinarRegistro(
+    registroId: string,
+    assinatura: {
+      metodo: 'DESENHO' | 'NOME_DIGITADO';
+      imagem: string | null;
+      nomeDigitado: string | null;
+    },
+    declaracao: boolean,
+  ): Observable<AssinaturaPaciente> {
+    return this.http.post<AssinaturaPaciente>(
+      `/api/v1/registros-atendimento/${registroId}/assinatura-paciente`,
+      { assinatura, declaracao },
+    );
+  }
+
+  pdfRegistro(registroId: string): Observable<Blob> {
+    return this.http.get(`/api/v1/registros-atendimento/${registroId}/pdf`, {
+      responseType: 'blob',
     });
   }
 }

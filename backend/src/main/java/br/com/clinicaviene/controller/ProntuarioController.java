@@ -1,16 +1,23 @@
 package br.com.clinicaviene.controller;
 
 import br.com.clinicaviene.auth.UsuarioAutenticadoProvider;
+import br.com.clinicaviene.dto.AssinarRegistroRequest;
+import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.NovoAdendoRequest;
 import br.com.clinicaviene.dto.NovoRegistroAtendimentoRequest;
 import br.com.clinicaviene.dto.ProntuarioResponse;
+import br.com.clinicaviene.service.AssinaturaProcedimentoService;
 import br.com.clinicaviene.service.ProntuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProntuarioController {
 
     private final ProntuarioService prontuarioService;
+    private final AssinaturaProcedimentoService assinaturaProcedimentoService;
     private final UsuarioAutenticadoProvider usuarioAutenticadoProvider;
 
     @GetMapping("/api/v1/pacientes/{pacienteId}/prontuario")
@@ -49,5 +57,27 @@ public class ProntuarioController {
         return prontuarioService.adicionarAdendo(
                 registroId, request.texto(), usuarioAutenticadoProvider.obter(), http.getRemoteAddr(),
                 http.getHeader(HttpHeaders.USER_AGENT));
+    }
+
+    /** O paciente (ou o responsável, se menor) assina na hora o registro com procedimentos (D-136). */
+    @PostMapping("/api/v1/registros-atendimento/{registroId}/assinatura-paciente")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProntuarioResponse.AssinaturaPaciente assinarPeloPaciente(
+            @PathVariable UUID registroId, @Valid @RequestBody AssinarRegistroRequest request, HttpServletRequest http) {
+        return assinaturaProcedimentoService.assinarNaHora(
+                registroId, request.assinatura(), request.declaracao(), usuarioAutenticadoProvider.obter(),
+                http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
+    }
+
+    /** PDF do registro assinado pelo paciente (D-136). */
+    @GetMapping("/api/v1/registros-atendimento/{registroId}/pdf")
+    public ResponseEntity<byte[]> pdf(@PathVariable UUID registroId) {
+        DocumentoBaixadoDto documento = prontuarioService.pdf(registroId, usuarioAutenticadoProvider.obter());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(documento.nomeArquivo()).build().toString())
+                .body(documento.conteudo());
     }
 }

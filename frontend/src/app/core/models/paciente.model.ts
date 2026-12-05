@@ -111,12 +111,18 @@ export interface Consentimento {
 
 export interface DocumentoPaciente {
   id: string;
-  tipo: 'FICHA_CADASTRO';
+  tipo: 'FICHA_CADASTRO' | 'REGISTRO_PROCEDIMENTO';
   criadoEm: string;
   assinadoPor: 'PACIENTE' | 'RESPONSAVEL_LEGAL' | null;
   nomeSignatario: string | null;
   metodo: 'DESENHO' | 'NOME_DIGITADO' | null;
 }
+
+/** Rótulo do documento na aba Documentos (D-136). */
+export const ROTULO_DOCUMENTO: Record<DocumentoPaciente['tipo'], string> = {
+  FICHA_CADASTRO: 'Ficha de cadastro assinada',
+  REGISTRO_PROCEDIMENTO: 'Registro de procedimento assinado',
+};
 
 export interface EntregaCriada {
   link: string;

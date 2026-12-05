@@ -96,7 +96,23 @@ export interface RegistroAtendimento {
   integro: boolean;
   meu: boolean;
   adendos: AdendoRegistro[];
+  /** tem procedimentos: o paciente (ou o responsável) assina (D-136) */
+  pedeAssinaturaPaciente: boolean;
+  /** null enquanto o paciente não assinou */
+  assinaturaPaciente: AssinaturaPaciente | null;
 }
+
+export interface AssinaturaPaciente {
+  nomeSignatario: string;
+  tipoSignatario: 'PACIENTE' | 'RESPONSAVEL_LEGAL';
+  metodo: 'DESENHO' | 'NOME_DIGITADO';
+  assinadoEm: string;
+}
+
+/** Mesma declaração do PDF (o backend é quem grava o texto). */
+export const DECLARACAO_PROCEDIMENTO =
+  'Declaro que os procedimentos descritos acima foram realizados nesta data e que recebi as explicações e ' +
+  'orientações do profissional.';
 
 export interface Prontuario {
   pacienteId: string;

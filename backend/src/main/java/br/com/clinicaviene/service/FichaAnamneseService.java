@@ -449,7 +449,7 @@ public class FichaAnamneseService {
         return linha.isEmpty() ? "não informado" : linha;
     }
 
-    private static String parentesco(Parentesco p) {
+    static String parentesco(Parentesco p) {
         return switch (p) {
             case MAE -> "mãe";
             case PAI -> "pai";

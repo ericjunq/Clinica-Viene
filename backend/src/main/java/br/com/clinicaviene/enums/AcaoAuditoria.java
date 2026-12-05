@@ -113,6 +113,10 @@ public enum AcaoAuditoria {
     ACESSOS_EMERGENCIA_CONSULTADOS,
     ACESSO_EMERGENCIA_CONFERIDO,
 
+    // Assinatura do paciente no registro de atendimento (D-136)
+    REGISTRO_ASSINADO_PACIENTE,
+    REGISTRO_PDF_BAIXADO,
+
     // Financeiro — configurações (D-126)
     CONFIGURACAO_TAXA_CRIADA,
     CONFIGURACAO_REPASSE_CRIADA,

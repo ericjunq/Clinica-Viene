@@ -80,3 +80,19 @@ h3 {
   font-size: 1.1rem;
   margin: 0.75rem 0 0.5rem;
 }
+
+.assinado {
+  color: var(--viene-sucesso);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.assinatura-paciente {
+  border: 2px solid var(--viene-caramelo);
+
+  .metodos {
+    margin: 0.75rem 0;
+  }
+}

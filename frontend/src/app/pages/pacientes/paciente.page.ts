@@ -21,6 +21,7 @@ import {
   Paciente,
   PacienteVersao,
   ROTULO_AREA,
+  ROTULO_DOCUMENTO,
   ROTULO_ORIGEM,
   ROTULO_TERMO,
 } from '../../core/models/paciente.model';
@@ -75,6 +76,7 @@ export class PacientePage implements OnInit {
 
   protected readonly areas = AREAS;
   protected readonly rotuloArea = ROTULO_AREA;
+  protected readonly rotuloDocumento = ROTULO_DOCUMENTO;
   protected readonly rotuloOrigem = ROTULO_ORIGEM;
   protected readonly rotuloTermo = ROTULO_TERMO;
 

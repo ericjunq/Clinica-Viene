@@ -7,12 +7,10 @@ import br.com.clinicaviene.dto.NovoRegistroAtendimentoRequest;
 import br.com.clinicaviene.dto.ProntuarioResponse;
 import br.com.clinicaviene.dto.RegistroAuditoria;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
-import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.RegistroParaAssinaturaDto;
 import br.com.clinicaviene.entity.AdendoRegistro;
 import br.com.clinicaviene.entity.Assinatura;
 import br.com.clinicaviene.entity.AssinaturaRegistroAtendimento;
-import br.com.clinicaviene.entity.Documento;
 import br.com.clinicaviene.entity.Agendamento;
 import br.com.clinicaviene.entity.CategoriaProcedimento;
 import br.com.clinicaviene.entity.Paciente;
@@ -31,7 +29,6 @@ import br.com.clinicaviene.repository.AdendoRegistroRepository;
 import br.com.clinicaviene.repository.AgendamentoRepository;
 import br.com.clinicaviene.repository.AssinaturaRegistroAtendimentoRepository;
 import br.com.clinicaviene.repository.AssinaturaRepository;
-import br.com.clinicaviene.repository.DocumentoRepository;
 import br.com.clinicaviene.repository.CategoriaProcedimentoRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
 import br.com.clinicaviene.repository.ProntuarioRepository;
@@ -43,6 +40,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -75,6 +73,7 @@ public class ProntuarioService {
     private static final Set<StatusAgendamento> ATENDIDOS =
             Set.of(StatusAgendamento.PACIENTE_CHEGOU, StatusAgendamento.EM_ATENDIMENTO, StatusAgendamento.CONCLUIDO);
     private static final String REGISTRO = "RegistroAtendimento";
+    private static final java.time.ZoneId FUSO_CLINICA = java.time.ZoneId.of("America/Bahia");
 
     private final ProntuarioRepository prontuarioRepository;
     private final RegistroAtendimentoRepository registroRepository;
@@ -89,8 +88,6 @@ public class ProntuarioService {
     private final AuditoriaService auditoriaService;
     private final AssinaturaRegistroAtendimentoRepository assinaturaRegistroRepository;
     private final AssinaturaRepository assinaturaRepository;
-    private final DocumentoRepository documentoRepository;
-    private final ArmazenamentoService armazenamentoService;
     private final JsonMapper jsonMapper;
     private final Clock clock;
 
@@ -120,6 +117,7 @@ public class ProntuarioService {
         return new ProntuarioResponse(
                 pacienteId,
                 paciente.getNomeCompleto(),
+                paciente.idade(LocalDate.now(clock.withZone(FUSO_CLINICA))),
                 fichaAnamneseService.alertaParaProcedimento(pacienteId),
                 configuracaoService.vigente(profissional.getAreaAtuacao()),
                 lista);
@@ -257,27 +255,6 @@ public class ProntuarioService {
             throw new ConflitoException("O paciente já assinou este registro.");
         }
         return new RegistroParaAssinaturaDto(r, conteudo, profissional, paciente(r.getPacienteId()));
-    }
-
-    /** PDF assinado pelo paciente (conferido pelo hash), para o profissional com acesso ao paciente. Auditado. */
-    @Transactional
-    public DocumentoBaixadoDto pdf(UUID registroId, UsuarioAutenticado ator) {
-        RegistroAtendimento r = registroRepository.findById(registroId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Registro de atendimento não encontrado."));
-        Usuario leitor = exigirVinculo(r.getPacienteId(), ator);
-        if (r.getAreaAtuacao() != leitor.getAreaAtuacao()) {
-            throw new AccessDeniedException("Registro de outra área: conteúdo restrito");
-        }
-        Documento documento = assinaturaRegistroRepository.findByRegistroId(registroId)
-                .flatMap(a -> documentoRepository.findById(a.getDocumentoId()))
-                .orElseThrow(() -> new RecursoNaoEncontradoException("O paciente ainda não assinou este registro."));
-        byte[] pdf = armazenamentoService.ler(documento.getChaveArmazenamento());
-        if (!FichaAnamneseService.sha256(pdf).equals(documento.getSha256())) {
-            throw new IllegalStateException("O PDF guardado não confere com o hash registrado.");
-        }
-        auditoriaService.registrar(
-                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.REGISTRO_PDF_BAIXADO, REGISTRO, registroId));
-        return new DocumentoBaixadoDto("registro-de-procedimento.pdf", pdf);
     }
 
     // --- apoio ---

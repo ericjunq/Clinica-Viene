@@ -11,7 +11,7 @@
 > **Aviso**: as referências legais foram levantadas durante o desenvolvimento e **precisam ser validadas por advogado
 > especializado em saúde e LGPD** antes de o sistema entrar em produção. Itens marcados com ⚖️ dependem dessa validação.
 >
-> Última revisão: 2026-12-05.
+> Última revisão: 2026-12-05 (D-139).
 
 ---
 
@@ -60,9 +60,9 @@
 
 | Perfil | Ficha de saúde e prontuário | Outros dados | Por quê |
 |---|---|---|---|
-| **PROFISSIONAL** | Só com **vínculo ativo** com o paciente (nasce na chegada à consulta) ou **acesso de emergência** vigente. Vê o conteúdo só dos registros **da própria área**; de outras áreas, só que houve atendimento. | Própria agenda e horários. | Sigilo profissional e necessidade: só quem atende lê (D-004, D-088, D-118, D-121, Q-016 → D-124). |
+| **PROFISSIONAL** | Só com **vínculo ativo** com o paciente (nasce na chegada à consulta) ou **acesso de emergência** vigente. Vê o conteúdo só dos registros **da própria área**; de outras áreas, só que houve atendimento. Do cadastro, vê só **nome e idade**: sem CPF, endereço ou contatos, e sem baixar os PDFs assinados, que trazem esses dados (D-139). | Própria agenda e horários. | Sigilo profissional e necessidade: só quem atende lê (D-004, D-088, D-118, D-121, Q-016 → D-124). |
 | **ADMIN (recepção)** | **Nunca** lê conteúdo clínico. | Cadastro (CPF mascarado), agenda, orçamento, pagamentos, vínculos (só metadados). | Menor privilégio (D-003). |
-| **MASTER** | **Hoje, nunca** lê conteúdo clínico (D-088). ⚖️ Em discussão — ver §12. | Tudo de gestão; acompanha acessos de emergência. | Menor privilégio. |
+| **MASTER** | **Nunca** lê conteúdo clínico, **nem por emergência** — a dona não é profissional de saúde (D-088, D-139). | Tudo de gestão; acompanha e confere os acessos de emergência. | Tutela da saúde só por profissionais de saúde (art. 11, II, "f"); necessidade; sigilo. |
 | **DEV** | Nunca. | Gestão técnica de usuários; sem acesso a dados de pacientes em produção. | D-003. |
 
 **Garantias técnicas dessa separação**
@@ -167,7 +167,11 @@
 
 ## 12. Em discussão (ainda não implementado)
 
-### 12.1 MASTER (dona da clínica) com acesso ao prontuário — pedido em 2026-12-05
+### 12.1 MASTER (dona da clínica) com acesso ao prontuário — **decidido em 2026-12-05: não** (D-139)
+
+A dona não é dentista. Seguindo o mais legalmente correto, o MASTER continua sem acesso ao conteúdo clínico, nem por
+emergência. Defesa jurídica da clínica: caso a caso, com o advogado. Comunicação a autoridades (ex.: psicologia): dever
+do próprio profissional, que já tem acesso. A análise que levou à decisão:
 
 Hoje o MASTER **não** lê conteúdo clínico (D-088). Análise para a decisão:
 
@@ -198,7 +202,7 @@ clínicas (necessidade). É o mesmo dado que já vai para o orçamento.
 
 ### 12.3 Ficha de saúde vista pelo profissional sem os contatos
 
-Aprovado em 2026-12-05 (a implementar). O profissional vê:
+**Implementado em 2026-12-05** (D-139). O profissional vê:
 - o nome;
 - a data de nascimento ou idade, que importa clinicamente;
 - as respostas da ficha.

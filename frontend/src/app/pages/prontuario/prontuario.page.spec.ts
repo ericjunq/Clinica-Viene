@@ -26,6 +26,7 @@ const ODONTO: CamposProntuario = {
 const PRONTUARIO: Prontuario = {
   pacienteId: 'pa',
   pacienteNome: 'Ana Teste',
+  pacienteIdade: 36,
   alertaFicha: 'FICHA_NAO_REVISADA',
   configuracao: {
     id: 'c1',
@@ -182,6 +183,9 @@ describe('ProntuarioPage', () => {
     );
     expect(el.querySelectorAll('[data-testid="procedimento"]')).toHaveLength(1);
     expect(el.querySelector('[data-testid="ciencia-ficha"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="idade"]')?.textContent).toContain('36 anos');
+    // o profissional não baixa o PDF assinado (traz CPF e contatos — D-139)
+    expect(el.textContent).not.toContain('Baixar PDF');
     const registros = el.querySelectorAll('[data-testid="registro"]');
     expect(registros[0].textContent).toContain('Profilaxia');
     expect(registros[1].textContent).toContain('restrito');

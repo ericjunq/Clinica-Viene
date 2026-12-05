@@ -5,6 +5,7 @@ export interface FichaSaudeResumo {
   id: string;
   pacienteId: string;
   pacienteNome: string | null;
+  pacienteIdade: number | null;
   modeloTitulo: string;
   areaAtuacao: AreaAtuacao;
   assinadaEm: string;

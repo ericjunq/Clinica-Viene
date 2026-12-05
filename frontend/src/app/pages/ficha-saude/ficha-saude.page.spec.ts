@@ -9,6 +9,7 @@ const RESUMO = {
   id: 'f1',
   pacienteId: 'pa',
   pacienteNome: 'Ana Teste',
+  pacienteIdade: 41,
   modeloTitulo: 'Ficha odontológica',
   assinadaEm: '2026-12-01T12:00:00Z',
   validadeMeses: 18,
@@ -64,6 +65,8 @@ describe('FichaSaudePage', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Ana Teste');
     expect(el.querySelector('[data-testid="alertas"]')?.textContent).toContain('Dipirona');
     expect(el.querySelector('[data-testid="validade"]')?.textContent).toContain('Válida até');
+    expect(el.querySelector('[data-testid="idade"]')?.textContent).toContain('41 anos');
+    expect(el.textContent).not.toContain('PDF assinado');
   });
 
   it('"Revisei com o paciente" registra a revisão ligada à consulta', () => {

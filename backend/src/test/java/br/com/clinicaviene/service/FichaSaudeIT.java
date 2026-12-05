@@ -34,7 +34,6 @@ import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.util.CpfHasher;
 import br.com.clinicaviene.validation.RespostasAnamneseValidator;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -152,13 +151,11 @@ class FichaSaudeIT {
         assertThatThrownBy(() -> fichaAnamneseService.ler(resumo.id(), usuario(Perfil.MASTER)))
                 .isInstanceOf(AccessDeniedException.class);
 
-        // PDF assinado, conferido pelo hash
-        byte[] pdf = fichaAnamneseService.pdf(resumo.id(), profissional).conteudo();
-        assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        // o profissional não baixa o PDF assinado (traz CPF, endereço e contatos — D-139); vê a idade
+        assertThat(resumo.pacienteIdade()).isGreaterThan(30);
 
         assertThat(auditoria("FICHAS_SAUDE_LISTADAS", paciente)).isEqualTo(1);
         assertThat(auditoria("ANAMNESE_LIDA", resumo.id())).isEqualTo(1);
-        assertThat(auditoria("ANAMNESE_PDF_BAIXADO", resumo.id())).isEqualTo(1);
     }
 
     @Test

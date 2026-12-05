@@ -103,12 +103,6 @@ export class ProntuarioService {
     );
   }
 
-  pdfRegistro(registroId: string): Observable<Blob> {
-    return this.http.get(`/api/v1/registros-atendimento/${registroId}/pdf`, {
-      responseType: 'blob',
-    });
-  }
-
   /** Link para o paciente assinar depois — só alternativa (D-135, D-137). */
   linkAssinatura(registroId: string, enviarEmail: boolean): Observable<LinkAssinatura> {
     return this.http.post<LinkAssinatura>(

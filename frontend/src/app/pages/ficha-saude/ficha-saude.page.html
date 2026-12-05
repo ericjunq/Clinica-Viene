@@ -15,6 +15,9 @@
 
 @if (ficha(); as f) {
   <h1>Ficha de saúde — {{ f.resumo.pacienteNome }}</h1>
+  @if (f.resumo.pacienteIdade !== null) {
+    <p class="idade" data-testid="idade">{{ f.resumo.pacienteIdade }} anos</p>
+  }
   <p class="nota">
     {{ f.resumo.modeloTitulo }} · assinada em
     {{ f.resumo.assinadaEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }}
@@ -75,10 +78,6 @@
           Revisei a ficha de saúde com o paciente
         </button>
       }
-      <button mat-stroked-button (click)="baixarPdf(f)">
-        <mat-icon fontSet="material-symbols-outlined">download</mat-icon>
-        PDF assinado
-      </button>
     </div>
   </div>
 

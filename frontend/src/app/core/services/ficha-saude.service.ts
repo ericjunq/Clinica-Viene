@@ -16,10 +16,6 @@ export class FichaSaudeService {
     return this.http.get<FichaSaude>(`/api/v1/fichas-saude/${id}`);
   }
 
-  pdf(id: string): Observable<Blob> {
-    return this.http.get(`/api/v1/fichas-saude/${id}/pdf`, { responseType: 'blob' });
-  }
-
   /** "Revisei a ficha de saúde com o paciente." */
   revisar(id: string, agendamentoId: string | null): Observable<FichaSaudeResumo> {
     return this.http.post<FichaSaudeResumo>(`/api/v1/fichas-saude/${id}/revisoes`, {

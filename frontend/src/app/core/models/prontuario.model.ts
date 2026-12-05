@@ -125,6 +125,7 @@ export const DECLARACAO_PROCEDIMENTO =
 export interface Prontuario {
   pacienteId: string;
   pacienteNome: string;
+  pacienteIdade: number | null;
   alertaFicha: AlertaFicha | null;
   configuracao: ConfiguracaoProntuario;
   registros: RegistroAtendimento[];

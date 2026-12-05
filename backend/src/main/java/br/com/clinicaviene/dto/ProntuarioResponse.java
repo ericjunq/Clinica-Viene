@@ -18,6 +18,7 @@ import java.util.UUID;
 public record ProntuarioResponse(
         UUID pacienteId,
         String pacienteNome,
+        Integer pacienteIdade,
         AlertaFicha alertaFicha,
         ConfiguracaoProntuarioResponse configuracao,
         List<Registro> registros) {

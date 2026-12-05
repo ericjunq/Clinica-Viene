@@ -14,6 +14,7 @@ public record FichaSaudeResumoResponse(
         UUID id,
         UUID pacienteId,
         String pacienteNome,
+        Integer pacienteIdade,
         String modeloTitulo,
         AreaAtuacao areaAtuacao,
         Instant assinadaEm,

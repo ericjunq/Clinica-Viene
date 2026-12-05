@@ -194,20 +194,6 @@ export class ProntuarioPage implements OnInit {
     });
   }
 
-  protected baixarPdf(r: RegistroAtendimento): void {
-    this.servico.pdfRegistro(r.id).subscribe({
-      next: (pdf) => {
-        const url = URL.createObjectURL(pdf);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'registro-de-procedimento.pdf';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      },
-      error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
-    });
-  }
-
   protected abrirAdendo(r: RegistroAtendimento): void {
     this.textoAdendo = '';
     this.adendoAberto.set(r.id);

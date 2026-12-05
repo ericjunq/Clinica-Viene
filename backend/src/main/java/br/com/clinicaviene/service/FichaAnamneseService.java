@@ -2,7 +2,6 @@ package br.com.clinicaviene.service;
 
 import br.com.clinicaviene.dto.AcompanhanteDto;
 import br.com.clinicaviene.dto.AssinaturaColetada;
-import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.FichaSaudeResponse;
 import br.com.clinicaviene.dto.FichaSaudeResumoResponse;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
@@ -17,6 +16,7 @@ import br.com.clinicaviene.entity.Assinatura;
 import br.com.clinicaviene.entity.Documento;
 import br.com.clinicaviene.entity.FichaAnamnese;
 import br.com.clinicaviene.entity.ModeloAnamnese;
+import br.com.clinicaviene.entity.Paciente;
 import br.com.clinicaviene.entity.RevisaoAnamnese;
 import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.entity.TermoVersao;
@@ -201,21 +201,6 @@ public class FichaAnamneseService {
                         .toList());
     }
 
-    /** PDF assinado da ficha (conferido pelo hash), só para o profissional vinculado. Auditado. */
-    @Transactional
-    public DocumentoBaixadoDto pdf(UUID fichaId, UsuarioAutenticado ator) {
-        FichaAnamnese f = ficha(fichaId);
-        exigirVinculo(f.getPacienteId(), ator);
-        Documento documento = documentoRepository.findById(f.getDocumentoId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
-        byte[] pdf = armazenamentoService.ler(documento.getChaveArmazenamento());
-        if (!sha256(pdf).equals(documento.getSha256())) {
-            throw new IllegalStateException("O PDF guardado não confere com o hash registrado.");
-        }
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_PDF_BAIXADO, "FichaAnamnese", fichaId));
-        return new DocumentoBaixadoDto("ficha-de-saude.pdf", pdf);
-    }
-
     /**
      * "Revisei a ficha de saúde com o paciente" (D-025, D-118): só o profissional vinculado, só na ficha mais recente.
      * Registro imutável e auditado.
@@ -280,9 +265,11 @@ public class FichaAnamneseService {
         List<String> alertas =
                 jsonMapper.readValue(f.getAlertas(), new tools.jackson.core.type.TypeReference<List<String>>() {});
         LocalDate hoje = LocalDate.now(clock.withZone(FUSO_CLINICA));
-        String pacienteNome = pacienteRepository.findById(f.getPacienteId()).map(p -> p.getNomeCompleto()).orElse(null);
+        Paciente paciente = pacienteRepository.findById(f.getPacienteId()).orElse(null);
+        String pacienteNome = paciente == null ? null : paciente.getNomeCompleto();
+        Integer pacienteIdade = paciente == null ? null : paciente.idade(hoje);
         return new FichaSaudeResumoResponse(
-                f.getId(), f.getPacienteId(), pacienteNome, modelo.getTitulo(), modelo.getAreaAtuacao(), f.getCriadaEm(), f.getOrigem(),
+                f.getId(), f.getPacienteId(), pacienteNome, pacienteIdade, modelo.getTitulo(), modelo.getAreaAtuacao(), f.getCriadaEm(), f.getOrigem(),
                 f.isPeloResponsavel(), f.getValidadeMeses(), f.getValidaAte(), f.getValidaAte().isBefore(hoje),
                 alertas.size(), ultimaRevisao, maisRecente);
     }

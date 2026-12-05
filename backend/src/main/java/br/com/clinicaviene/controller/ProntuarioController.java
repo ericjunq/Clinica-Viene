@@ -2,7 +2,6 @@ package br.com.clinicaviene.controller;
 
 import br.com.clinicaviene.auth.UsuarioAutenticadoProvider;
 import br.com.clinicaviene.dto.AssinarRegistroRequest;
-import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.LinkAssinaturaResponse;
 import br.com.clinicaviene.dto.NovoAdendoRequest;
 import br.com.clinicaviene.dto.NovoLinkAssinaturaRequest;
@@ -14,12 +13,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -78,17 +73,5 @@ public class ProntuarioController {
             @PathVariable UUID registroId, @RequestBody(required = false) NovoLinkAssinaturaRequest request) {
         return assinaturaProcedimentoService.criarLink(
                 registroId, request != null && request.enviar(), usuarioAutenticadoProvider.obter());
-    }
-
-    /** PDF do registro assinado pelo paciente (D-136). */
-    @GetMapping("/api/v1/registros-atendimento/{registroId}/pdf")
-    public ResponseEntity<byte[]> pdf(@PathVariable UUID registroId) {
-        DocumentoBaixadoDto documento = prontuarioService.pdf(registroId, usuarioAutenticadoProvider.obter());
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(documento.nomeArquivo()).build().toString())
-                .body(documento.conteudo());
     }
 }

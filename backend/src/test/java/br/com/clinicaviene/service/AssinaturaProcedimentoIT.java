@@ -28,7 +28,6 @@ import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.CategoriaProcedimentoRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.util.CpfHasher;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -125,24 +124,18 @@ class AssinaturaProcedimentoIT {
         assertThatThrownBy(() -> assinaturaService.assinarNaHora(r.id(), digitado(nome), true, dentista, IP, APARELHO))
                 .isInstanceOf(ConflitoException.class);
 
-        // aparece no prontuário e o PDF baixa (conferido pelo hash)
+        // aparece no prontuário (o PDF fica com a recepção para entregar ao paciente — D-139)
         ProntuarioResponse.Registro lido = prontuarioService.ler(paciente, dentista).registros().getFirst();
         assertThat(lido.assinaturaPaciente()).isNotNull();
         assertThat(lido.assinaturaPaciente().nomeSignatario()).isEqualTo(nome);
-        byte[] pdf = prontuarioService.pdf(r.id(), dentista).conteudo();
-        assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM documento WHERE paciente_id = ? AND tipo = 'REGISTRO_PROCEDIMENTO'",
                         Integer.class, paciente))
                 .isEqualTo(1);
         assertThat(auditoria("REGISTRO_ASSINADO_PACIENTE", r.id())).isEqualTo(1);
-        assertThat(auditoria("REGISTRO_PDF_BAIXADO", r.id())).isEqualTo(1);
         assertThatThrownBy(() -> jdbc.update(
                         "DELETE FROM assinatura_registro_atendimento WHERE registro_id = ?", r.id()))
                 .isInstanceOf(DataAccessException.class);
-        // ainda não assinado → sem PDF
-        ProntuarioResponse.Registro outro = comProcedimento(paciente);
-        assertThatThrownBy(() -> prontuarioService.pdf(outro.id(), dentista)).hasMessageContaining("ainda não assinou");
     }
 
     @Test

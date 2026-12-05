@@ -1,7 +1,6 @@
 package br.com.clinicaviene.controller;
 
 import br.com.clinicaviene.auth.UsuarioAutenticadoProvider;
-import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.FichaSaudeResponse;
 import br.com.clinicaviene.dto.FichaSaudeResumoResponse;
 import br.com.clinicaviene.dto.NovaRevisaoFichaRequest;
@@ -9,11 +8,6 @@ import br.com.clinicaviene.service.FichaAnamneseService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,18 +32,6 @@ public class FichaSaudeController {
     @GetMapping("/fichas-saude/{id}")
     public FichaSaudeResponse ler(@PathVariable UUID id) {
         return fichaAnamneseService.ler(id, usuarioAutenticadoProvider.obter());
-    }
-
-    /** PDF assinado; sem cache (dado de saúde). */
-    @GetMapping("/fichas-saude/{id}/pdf")
-    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
-        DocumentoBaixadoDto documento = fichaAnamneseService.pdf(id, usuarioAutenticadoProvider.obter());
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(documento.nomeArquivo()).build().toString())
-                .body(documento.conteudo());
     }
 
     /** "Revisei a ficha de saúde com o paciente." */

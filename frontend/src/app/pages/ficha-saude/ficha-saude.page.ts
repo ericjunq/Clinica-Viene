@@ -81,19 +81,4 @@ export class FichaSaudePage implements OnInit {
       },
     });
   }
-
-  /** Baixa o PDF assinado (o navegador salva; nada fica em cache — o backend manda no-store). */
-  protected baixarPdf(f: FichaSaude): void {
-    this.servico.pdf(f.resumo.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'ficha-de-saude.pdf';
-        a.click();
-        URL.revokeObjectURL(url);
-      },
-      error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
-    });
-  }
 }

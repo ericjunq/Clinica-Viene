@@ -302,7 +302,7 @@ Regras propostas pelo Claude com base nas já existentes; o autor pode ajustar.
 - Rate limit: baldes ociosos (já recarregados) removidos a cada 15 min (`@Scheduled`); o Bucket4j usa o `Clock` da aplicação (testável).
 - Imagem do backend: estágio de build com a imagem oficial `maven:3.10.2-eclipse-temurin-25-alpine` (antes o `mvnw` baixava o Maven a cada build e falhou uma vez com 429 do repositório central).
 
-**D-088 — Anamnese: preenchida só pelo paciente e lida só pelos profissionais do atendimento** · 2026-11-27
+**D-088 — Anamnese: preenchida só pelo paciente e lida só pelos profissionais do atendimento** · 2026-11-27 · *Reconfirmada pela D-139 (MASTER sem acesso, nem por emergência)*
 - O paciente preenche a anamnese **diretamente no sistema** (no próprio celular ou num aparelho da clínica — D-091), cifrada no banco (D-052/§11), com controle de acesso por função.
 - **Leitura exclusiva dos profissionais de saúde envolvidos no atendimento** (vínculo profissional↔paciente — Fase 4). **ADMIN, MASTER e DEV nunca leem** o conteúdo da anamnese — nem por acesso de emergência, que fica restrito a profissionais (ajusta a D-007). A dona da clínica não atende como profissional (confirmado pelo autor).
 - **A recepção nunca preenche a anamnese** pelo paciente. Se o paciente precisar de ajuda (não lê, sem celular), um acompanhante preenche com ele, no aparelho dele ou da clínica, e isso é registrado.
@@ -656,6 +656,16 @@ Registro do que foi conversado, para não se perder só no resultado técnico:
 **D-138 — `docs/Integridade.md`: mapa de conformidade (LGPD e normas da saúde)** · 2026-12-05
 - Pedido do autor: um arquivo que registre todos os pontos em que o sistema segue a LGPD e a lei, com o porquê de cada decisão, para dar segurança jurídica à clínica. Criado `docs/Integridade.md`: normas de referência, bases legais, princípios, quem acessa o quê, integridade e prova, assinatura eletrônica, segurança técnica, auditoria, comunicações, direitos do titular, pendências com o advogado e o que está em discussão.
 - Passa a ser leitura obrigatória e de **atualização obrigatória** (CLAUDE.md) sempre que mudar quem acessa dados, como são guardados, o que é auditado ou o que sai da clínica. As referências legais são um levantamento técnico e precisam da validação do advogado.
+
+**D-139 — MASTER continua sem acesso ao conteúdo clínico; profissional sem o PDF com contatos** · 2026-12-05 · Confirma D-088; detalha D-118, D-136
+- **Pedido**: a dona da clínica (MASTER) queria ver os prontuários. Ela **não é dentista** nem profissional de saúde. Decisão do autor: "vamos seguir o mais legalmente correto".
+- **Por que não**: a base legal do prontuário é a tutela da saúde, que a LGPD admite "exclusivamente em procedimento realizado por profissionais de saúde" (art. 11, II, "f"). Ler conteúdo clínico sem atender o paciente fere a **necessidade** (art. 6º, III) e o **sigilo profissional** (Código de Ética Odontológica). A clínica é a controladora dos dados, mas isso não dá a quem a administra o direito de ler o conteúdo. ⚖️
+- **Nem por emergência**: o acesso de emergência existe para **prestar atendimento** (D-007). Quem não atende não tem a urgência que o justifica, então o MASTER continua fora dele.
+- **Defesa da clínica num processo** (exercício regular de direitos, art. 7º, VI, e art. 11, II, "d"): é caso a caso, conduzido pelo advogado. A cópia controlada sai pelo fluxo de pedidos (Q-017), não por uma tela de leitura do MASTER.
+- **Auditoria**: segue registrando toda leitura e alteração de dado de saúde, por qualquer perfil.
+- **Psicologia e o dever de comunicar autoridades**: os deveres legais de comunicação (ex.: maus-tratos a criança ou adolescente — ECA, art. 13; violência contra pessoa idosa — Estatuto da Pessoa Idosa) e a quebra de sigilo prevista no Código de Ética do Psicólogo (restrita ao estritamente necessário) cabem ao **próprio profissional**, que já tem acesso ao registro. Não justificam que a dona leia a sessão. ⚖️
+- **Emergência na psicologia**: continua sendo só entre psicólogos, nas áreas configuradas para isso. O exemplo vem com emergência desligada; ligar depende do advogado (Q-015).
+- **Ficha de saúde e prontuário sem os contatos para o profissional** (aprovado pelo autor): na tela ele já via só o nome e as respostas. Agora também vê a **idade**, que é dado clínico útil. **Saíram** os downloads do **PDF da ficha** e do **PDF do registro de procedimento** para o profissional, porque o documento assinado traz CPF, endereço e contatos e não pode ser alterado. Os PDFs continuam com a **recepção**, para entregar ao paciente pela aba Documentos (D-104). Fundamento: necessidade (art. 6º, III). Os endpoints `GET /api/v1/fichas-saude/{id}/pdf` e `GET /api/v1/registros-atendimento/{id}/pdf` foram removidos.
 
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.

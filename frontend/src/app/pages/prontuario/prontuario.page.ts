@@ -87,6 +87,9 @@ export class ProntuarioPage implements OnInit {
   /** Link para assinar depois (D-137): de qual registro está aberto e o que foi gerado. */
   protected readonly linkAberto = signal<string | null>(null);
   protected readonly linkGerado = signal<LinkAssinatura | null>(null);
+  /** Envio dos procedimentos à recepção (D-140): de qual registro está aberto e o valor (opcional) de cada um. */
+  protected readonly envioAberto = signal<string | null>(null);
+  protected valoresEnvio: (number | null)[] = [];
   protected textoAdendo = '';
 
   ngOnInit(): void {
@@ -175,6 +178,26 @@ export class ProntuarioPage implements OnInit {
     this.registroParaAssinar.set(null);
     this.avisos.open('Assinatura do paciente registrada.', 'OK', { duration: 3000 });
     this.carregar(false);
+  }
+
+  protected abrirEnvio(r: RegistroAtendimento): void {
+    this.valoresEnvio = (r.conteudo?.procedimentos ?? []).map(() => null);
+    this.envioAberto.set(r.id);
+  }
+
+  protected enviarARecepcao(r: RegistroAtendimento): void {
+    const valores = this.valoresEnvio.map((v) => (v && v > 0 ? Number(v).toFixed(2) : null));
+    this.ocupado.set(true);
+    this.erro.set(null);
+    this.servico.enviarPedidoOrcamento(r.id, valores).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.envioAberto.set(null);
+        this.avisos.open('Procedimentos enviados à recepção.', 'OK', { duration: 3000 });
+        this.carregar(false);
+      },
+      error: (e: unknown) => this.falhou(e),
+    });
   }
 
   protected abrirLink(r: RegistroAtendimento): void {

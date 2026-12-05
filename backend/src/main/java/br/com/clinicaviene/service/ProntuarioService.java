@@ -7,6 +7,7 @@ import br.com.clinicaviene.dto.NovoRegistroAtendimentoRequest;
 import br.com.clinicaviene.dto.ProntuarioResponse;
 import br.com.clinicaviene.dto.RegistroAuditoria;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
+import br.com.clinicaviene.dto.ProcedimentosDoRegistroDto;
 import br.com.clinicaviene.dto.RegistroParaAssinaturaDto;
 import br.com.clinicaviene.entity.AdendoRegistro;
 import br.com.clinicaviene.entity.Assinatura;
@@ -14,6 +15,7 @@ import br.com.clinicaviene.entity.AssinaturaRegistroAtendimento;
 import br.com.clinicaviene.entity.Agendamento;
 import br.com.clinicaviene.entity.CategoriaProcedimento;
 import br.com.clinicaviene.entity.Paciente;
+import br.com.clinicaviene.entity.PedidoOrcamento;
 import br.com.clinicaviene.entity.Prontuario;
 import br.com.clinicaviene.entity.RegistroAtendimento;
 import br.com.clinicaviene.entity.Usuario;
@@ -31,6 +33,7 @@ import br.com.clinicaviene.repository.AssinaturaRegistroAtendimentoRepository;
 import br.com.clinicaviene.repository.AssinaturaRepository;
 import br.com.clinicaviene.repository.CategoriaProcedimentoRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
+import br.com.clinicaviene.repository.PedidoOrcamentoRepository;
 import br.com.clinicaviene.repository.ProntuarioRepository;
 import br.com.clinicaviene.repository.RegistroAtendimentoRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
@@ -87,6 +90,7 @@ public class ProntuarioService {
     private final ConfiguracaoProntuarioService configuracaoService;
     private final AuditoriaService auditoriaService;
     private final AssinaturaRegistroAtendimentoRepository assinaturaRegistroRepository;
+    private final PedidoOrcamentoRepository pedidoOrcamentoRepository;
     private final AssinaturaRepository assinaturaRepository;
     private final JsonMapper jsonMapper;
     private final Clock clock;
@@ -110,9 +114,15 @@ public class ProntuarioService {
         auditoriaService.registrar(
                 RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PRONTUARIO_LIDO, "Paciente", pacienteId));
         Map<UUID, ProntuarioResponse.AssinaturaPaciente> assinaturas = assinaturasDoPaciente(registros);
+        Set<UUID> enviados = pedidoOrcamentoRepository
+                .findByRegistroIdIn(registros.stream().map(RegistroAtendimento::getId).toList())
+                .stream()
+                .map(PedidoOrcamento::getRegistroId)
+                .collect(Collectors.toSet());
         List<ProntuarioResponse.Registro> lista = registros.stream()
                 .map(r -> registro(
-                        r, profissional, nomes, adendos.getOrDefault(r.getId(), List.of()), assinaturas.get(r.getId())))
+                        r, profissional, nomes, adendos.getOrDefault(r.getId(), List.of()), assinaturas.get(r.getId()),
+                        enviados.contains(r.getId())))
                 .toList();
         return new ProntuarioResponse(
                 pacienteId,
@@ -192,7 +202,7 @@ public class ProntuarioService {
         }
         auditoriaService.registrar(
                 RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.REGISTRO_ATENDIMENTO_CRIADO, REGISTRO, id));
-        return registro(r, profissional, Map.of(ator.id(), profissional.getNomeCompleto()), List.of(), null);
+        return registro(r, profissional, Map.of(ator.id(), profissional.getNomeCompleto()), List.of(), null, false);
     }
 
     /** Adendo (correção/complemento): só o autor do registro, ainda vinculado ao paciente. */
@@ -257,6 +267,28 @@ public class ProntuarioService {
         return new RegistroParaAssinaturaDto(r, conteudo, profissional, paciente(r.getPacienteId()));
     }
 
+    /**
+     * Procedimentos do registro para o pedido de orçamento à recepção (D-140): só o autor, ainda com acesso ao paciente.
+     * Sai só categoria e descrição — nada das anotações clínicas.
+     */
+    @Transactional
+    public ProcedimentosDoRegistroDto procedimentosParaRecepcao(UUID registroId, UsuarioAutenticado ator) {
+        if (ator.perfil() != Perfil.PROFISSIONAL) {
+            throw new AccessDeniedException("Só o profissional autor do registro envia os procedimentos à recepção");
+        }
+        RegistroAtendimento r = registroRepository.findById(registroId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Registro de atendimento não encontrado."));
+        exigirVinculo(r.getPacienteId(), ator);
+        if (!r.getProfissionalId().equals(ator.id())) {
+            throw new AccessDeniedException("Só quem fez o registro envia os procedimentos à recepção");
+        }
+        ConteudoRegistro conteudo = jsonMapper.readValue(r.getConteudo(), ConteudoRegistro.class);
+        if (conteudo.procedimentos() == null || conteudo.procedimentos().isEmpty()) {
+            throw new RegraNegocioException("Este registro não tem procedimentos para enviar à recepção.");
+        }
+        return new ProcedimentosDoRegistroDto(r.getId(), r.getPacienteId(), r.getProfissionalId(), conteudo.procedimentos());
+    }
+
     // --- apoio ---
 
     private Map<UUID, ProntuarioResponse.AssinaturaPaciente> assinaturasDoPaciente(List<RegistroAtendimento> registros) {
@@ -282,13 +314,14 @@ public class ProntuarioService {
             Usuario leitor,
             Map<UUID, String> nomes,
             List<AdendoRegistro> adendos,
-            ProntuarioResponse.AssinaturaPaciente assinaturaPaciente) {
+            ProntuarioResponse.AssinaturaPaciente assinaturaPaciente,
+            boolean enviadoARecepcao) {
         boolean restrito = r.getAreaAtuacao() != leitor.getAreaAtuacao();
         boolean meu = r.getProfissionalId().equals(leitor.getId());
         if (restrito) {
             return new ProntuarioResponse.Registro(
                     r.getId(), r.getAreaAtuacao(), nomes.get(r.getProfissionalId()), r.getAgendamentoId(),
-                    r.getAtendidoEm(), r.getAssinadoEm(), null, true, null, true, meu, List.of(), false, null);
+                    r.getAtendidoEm(), r.getAssinadoEm(), null, true, null, true, meu, List.of(), false, null, false);
         }
         boolean integro = r.getHashConteudo()
                 .equals(hashRegistro(r.getId(), r.getPacienteId(), r.getProfissionalId(), r.getAtendidoEm(), r.getConteudo()));
@@ -298,7 +331,7 @@ public class ProntuarioService {
                 r.getId(), r.getAreaAtuacao(), nomes.get(r.getProfissionalId()), r.getAgendamentoId(),
                 r.getAtendidoEm(), r.getAssinadoEm(), r.getAlertaFicha(), false, conteudo, integro, meu,
                 adendos.stream().map(a -> adendo(a, nomes.get(a.getProfissionalId()))).toList(),
-                pedeAssinatura, assinaturaPaciente);
+                pedeAssinatura, assinaturaPaciente, enviadoARecepcao);
     }
 
     private ProntuarioResponse.Adendo adendo(AdendoRegistro a, String nome) {

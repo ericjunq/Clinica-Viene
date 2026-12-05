@@ -288,6 +288,52 @@
               }
             }
           }
+          @if (r.meu && ct.procedimentos.length) {
+            @if (r.enviadoARecepcao) {
+              <p class="nota" data-testid="enviado-recepcao">
+                Procedimentos enviados à recepção para orçamento.
+              </p>
+            } @else if (envioAberto() === r.id) {
+              <div class="envio-recepcao" data-testid="envio-recepcao">
+                <p class="nota">
+                  Vai para a recepção montar o orçamento: o procedimento e a descrição (como estão
+                  no registro) e, se quiser, o valor de cada um. As anotações clínicas não vão.
+                </p>
+                @for (pr of ct.procedimentos; track $index; let n = $index) {
+                  <div class="procedimento">
+                    <span class="cresce">{{ pr.categoriaNome }} — {{ pr.descricao }}</span>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dente">
+                      <mat-label>Valor (opcional)</mat-label>
+                      <input
+                        matInput
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        [attr.data-testid]="'valor-envio-' + n"
+                        [(ngModel)]="valoresEnvio[n]"
+                      />
+                    </mat-form-field>
+                  </div>
+                }
+                <p class="acoes">
+                  <button mat-button type="button" (click)="envioAberto.set(null)">Cancelar</button>
+                  <button
+                    mat-flat-button
+                    type="button"
+                    id="enviar-recepcao"
+                    (click)="enviarARecepcao(r)"
+                    [disabled]="ocupado()"
+                  >
+                    Enviar
+                  </button>
+                </p>
+              </div>
+            } @else {
+              <button mat-stroked-button type="button" (click)="abrirEnvio(r)">
+                Enviar à recepção
+              </button>
+            }
+          }
           @for (ad of r.adendos; track ad.id) {
             <p class="adendo" data-testid="adendo">
               <strong>Adendo</strong> {{ ad.criadoEm | date: 'dd/MM/yyyy HH:mm' : '-0300' }} ·

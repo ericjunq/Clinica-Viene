@@ -67,6 +67,7 @@ Por lidar com dados de saúde, o projeto segue a **LGPD** como requisito de prim
 | Prontuário: vínculo profissional↔paciente, leitura e revisão da ficha de saúde pelo profissional, configuração do registro por área (MASTER), registro de atendimento cifrado com adendo e acesso de emergência, com as telas do profissional (prontuário pela consulta) e do MASTER (acessos de emergência) | ✅ Concluído |
 | Financeiro: taxas por forma/parcelas, repasse por categoria e configurações gerais com vigência (MASTER/DEV); orçamento com desconto e aprovação do MASTER; simulação do pagamento; pagamentos (misto, snapshot das taxas, carnê com adiantamento, cancelamento e estorno); repasses aos profissionais com acerto e relatório do período | ✅ Concluído (valores de referência; aguardando a clínica confirmar taxas reais, boleto e repasse no carnê) |
 | Assinatura do procedimento pelo paciente, na hora (ou depois, por link de uso único com CPF), com PDF "Registro de procedimento" e entrega por link + CPF | 🚧 Em andamento (ZapSign e ICP-Brasil a seguir) |
+| Pedido de orçamento do profissional à recepção (procedimentos do prontuário + valor opcional, aviso na hora) | ✅ Concluído |
 | Integrações | ⏳ Planejado |
 
 O andamento detalhado fica em [`docs/CHECKLIST.md`](docs/CHECKLIST.md).

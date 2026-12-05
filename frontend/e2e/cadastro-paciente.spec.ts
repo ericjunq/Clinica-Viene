@@ -374,6 +374,21 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await expect(registro).toContainText('Aparelho ajustado; boa higiene.');
   await expect(registro).toContainText('Manutenção do aparelho');
   await expect(registro.getByTestId('assinado-paciente')).toContainText(`Assinado por ${NOME_PACIENTE}`);
+
+  // a dentista envia os procedimentos à recepção, com o valor de um deles (D-140)
+  await registro.getByRole('button', { name: 'Enviar à recepção' }).click();
+  await expect(dentista.getByTestId('envio-recepcao')).toContainText('Manutenção do aparelho');
+  await dentista.getByTestId('valor-envio-0').fill('200');
+  await dentista.locator('#enviar-recepcao').click();
+  await expect(registro.getByTestId('enviado-recepcao')).toBeVisible();
+  // a MASTER (recepção) é avisada na hora e vê o pedido na aba Orçamentos do paciente
+  const avisoPedido = page.getByTestId('aviso').filter({ hasText: 'para orçamento' });
+  await expect(avisoPedido).toBeVisible({ timeout: 10_000 });
+  await avisoPedido.getByRole('button', { name: 'Ver', exact: true }).click();
+  await page.getByRole('tab', { name: 'Orçamentos' }).click();
+  await expect(page.getByTestId('pedidos-orcamento')).toContainText('Manutenção do aparelho');
+  await expect(page.getByTestId('valor-pedido-0')).toHaveValue('200');
+  await page.getByRole('link', { name: 'Agenda' }).first().click();
   // correção só por adendo
   await registro.getByRole('button', { name: 'Adicionar adendo' }).click();
   await dentista.locator('#texto-adendo').fill('Orientado retorno em 30 dias.');

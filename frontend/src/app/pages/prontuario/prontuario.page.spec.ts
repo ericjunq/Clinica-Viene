@@ -59,6 +59,7 @@ const PRONTUARIO: Prontuario = {
       adendos: [],
       pedeAssinaturaPaciente: false,
       assinaturaPaciente: null,
+      enviadoARecepcao: false,
     },
     {
       id: 'r2',
@@ -75,6 +76,7 @@ const PRONTUARIO: Prontuario = {
       adendos: [],
       pedeAssinaturaPaciente: false,
       assinaturaPaciente: null,
+      enviadoARecepcao: false,
     },
   ],
 };
@@ -233,6 +235,56 @@ describe('ProntuarioPage', () => {
     expect(el.querySelector('[data-testid="assinatura-paciente"]')?.textContent).toContain(
       'Implante 46',
     );
+    http.verify();
+  });
+
+  it('envia os procedimentos à recepção com valor opcional (D-140)', () => {
+    const { fixture, http } = criar(null);
+    http.expectOne('/api/v1/pacientes/pa/acesso-clinico').flush({
+      vinculado: true,
+      emergenciaAte: null,
+      emergenciaPermitida: true,
+      duracaoEmergenciaHoras: 24,
+    });
+    const comProcedimentos: Prontuario = {
+      ...PRONTUARIO,
+      registros: [
+        {
+          ...PRONTUARIO.registros[0],
+          conteudo: {
+            ...PRONTUARIO.registros[0].conteudo!,
+            procedimentos: [
+              {
+                categoriaId: 'cat-cli',
+                categoriaCodigo: 'CLINICA',
+                categoriaNome: 'Clínica geral',
+                descricao: 'Restauração',
+                denteRegiao: '36',
+              },
+              {
+                categoriaId: 'cat-cli',
+                categoriaCodigo: 'CLINICA',
+                categoriaNome: 'Clínica geral',
+                descricao: 'Profilaxia',
+                denteRegiao: null,
+              },
+            ],
+          },
+        },
+      ],
+    };
+    http.expectOne('/api/v1/pacientes/pa/prontuario').flush(comProcedimentos);
+    http.expectOne('/api/v1/categorias-procedimento?area=ODONTOLOGIA').flush(CATEGORIAS);
+    fixture.detectChanges();
+
+    const pagina = fixture.componentInstance;
+    pagina['abrirEnvio'](comProcedimentos.registros[0]);
+    pagina['valoresEnvio'] = [150, null];
+    pagina['enviarARecepcao'](comProcedimentos.registros[0]);
+    const req = http.expectOne('/api/v1/registros-atendimento/r1/pedido-orcamento');
+    expect(req.request.body).toEqual({ valores: ['150.00', null] });
+    req.flush({});
+    http.expectOne('/api/v1/pacientes/pa/prontuario').flush(comProcedimentos);
     http.verify();
   });
 

@@ -34,6 +34,7 @@ const REGISTRO = {
   adendos: [],
   pedeAssinaturaPaciente: true,
   assinaturaPaciente: null,
+  enviadoARecepcao: false,
 } as RegistroAtendimento;
 
 describe('AssinaturaPacienteComponent (D-136)', () => {

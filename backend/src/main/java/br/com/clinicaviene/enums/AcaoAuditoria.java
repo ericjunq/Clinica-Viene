@@ -120,6 +120,11 @@ public enum AcaoAuditoria {
     ASSINATURA_LINK_ABERTO,
     ASSINATURA_LINK_CPF_INCORRETO,
 
+    // Pedido de orçamento do profissional à recepção (D-140)
+    PEDIDO_ORCAMENTO_ENVIADO,
+    PEDIDOS_ORCAMENTO_CONSULTADOS,
+    PEDIDO_ORCAMENTO_ATENDIDO,
+
     // Financeiro — configurações (D-126)
     CONFIGURACAO_TAXA_CRIADA,
     CONFIGURACAO_REPASSE_CRIADA,

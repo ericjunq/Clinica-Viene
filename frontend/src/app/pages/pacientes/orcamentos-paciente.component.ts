@@ -25,6 +25,7 @@ import { AgendaService } from '../../core/services/agenda.service';
 import { AuthService } from '../../core/services/auth.service';
 import { FinanceiroService } from '../../core/services/financeiro.service';
 import { PagamentosOrcamentoComponent } from './pagamentos-orcamento.component';
+import { PedidosOrcamentoComponent } from './pedidos-orcamento.component';
 
 interface FormItem {
   categoriaId: string;
@@ -64,6 +65,7 @@ const ITEM_VAZIO: FormItem = {
     MatInputModule,
     MatSelectModule,
     PagamentosOrcamentoComponent,
+    PedidosOrcamentoComponent,
   ],
   templateUrl: './orcamentos-paciente.component.html',
   styleUrl: './orcamentos-paciente.component.scss',
@@ -271,7 +273,7 @@ export class OrcamentosPacienteComponent implements OnInit {
     });
   }
 
-  private carregar(): void {
+  protected carregar(): void {
     this.financeiro.orcamentosDoPaciente(this.pacienteId()).subscribe({
       next: (lista) => {
         this.orcamentos.set(lista);

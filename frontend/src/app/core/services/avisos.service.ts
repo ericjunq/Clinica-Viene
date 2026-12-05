@@ -27,7 +27,8 @@ export interface AvisoHorarios {
     | 'SOLICITACAO_MASTER'
     | 'SOLICITACAO_MASTER_RESPONDIDA'
     | 'ACESSO_EMERGENCIA'
-    | 'ACESSO_EMERGENCIA_PACIENTE';
+    | 'ACESSO_EMERGENCIA_PACIENTE'
+    | 'PEDIDO_ORCAMENTO';
   referenciaId: string;
   texto: string;
 }
@@ -141,7 +142,9 @@ export class AvisosService {
           ? '/usuarios'
           : aviso.tipo === 'ACESSO_EMERGENCIA'
             ? '/configuracoes'
-            : null;
+            : aviso.tipo === 'PEDIDO_ORCAMENTO'
+              ? `/pacientes/${aviso.referenciaId}`
+              : null;
     this.painel.mostrar(
       {
         tipo: 'info',

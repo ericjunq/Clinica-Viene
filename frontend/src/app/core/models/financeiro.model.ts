@@ -418,3 +418,22 @@ export interface RelatorioFinanceiro {
   acertosNoPeriodo: number;
   repasses: ResumoRepasse[];
 }
+
+/** Pedido de orçamento enviado pelo profissional (D-140): procedimento e descrição vêm do prontuário. */
+export interface PedidoOrcamento {
+  id: string;
+  pacienteId: string;
+  profissionalId: string;
+  profissionalNome: string;
+  enviadoEm: string;
+  situacao: 'PENDENTE' | 'ATENDIDO';
+  orcamentoId: string | null;
+  itens: {
+    id: string;
+    ordem: number;
+    categoriaId: string;
+    categoriaNome: string;
+    descricao: string;
+    valorSugerido: number | null;
+  }[];
+}

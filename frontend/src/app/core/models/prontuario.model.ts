@@ -100,6 +100,8 @@ export interface RegistroAtendimento {
   pedeAssinaturaPaciente: boolean;
   /** null enquanto o paciente não assinou */
   assinaturaPaciente: AssinaturaPaciente | null;
+  /** os procedimentos já foram enviados à recepção para orçamento (D-140) */
+  enviadoARecepcao: boolean;
 }
 
 export interface AssinaturaPaciente {

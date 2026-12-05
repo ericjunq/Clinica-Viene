@@ -7,10 +7,12 @@ import br.com.clinicaviene.enums.StatusUsuario;
 import br.com.clinicaviene.enums.TipoSolicitacaoMaster;
 import br.com.clinicaviene.repository.AcessoEmergenciaRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
+import br.com.clinicaviene.repository.PedidoOrcamentoRepository;
 import br.com.clinicaviene.repository.SolicitacaoMasterRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -37,6 +39,7 @@ public class AvisosUsuariosService {
     private final PacienteRepository pacienteRepository;
     private final EmailService emailService;
     private final VinculoService vinculoService;
+    private final PedidoOrcamentoRepository pedidoOrcamentoRepository;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void solicitacaoMasterAlterada(SolicitacaoMasterService.SolicitacaoMasterAlterada evento) {
@@ -97,6 +100,19 @@ public class AvisosUsuariosService {
                 profissional + " abriu um acesso de emergência ao prontuário " + dePaciente + ", válido até " + ate
                         + " (hora da clínica).\n\nPor segurança, este e-mail não traz dados do paciente. Veja os"
                         + " detalhes no sistema.\n\nSe não reconhecer este acesso, avise a clínica.");
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void pedidoOrcamentoEnviado(PedidoOrcamentoService.PedidoOrcamentoEnviado evento) {
+        pedidoOrcamentoRepository.findById(evento.pedidoId()).ifPresent(p -> {
+            String profissional = nome(p.getProfissionalId());
+            String paciente = pacienteRepository.findById(p.getPacienteId()).map(x -> x.getNomeCompleto()).orElse("um paciente");
+            String texto = profissional + " enviou os procedimentos de " + paciente + " para orçamento.";
+            for (Perfil perfil : List.of(Perfil.ADMIN, Perfil.MASTER)) {
+                usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(perfil, StatusUsuario.ATIVO)
+                        .forEach(u -> avisar(u.getId(), p.getPacienteId(), AvisoAgendaDto.PEDIDO_ORCAMENTO, texto));
+            }
+        });
     }
 
     private void avisarDevs(UUID referencia, String tipo, String texto) {

@@ -9,6 +9,7 @@ import {
   NovoItemOrcamento,
   Orcamento,
   PagamentosOrcamento,
+  PedidoOrcamento,
   RelatorioFinanceiro,
   RepassesDoProfissional,
   ResumoRepasse,
@@ -200,6 +201,18 @@ export class FinanceiroService {
   relatorio(inicio: string, fim: string): Observable<RelatorioFinanceiro> {
     return this.http.get<RelatorioFinanceiro>('/api/v1/financeiro/relatorio', {
       params: { inicio, fim },
+    });
+  }
+
+  /** Pedidos de orçamento dos profissionais esperando a recepção (D-140). */
+  pedidosOrcamento(pacienteId: string): Observable<PedidoOrcamento[]> {
+    return this.http.get<PedidoOrcamento[]>(`/api/v1/pacientes/${pacienteId}/pedidos-orcamento`);
+  }
+
+  /** Cria o orçamento com os itens do pedido e os valores finais (na ordem dos itens). */
+  atenderPedidoOrcamento(pedidoId: string, valores: string[]): Observable<Orcamento> {
+    return this.http.post<Orcamento>(`/api/v1/pedidos-orcamento/${pedidoId}/orcamento`, {
+      valores,
     });
   }
 }

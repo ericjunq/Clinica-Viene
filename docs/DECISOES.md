@@ -667,6 +667,16 @@ Registro do que foi conversado, para não se perder só no resultado técnico:
 - **Emergência na psicologia**: continua sendo só entre psicólogos, nas áreas configuradas para isso. O exemplo vem com emergência desligada; ligar depende do advogado (Q-015).
 - **Ficha de saúde e prontuário sem os contatos para o profissional** (aprovado pelo autor): na tela ele já via só o nome e as respostas. Agora também vê a **idade**, que é dado clínico útil. **Saíram** os downloads do **PDF da ficha** e do **PDF do registro de procedimento** para o profissional, porque o documento assinado traz CPF, endereço e contatos e não pode ser alterado. Os PDFs continuam com a **recepção**, para entregar ao paciente pela aba Documentos (D-104). Fundamento: necessidade (art. 6º, III). Os endpoints `GET /api/v1/fichas-saude/{id}/pdf` e `GET /api/v1/registros-atendimento/{id}/pdf` foram removidos.
 
+**D-140 — Profissional envia à recepção os procedimentos do atendimento, com valor opcional** · 2026-12-05 · Detalha D-121, D-128
+- **Pedido do autor**: na consulta, depois da chegada do paciente (quando o profissional é avisado e o vínculo nasce), ele envia à recepção o procedimento e a descrição, vindos do prontuário, e opcionalmente o valor de cada um.
+- **Como funciona**: em cada registro de atendimento **com procedimentos**, o profissional autor tem **"Enviar à recepção"**. Os procedimentos vêm do registro, com categoria e descrição, e **não podem ser editados**. Cada um tem um campo de **valor opcional**. Um envio por registro: o segundo é recusado com 409.
+- **O que vai**: só **categoria, descrição e o valor**, mais o nome do paciente no aviso. **Não vão** dente/região nem as anotações clínicas (queixa, evolução, conduta) — necessidade, LGPD art. 6º, III.
+- **Recepção e MASTER**: recebem **aviso na hora** ("… enviou os procedimentos de … para orçamento"), e o "Ver" abre a ficha do paciente. Na aba **Orçamentos** aparece **"Pedidos dos profissionais"**, com os valores sugeridos já preenchidos. A recepção completa os que faltarem e **"Criar orçamento"** gera um orçamento **aberto** com os itens, no nome do profissional, que segue o fluxo normal de desconto, aprovação e fechamento (D-128). O pedido fica **atendido**, ligado ao orçamento.
+- **Tabelas** (V35, só `CREATE`): `pedido_orcamento` (um por registro; pendente ou atendido) e `item_pedido_orcamento` (somente inclusão; valor sugerido opcional, maior que zero). Auditoria `PEDIDO_ORCAMENTO_ENVIADO`, `PEDIDOS_ORCAMENTO_CONSULTADOS` e `PEDIDO_ORCAMENTO_ATENDIDO`.
+- **API**:
+  - `POST /api/v1/registros-atendimento/{id}/pedido-orcamento` (`valores` na ordem dos procedimentos; só o profissional autor);
+  - `GET /api/v1/pacientes/{id}/pedidos-orcamento` e `POST /api/v1/pedidos-orcamento/{id}/orcamento` (`valores` finais; recepção e MASTER).
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

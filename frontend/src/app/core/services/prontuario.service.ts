@@ -112,4 +112,11 @@ export class ProntuarioService {
       },
     );
   }
+
+  /** O profissional envia os procedimentos do registro à recepção, com o valor sugerido (opcional) de cada um (D-140). */
+  enviarPedidoOrcamento(registroId: string, valores: (string | null)[]): Observable<unknown> {
+    return this.http.post(`/api/v1/registros-atendimento/${registroId}/pedido-orcamento`, {
+      valores,
+    });
+  }
 }

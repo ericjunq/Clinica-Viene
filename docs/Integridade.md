@@ -61,7 +61,7 @@
 | Perfil | Ficha de saúde e prontuário | Outros dados | Por quê |
 |---|---|---|---|
 | **PROFISSIONAL** | Só com **vínculo ativo** com o paciente (nasce na chegada à consulta) ou **acesso de emergência** vigente. Vê o conteúdo só dos registros **da própria área**; de outras áreas, só que houve atendimento. Do cadastro, vê só **nome e idade**: sem CPF, endereço ou contatos, e sem baixar os PDFs assinados, que trazem esses dados (D-139). | Própria agenda e horários. | Sigilo profissional e necessidade: só quem atende lê (D-004, D-088, D-118, D-121, Q-016 → D-124). |
-| **ADMIN (recepção)** | **Nunca** lê conteúdo clínico. | Cadastro (CPF mascarado), agenda, orçamento, pagamentos, vínculos (só metadados). | Menor privilégio (D-003). |
+| **ADMIN (recepção)** | **Nunca** lê conteúdo clínico. | Cadastro (CPF mascarado), agenda, orçamento, pagamentos, vínculos (só metadados). Dos procedimentos, só categoria, descrição e valor, para o orçamento (D-140). | Menor privilégio (D-003). |
 | **MASTER** | **Nunca** lê conteúdo clínico, **nem por emergência** — a dona não é profissional de saúde (D-088, D-139). | Tudo de gestão; acompanha e confere os acessos de emergência. | Tutela da saúde só por profissionais de saúde (art. 11, II, "f"); necessidade; sigilo. |
 | **DEV** | Nunca. | Gestão técnica de usuários; sem acesso a dados de pacientes em produção. | D-003. |
 
@@ -195,10 +195,11 @@ Hoje o MASTER **não** lê conteúdo clínico (D-088). Análise para a decisão:
   - tudo registrado na auditoria;
   - **psicologia excluída**.
 
-### 12.2 Profissional envia procedimento e valor à recepção
+### 12.2 Profissional envia procedimento e valor à recepção — **implementado em 2026-12-05** (D-140)
 
-A recepção recebe só **categoria, descrição e dente/região** do procedimento e o valor sugerido, sem as anotações
-clínicas (necessidade). É o mesmo dado que já vai para o orçamento.
+A recepção recebe só **categoria e descrição** do procedimento (sem dente/região) e o valor sugerido. Não recebe as
+anotações clínicas (necessidade, art. 6º, III). É o mesmo dado que já vai para o orçamento, que precisa dele para a
+cobrança.
 
 ### 12.3 Ficha de saúde vista pelo profissional sem os contatos
 

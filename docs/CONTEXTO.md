@@ -124,6 +124,7 @@ Telas internas (D-104): **Pacientes** (busca, pré-cadastro, ficha com abas Cada
 - **Acesso de emergência** (só **profissional** sem vínculo, ex.: colega de férias — nunca MASTER/ADMIN/DEV, D-088; só nas áreas que permitem — D-120): exige um motivo administrativo (por que precisa do acesso, sem o quadro clínico; cifrado), concede acesso temporário (24 h, configurável) que vence sozinho, registra cada uso (o que foi aberto e quando) e avisa na hora o MASTER e o profissional responsável pelo paciente (tela com o motivo; e-mail sem dados do paciente). O MASTER **confere** cada acesso depois ("conferido" ou "questionado" com comentário) — D-122, D-125.
 - **Telas** (D-123): o profissional abre o prontuário pelos detalhes da consulta (botão "Prontuário"): alerta da ficha, registrar atendimento pré-preenchido pela consulta, histórico e adendos; sem vínculo, o pedido de acesso de emergência. O MASTER acompanha os acessos de emergência na aba Configurações → Prontuário.
 - O profissional vê do cadastro só **nome e idade**: sem CPF, endereço ou contatos, e sem baixar os PDFs assinados (ficha e procedimento), que trazem esses dados — eles ficam com a recepção para entregar ao paciente (D-139). O MASTER não lê conteúdo clínico, nem por emergência (D-088, D-139).
+- **Envio à recepção** (D-140): o profissional envia os procedimentos de um registro de atendimento (categoria e descrição, não editáveis) com valor opcional. A recepção é avisada na hora e transforma o pedido em orçamento aberto. As anotações clínicas não vão.
 - Toda leitura de prontuário é auditada (quem, quando, o quê).
 - Retenção: prontuário **não é apagado** a pedido do titular — guarda obrigatória por lei (Lei 13.787/2018 menciona 20 anos a partir do último registro; validar com advogado).
 
@@ -338,6 +339,7 @@ ModeloAnamnese(id, areaAtuacao, versao, perguntas jsonb, status RASCUNHO|PUBLICA
 FichaAnamnese(id, paciente_id, modelo_id, convite_id UK, documento_id UK, origem, peloResponsavel, respostas, alertas, acompanhante? (cifrados), criadaEm, validadeMeses, validaAte)   (somente inclusão — D-102, D-118)
 RevisaoAnamnese(id, ficha_id, profissional_id, agendamento_id?, revisadaEm)   (somente inclusão — D-118)
 Prontuario(id, paciente_id UK, createdAt)
+PedidoOrcamento(id, paciente_id, profissional_id, registro_id UK, enviadoEm, situacao PENDENTE|ATENDIDO, orcamento_id?, atendidoPor?, atendidoEm?) + ItemPedidoOrcamento(id, pedido_id, ordem, categoria_id, categoriaNome, descricao, valorSugerido?)   (D-140)
 PedidoAssinaturaRegistro(id, registro_id, tokenHash UK, criadoPor, criadoEm, expiraEm, enviadoPara?, tentativasCpf, usadoEm?, canceladoEm?)   (link para assinar depois — D-137)
 AssinaturaRegistroAtendimento(id, registro_id UK, documento_id UK, criadoEm)   (somente inclusão — D-136; o documento é do tipo REGISTRO_PROCEDIMENTO)
 ConfiguracaoProntuario(id, areaAtuacao, campoQueixa, campoEvolucao, campoConduta, campoProcedimentos, campoDenteRegiao, campoEncaminhamento, sigiloReforcado, emergenciaPermitida, criadoPor, criadoEm)   (somente inclusão; vale a mais recente da área — D-120)

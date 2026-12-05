@@ -29,6 +29,7 @@ public record ProntuarioResponse(
      * @param integro o hash confere com o conteúdo guardado
      * @param pedeAssinaturaPaciente o registro tem procedimentos: o paciente (ou responsável) assina (D-136)
      * @param assinaturaPaciente {@code null} enquanto o paciente não assinou
+     * @param enviadoARecepcao os procedimentos já foram enviados à recepção para orçamento (D-140)
      */
     public record Registro(
             UUID id,
@@ -44,7 +45,8 @@ public record ProntuarioResponse(
             boolean meu,
             List<Adendo> adendos,
             boolean pedeAssinaturaPaciente,
-            AssinaturaPaciente assinaturaPaciente) {}
+            AssinaturaPaciente assinaturaPaciente,
+            boolean enviadoARecepcao) {}
 
     /** Quem assinou pelo paciente (o próprio ou o responsável legal), como e quando (D-136). */
     public record AssinaturaPaciente(

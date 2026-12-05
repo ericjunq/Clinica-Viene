@@ -11,6 +11,7 @@ Antes de escrever código, leia nesta ordem:
 2. `docs/DECISOES.md` — ideias aceitas, recusadas e a confirmar, com o porquê de cada uma.
 3. `docs/CHECKLIST.md` — o que está feito, em andamento e pendente.
 4. `docs/DUVIDAS.md` — dúvidas abertas para discutir com o usuário (anote ali o que surgir quando ele não estiver presente).
+5. `docs/Integridade.md` — o que o sistema faz para cumprir a LGPD e as normas da saúde, com a lei e a decisão de cada ponto.
 
 Depois de ler, **pergunte ao usuário qual é o ambiente desta sessão** antes de rodar qualquer comando de build/teste:
 
@@ -27,6 +28,7 @@ Toda implementação ou alteração deve, **no mesmo commit ou nos commits da me
 - atualizar `docs/CONTEXTO.md` se mudou regra, entidade, fluxo ou arquitetura;
 - registrar em `docs/DECISOES.md` toda ideia nova discutida (aceita, recusada ou a confirmar) com data e motivo;
 - marcar/adicionar itens em `docs/CHECKLIST.md`.
+- atualizar `docs/Integridade.md` se mudou quem acessa dados, como são guardados, o que é auditado ou o que sai da clínica (D-138).
 - atualizar o `README.md` (raiz e/ou `frontend/README.md`) se mudou como instalar/rodar/testar, variável de ambiente, porta, serviço ou a situação de um módulo (tabela de funcionalidades e roadmap) — D-099.
 
 Documentação desatualizada é considerada bug.

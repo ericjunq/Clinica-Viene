@@ -653,6 +653,10 @@ Registro do que foi conversado, para não se perder só no resultado técnico:
 - **E-mail** do link sem dado de saúde (só "falta a sua assinatura no registro do atendimento" + link); a página pede o CPF. O download público do PDF passa a dar nome conforme o tipo (ficha ou registro de procedimento) e a página `/documento` diz "Seu documento assinado".
 - **API**: `POST /api/v1/registros-atendimento/{id}/link-assinatura` (`enviarEmail`); públicas `POST /api/v1/publico/assinaturas-procedimento/resumo` e `/assinar` (token no cabeçalho `X-Assinatura-Procedimento`, CPF no corpo). Também ficou a regra de permissão antes da busca: quem não é profissional recebe 403 sem saber se o registro existe.
 
+**D-138 — `docs/Integridade.md`: mapa de conformidade (LGPD e normas da saúde)** · 2026-12-05
+- Pedido do autor: um arquivo que registre todos os pontos em que o sistema segue a LGPD e a lei, com o porquê de cada decisão, para dar segurança jurídica à clínica. Criado `docs/Integridade.md`: normas de referência, bases legais, princípios, quem acessa o quê, integridade e prova, assinatura eletrônica, segurança técnica, auditoria, comunicações, direitos do titular, pendências com o advogado e o que está em discussão.
+- Passa a ser leitura obrigatória e de **atualização obrigatória** (CLAUDE.md) sempre que mudar quem acessa dados, como são guardados, o que é auditado ou o que sai da clínica. As referências legais são um levantamento técnico e precisam da validação do advogado.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

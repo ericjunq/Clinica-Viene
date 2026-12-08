@@ -5,11 +5,13 @@
 > Desenvolvimento direto na `main` (D-058). Itens antigos citam a branch em que foram feitos.
 
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-12-08)
-Estado: **Fases 0–5 concluídas** (a Fase 5 aguarda só as confirmações da clínica — Q-020), com CI verde até `570ac66`. A Fase 2 aguarda só itens do autor (revisão dos textos, ZapSign).
+Estado: **Fases 0–5 concluídas** (a Fase 5 aguarda só as confirmações da clínica — Q-020), com CI verde até `ca91827`. A Fase 2 aguarda só itens do autor (revisão dos textos, ZapSign).
 
 **Em andamento: Fase 6 — Documentos e assinaturas** (D-135 a D-141): 6A (assinatura do procedimento na hora), 6B (link para assinar depois, só alternativa), MASTER sem acesso clínico e profissional sem o PDF com contatos (D-139), envio dos procedimentos à recepção para orçamento (D-140) — todos com CI verde; **6C** (histórico e cancelamento dos links de download — D-141) com CI verde (`86d74fe`). Fica para o autor a 6D (ZapSign real e ICP-Brasil do profissional).
 
-**Sessão de 2026-12-08 (PC do trabalho, sem Java/Docker — o backend e o E2E rodam no CI)**: o autor pediu para seguir com a 6C, as melhorias anotadas do financeiro (profissional ver os próprios repasses, recibo do acerto, exportar o relatório, tela da calculadora avulsa) e a formatação do backend com o Spotless ligada no CI. A Fase 7 (integrações) fica para depois.
+**Sessão de 2026-12-08 (PC do trabalho, sem Java/Docker — o backend e o E2E rodam no CI)** — tudo com CI verde: 6C (D-141, `86d74fe`); melhorias do financeiro — meus repasses do profissional, recibo do acerto, planilha do relatório e calculadora avulsa (D-142, `f34e41b`); backend formatado pelo CI e `spotless:check` ligado (D-143, `ca91827`). A Fase 7 (integrações) fica para depois, por decisão do autor (D-144).
+
+**Próximo passo**: a Fase 6 só depende do autor (6D: ZapSign real e ICP-Brasil); a Fase 5, das confirmações da clínica (Q-020). A Fase 7 aguarda o autor liberar. **Formatação**: o build agora falha com código fora do padrão — `./mvnw spotless:apply` antes de commitar ou, sem Java, `gh workflow run formatar.yml` e `git pull`.
 
 **Para continuar em outra máquina:** ler `CLAUDE.md` e `docs/` (CONTEXTO, DECISOES, CHECKLIST, DUVIDAS); perguntar o ambiente da sessão (completo ou só código). Numa das máquinas do autor não há Java/Docker: lá o backend é testado pelo CI (GitHub Actions) e o frontend roda local (`npm test`, `npm run lint`, `npx ng build`); outra máquina tem o ambiente completo. Rodando `./mvnw verify` localmente com o `.env` de dev (que liga o Swagger), use `OPENAPI_HABILITADO=false ./mvnw verify` — senão o `SecurityConfigIT.openApiDesligadoPorPadrao` falha (no CI não há `.env`). E2E local sem mexer no ambiente de dev: outro projeto do compose (`docker compose -p cv-e2e --env-file <env descartável com outras portas> --profile app up -d --build`) e `E2E_URL=http://localhost:<porta> npx playwright test`. No Windows com `core.autocrlf=true`, o `npm run format:check` acusa todos os arquivos por causa do CRLF — conferir com `npx prettier --check --end-of-line auto …` (no CI, Linux, vale o check normal). Depois de cada push, acompanhar o CI (`gh run watch`).
 
@@ -27,7 +29,7 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 - [ ] Decisões A CONFIRMAR das próximas fases: hospedagem e backups (D-041), storage de produção (D-060), retenção (D-040), tablet da recepção (D-037), impactos multiprofissionais (D-070)
 
 **Técnicas**
-- [~] Formatar o backend (Spotless/palantir) e ligar `spotless:check` no CI (D-063, D-143) — formatado pelo workflow "Formatar backend" (`125aac7`); check ligado na fase `validate` — **pendente do CI**
+- [x] Formatar o backend (Spotless/palantir) e ligar `spotless:check` no CI (D-063, D-143) — formatado pelo workflow "Formatar backend" (`125aac7`); check ligado na fase `validate` — **CI verde** (`ca91827`)
 - [ ] Fonte completa no PDF da ficha (hoje caracteres fora do português, como emoji, saem como `#`) — só se fizer falta (D-102)
 - [x] E2E instável (falhou em `c564152`, `69a330a`, `1b75b1e`): reproduzido localmente — a busca de pacientes era digitada enquanto a tela recém-aberta ainda era montada e o texto se perdia; o teste agora espera a navegação e repete a busca até achar o paciente — **5 E2E passaram localmente** (ambiente isolado)
 - [x] E2E intermitente (`007c2c2`, `77b8415`, `7a5c64c`): **causa encontrada** reproduzindo com o navegador em UTC (como no runner do CI) — o teste preenchia o dia da agenda no instante em que a tela abria, o Angular montava o campo de novo e voltava para "hoje"; a consulta ia para hoje às 9h (às vezes já passado → "horário que já passou"). Correção no teste: `irParaDia` preenche e espera as colunas mostrarem o dia, repetindo se o valor se perder — **E2E verde 2× em UTC e 1× no fuso local** — **CI verde** (`eeb1e0d`)
@@ -46,7 +48,7 @@ Feita inicialmente em branches empilhadas (D-054), integradas na `main` por fast
   - Testcontainers MinIO **não** adicionado: imagens oficiais removidas (D-056). Storage será testado com SeaweedFS via `GenericContainer`.
 - [x] Lombok: `lombok.config`, ordem dos annotation processors, teste ArchUnit das regras (`EntidadesLombokArchTest`) (D-051) — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
 - [x] Plugins: JaCoCo, Spotless, Surefire (`*Test`) / Failsafe (`*IT`) — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
-  - [~] Formatação aplicada pelo CI (`125aac7`) e `spotless:check` ligado no build (D-143) — **pendente do CI**
+  - [x] Formatação aplicada pelo CI (`125aac7`) e `spotless:check` ligado no build (D-143) — **CI verde** (`ca91827`)
   - [ ] Metas de cobertura JaCoCo por módulo quando os módulos existirem
 - [x] Flyway: `ddl-auto=validate`, migration `btree_gist`, tabela `event_publication` do Modulith; `db/testdata` só no perfil de teste (`MigracoesIT`) — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
 - [x] ~~Teste de módulos (`ModulosTest` — `ApplicationModules.verify()`)~~ — removido pela D-078 — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
@@ -54,7 +56,8 @@ Feita inicialmente em branches empilhadas (D-054), integradas na `main` por fast
   - [ ] Validar localmente (máquina com Docker): `cp .env.example .env && docker compose up -d`, rodar o backend pela IDE, e `docker compose --profile app up -d --build`
 - [~] Storage S3 local no compose: SeaweedFS `4.55` (`server -s3`, porta 8333 só em localhost) — D-056 — compose validado no CI; não executado localmente
 - [x] CI: testes do backend (`./mvnw verify`) + relatórios de teste e cobertura; validação do `compose.yaml` e build da imagem do backend (sem publicar) — a cada push e em PR para `main` (D-046) — branch `ci-pipeline-inicial` — **CI verde**: 8 testes unitários + 3 de integração passaram (2026-11-26)
-- [~] CI: lint do backend (Spotless — D-063, D-143: ligado, pendente do CI); metas de cobertura e scan de dependências (conforme existirem)
+- [x] CI: lint do backend (Spotless — D-063, D-143) — **CI verde** (`ca91827`)
+- [ ] CI: metas de cobertura e scan de dependências (conforme existirem)
 - [x] Gerar frontend Angular 22.3 (`frontend/`, standalone, zoneless, SCSS, Vitest, sem SSR) + casca mínima — branch `frontend-projeto-angular` — testes unitários **executados localmente: 2 passaram** (`npm test -- --watch=false`) e `npm run build` ok (2026-11-26)
 - [x] Dockerfile multi-stage do frontend (Node 24 → nginx sem root, proxy `/api/` → backend) + serviço `frontend` no compose (profile `app`) + proxy do `ng serve` — branch `frontend-projeto-angular` — **CI verde**: imagem construída (2026-11-26)
 - [x] CI: job `frontend` (npm ci, Vitest, build) e build da imagem do frontend — branch `frontend-projeto-angular` — **CI verde** (2026-11-26)

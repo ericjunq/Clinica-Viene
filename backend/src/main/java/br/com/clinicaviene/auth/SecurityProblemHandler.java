@@ -25,7 +25,7 @@ public final class SecurityProblemHandler {
         resposta.setContentType("application/problem+json");
         resposta.setCharacterEncoding(StandardCharsets.UTF_8.name());
         resposta.getWriter()
-                .write("{\"type\":\"about:blank\",\"title\":\"" + titulo + "\",\"status\":" + status
-                        + ",\"detail\":\"" + detalhe + "\"}");
+                .write("{\"type\":\"about:blank\",\"title\":\"" + titulo + "\",\"status\":" + status + ",\"detail\":\""
+                        + detalhe + "\"}");
     }
 }

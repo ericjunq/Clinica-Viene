@@ -99,22 +99,54 @@ class BloqueioHorarioIT {
         master = novoUsuario(Perfil.MASTER);
         profissional = novoUsuario(Perfil.PROFISSIONAL);
         sala = criar(master, "/api/v1/consultorios", Map.of("nome", "Sala " + UUID.randomUUID()));
-        categoria = criar(master, "/api/v1/categorias-procedimento", Map.of(
-                "areaAtuacao", "ODONTOLOGIA", "codigo", "BLOQ_" + System.nanoTime(), "nome", "Bloq " + System.nanoTime()));
-        criar(recepcao, base() + "/horarios-fixos", Map.of(
-                "consultorioId", sala, "diaSemana", dia.getDayOfWeek().name(), "horaInicio", "08:00", "horaFim", "18:00",
-                "vigenciaInicio", LocalDate.now(BAHIA).toString()));
-        paciente = criar(recepcao, "/api/v1/pacientes", Map.of(
-                "nomeCompleto", "Paciente Bloqueio " + UUID.randomUUID(), "cpf", CpfsFicticios.gerar(),
-                "dataNascimento", "1990-05-20", "telefone", "77999990000"));
+        categoria = criar(
+                master,
+                "/api/v1/categorias-procedimento",
+                Map.of(
+                        "areaAtuacao",
+                        "ODONTOLOGIA",
+                        "codigo",
+                        "BLOQ_" + System.nanoTime(),
+                        "nome",
+                        "Bloq " + System.nanoTime()));
+        criar(
+                recepcao,
+                base() + "/horarios-fixos",
+                Map.of(
+                        "consultorioId",
+                        sala,
+                        "diaSemana",
+                        dia.getDayOfWeek().name(),
+                        "horaInicio",
+                        "08:00",
+                        "horaFim",
+                        "18:00",
+                        "vigenciaInicio",
+                        LocalDate.now(BAHIA).toString()));
+        paciente = criar(
+                recepcao,
+                "/api/v1/pacientes",
+                Map.of(
+                        "nomeCompleto",
+                        "Paciente Bloqueio " + UUID.randomUUID(),
+                        "cpf",
+                        CpfsFicticios.gerar(),
+                        "dataNascimento",
+                        "1990-05-20",
+                        "telefone",
+                        "77999990000"));
     }
 
     @Test
     void profissionalBloqueiaOProprioHorarioComJustificativa() {
         // sem justificativa não bloqueia
-        ausencia(profissional, 10, 11, null).statusCode(422).body("detail", equalTo("Informe a justificativa do bloqueio."));
+        ausencia(profissional, 10, 11, null)
+                .statusCode(422)
+                .body("detail", equalTo("Informe a justificativa do bloqueio."));
         // a recepção não bloqueia direto; outro profissional não mexe
-        ausencia(recepcao, 10, 11, "Pedido").statusCode(422).body("detail", startsWith("A recepção não bloqueia direto"));
+        ausencia(recepcao, 10, 11, "Pedido")
+                .statusCode(422)
+                .body("detail", startsWith("A recepção não bloqueia direto"));
         ausencia(novoUsuario(Perfil.PROFISSIONAL), 10, 11, "Outro").statusCode(403);
 
         String bloqueio = ausencia(profissional, 10, 11, "Exame de rotina")
@@ -125,12 +157,22 @@ class BloqueioHorarioIT {
                 .path("id");
         disponibilidade().body("", hasSize(2)).body("[0].fim", equalTo(hora(10).toString()));
         // não se marca no horário bloqueado
-        como(recepcao).contentType(ContentType.JSON).body(consulta(10)).post("/api/v1/agendamentos").then().statusCode(422);
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(consulta(10))
+                .post("/api/v1/agendamentos")
+                .then()
+                .statusCode(422);
 
-        como(profissional).post(base() + "/excecoes/" + bloqueio + "/cancelar").then().statusCode(204);
+        como(profissional)
+                .post(base() + "/excecoes/" + bloqueio + "/cancelar")
+                .then()
+                .statusCode(204);
         disponibilidade().body("", hasSize(1));
-        assertThat(auditorias("EXCECAO_AGENDA_CRIADA", profissional.getId().toString())).isEqualTo(1);
-        assertThat(auditorias("EXCECAO_AGENDA_CANCELADA", profissional.getId().toString())).isEqualTo(1);
+        assertThat(auditorias("EXCECAO_AGENDA_CRIADA", profissional.getId().toString()))
+                .isEqualTo(1);
+        assertThat(auditorias("EXCECAO_AGENDA_CANCELADA", profissional.getId().toString()))
+                .isEqualTo(1);
 
         // consulta marcada no período: recusa e diz o horário
         marcar(14);
@@ -159,7 +201,10 @@ class BloqueioHorarioIT {
                 .contains("Manutenção do equipamento");
 
         // o bloqueio do MASTER não é desfeito pelo profissional
-        como(profissional).post(base() + "/excecoes/" + bloqueio + "/cancelar").then().statusCode(403);
+        como(profissional)
+                .post(base() + "/excecoes/" + bloqueio + "/cancelar")
+                .then()
+                .statusCode(403);
         como(master).post(base() + "/excecoes/" + bloqueio + "/cancelar").then().statusCode(204);
         assertThat(avisos.poll(5, TimeUnit.SECONDS)).contains("\"tipo\":\"BLOQUEIO_DESFEITO\"");
         sessao.disconnect();
@@ -176,10 +221,14 @@ class BloqueioHorarioIT {
         Thread.sleep(300);
 
         // justificativa obrigatória
-        como(recepcao).contentType(ContentType.JSON).body(Map.of(
-                        "inicio", hora(9).toString(), "fim", hora(10).toString()))
-                .post(base() + "/pedidos-bloqueio").then().statusCode(400);
-        String pedido = pedir(9, 10, "Paciente particular pediu o horário").statusCode(201)
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(Map.of("inicio", hora(9).toString(), "fim", hora(10).toString()))
+                .post(base() + "/pedidos-bloqueio")
+                .then()
+                .statusCode(400);
+        String pedido = pedir(9, 10, "Paciente particular pediu o horário")
+                .statusCode(201)
                 .body("situacao", equalTo("PENDENTE"))
                 .body("pedidoPorNome", equalTo(recepcao.getNomeCompleto()))
                 .extract()
@@ -192,12 +241,26 @@ class BloqueioHorarioIT {
         disponibilidade().body("", hasSize(1));
 
         // só o profissional do pedido responde
-        como(recepcao).post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar").then().statusCode(403);
-        como(novoUsuario(Perfil.PROFISSIONAL)).post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar").then().statusCode(403);
-        como(profissional).get(base() + "/pedidos-bloqueio").then().statusCode(200).body("id", hasItem(pedido));
-        como(novoUsuario(Perfil.PROFISSIONAL)).get(base() + "/pedidos-bloqueio").then().statusCode(403);
+        como(recepcao)
+                .post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar")
+                .then()
+                .statusCode(403);
+        como(novoUsuario(Perfil.PROFISSIONAL))
+                .post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar")
+                .then()
+                .statusCode(403);
+        como(profissional)
+                .get(base() + "/pedidos-bloqueio")
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(pedido));
+        como(novoUsuario(Perfil.PROFISSIONAL))
+                .get(base() + "/pedidos-bloqueio")
+                .then()
+                .statusCode(403);
 
-        como(profissional).post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar")
+        como(profissional)
+                .post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar")
                 .then()
                 .statusCode(200)
                 .body("situacao", equalTo("APROVADO"))
@@ -212,17 +275,23 @@ class BloqueioHorarioIT {
                 .body("[1].inicio", equalTo(hora(10).toString()));
         // aprovado vira bloqueio do próprio profissional (ele pode desfazer)
         como(profissional).get(base() + "/horarios").then().body("excecoes[0].feitaPeloProfissional", equalTo(true));
-        como(profissional).post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar").then().statusCode(422);
+        como(profissional)
+                .post("/api/v1/pedidos-bloqueio/" + pedido + "/aprovar")
+                .then()
+                .statusCode(422);
 
         // cancelado por quem pediu: o profissional é avisado e não responde mais
         String cancelado = pedir(16, 17, "Engano").statusCode(201).extract().path("id");
         avisosProfissional.poll(5, TimeUnit.SECONDS);
-        como(recepcao).post("/api/v1/pedidos-bloqueio/" + cancelado + "/cancelar")
+        como(recepcao)
+                .post("/api/v1/pedidos-bloqueio/" + cancelado + "/cancelar")
                 .then()
                 .statusCode(200)
                 .body("situacao", equalTo("CANCELADO"));
         assertThat(avisosProfissional.poll(5, TimeUnit.SECONDS)).contains("\"tipo\":\"PEDIDO_BLOQUEIO_CANCELADO\"");
-        como(profissional).contentType(ContentType.JSON).body(Map.of())
+        como(profissional)
+                .contentType(ContentType.JSON)
+                .body(Map.of())
                 .post("/api/v1/pedidos-bloqueio/" + cancelado + "/recusar")
                 .then()
                 .statusCode(422);
@@ -230,11 +299,14 @@ class BloqueioHorarioIT {
         // consulta marcada enquanto o pedido esperava: a aprovação é recusada; o profissional recusa com motivo
         String atrasado = pedir(11, 12, "Curso").statusCode(201).extract().path("id");
         marcar(11);
-        como(profissional).post("/api/v1/pedidos-bloqueio/" + atrasado + "/aprovar")
+        como(profissional)
+                .post("/api/v1/pedidos-bloqueio/" + atrasado + "/aprovar")
                 .then()
                 .statusCode(422)
                 .body("detail", containsString("11:00"));
-        como(profissional).contentType(ContentType.JSON).body(Map.of("motivo", "Tenho paciente"))
+        como(profissional)
+                .contentType(ContentType.JSON)
+                .body(Map.of("motivo", "Tenho paciente"))
                 .post("/api/v1/pedidos-bloqueio/" + atrasado + "/recusar")
                 .then()
                 .statusCode(200)
@@ -243,7 +315,9 @@ class BloqueioHorarioIT {
         // e já com consulta no período, nem dá para pedir
         pedir(11, 12, "De novo").statusCode(422);
         // fora dos horários do profissional (atende das 8h às 18h) não há o que bloquear nem pedir (D-113)
-        pedir(19, 20, "Fora do horário").statusCode(422).body("detail", startsWith("O profissional não atende nesse período"));
+        pedir(19, 20, "Fora do horário")
+                .statusCode(422)
+                .body("detail", startsWith("O profissional não atende nesse período"));
         ausencia(profissional, 6, 7, "Cedo demais").statusCode(422);
 
         assertThat(auditorias("PEDIDO_BLOQUEIO_CRIADO", pedido)).isEqualTo(1);
@@ -257,13 +331,28 @@ class BloqueioHorarioIT {
     @Test
     void consultorioBloqueadoSaiDaDisponibilidadeDeTodos() {
         String api = "/api/v1/bloqueios-consultorio";
-        Map<String, Object> corpo = new HashMap<>(Map.of(
-                "consultorioId", sala, "inicio", hora(13).toString(), "fim", hora(14).toString()));
+        Map<String, Object> corpo =
+                new HashMap<>(Map.of("consultorioId", sala, "inicio", hora(13).toString(), "fim", hora(14).toString()));
         // motivo obrigatório; profissional e DEV não bloqueiam consultório
-        como(recepcao).contentType(ContentType.JSON).body(corpo).post(api).then().statusCode(400);
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(corpo)
+                .post(api)
+                .then()
+                .statusCode(400);
         corpo.put("motivo", "Manutenção da cadeira");
-        como(profissional).contentType(ContentType.JSON).body(corpo).post(api).then().statusCode(403);
-        como(novoUsuario(Perfil.DEV)).contentType(ContentType.JSON).body(corpo).post(api).then().statusCode(403);
+        como(profissional)
+                .contentType(ContentType.JSON)
+                .body(corpo)
+                .post(api)
+                .then()
+                .statusCode(403);
+        como(novoUsuario(Perfil.DEV))
+                .contentType(ContentType.JSON)
+                .body(corpo)
+                .post(api)
+                .then()
+                .statusCode(403);
 
         String bloqueio = como(recepcao)
                 .contentType(ContentType.JSON)
@@ -276,15 +365,27 @@ class BloqueioHorarioIT {
                 .path("id");
         // 8h–18h menos 13h–14h, e não se marca nesse horário
         disponibilidade().body("", hasSize(2)).body("[0].fim", equalTo(hora(13).toString()));
-        como(recepcao).contentType(ContentType.JSON).body(consulta(13)).post("/api/v1/agendamentos").then().statusCode(422);
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(consulta(13))
+                .post("/api/v1/agendamentos")
+                .then()
+                .statusCode(422);
         // o profissional vê o bloqueio no calendário
-        como(profissional).get(api + "?de=" + dia + "&ate=" + dia).then().statusCode(200).body("id", hasItem(bloqueio));
+        como(profissional)
+                .get(api + "?de=" + dia + "&ate=" + dia)
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(bloqueio));
 
         // consulta marcada impede bloquear o consultório
         marcar(15);
         corpo.put("inicio", hora(14).toString());
         corpo.put("fim", hora(16).toString());
-        como(master).contentType(ContentType.JSON).body(corpo).post(api)
+        como(master)
+                .contentType(ContentType.JSON)
+                .body(corpo)
+                .post(api)
                 .then()
                 .statusCode(422)
                 .body("detail", containsString("15:00"));
@@ -314,7 +415,11 @@ class BloqueioHorarioIT {
         if (motivo != null) {
             corpo.put("motivo", motivo);
         }
-        return como(quem).contentType(ContentType.JSON).body(corpo).post(base() + "/excecoes").then();
+        return como(quem)
+                .contentType(ContentType.JSON)
+                .body(corpo)
+                .post(base() + "/excecoes")
+                .then();
     }
 
     private ValidatableResponse pedir(int de, int ate, String motivo) {
@@ -326,13 +431,24 @@ class BloqueioHorarioIT {
     }
 
     private ValidatableResponse disponibilidade() {
-        return como(profissional).get(base() + "/disponibilidade?de=" + dia + "&ate=" + dia).then().statusCode(200);
+        return como(profissional)
+                .get(base() + "/disponibilidade?de=" + dia + "&ate=" + dia)
+                .then()
+                .statusCode(200);
     }
 
     private Map<String, Object> consulta(int h) {
         return Map.of(
-                "pacienteId", paciente, "profissionalId", profissional.getId().toString(), "consultorioId", sala,
-                "inicio", hora(h).toString(), "itens", List.of(Map.of("categoriaId", categoria)));
+                "pacienteId",
+                paciente,
+                "profissionalId",
+                profissional.getId().toString(),
+                "consultorioId",
+                sala,
+                "inicio",
+                hora(h).toString(),
+                "itens",
+                List.of(Map.of("categoriaId", categoria)));
     }
 
     private void marcar(int h) {
@@ -348,9 +464,12 @@ class BloqueioHorarioIT {
     private StompSession conectar(Usuario usuario) throws Exception {
         WebSocketStompClient cliente = new WebSocketStompClient(new StandardWebSocketClient());
         StompHeaders cabecalhos = new StompHeaders();
-        cabecalhos.add("Authorization", "Bearer " + sessaoService.iniciar(usuario).tokenAcesso());
+        cabecalhos.add(
+                "Authorization", "Bearer " + sessaoService.iniciar(usuario).tokenAcesso());
         return cliente.connectAsync(
-                        "ws://localhost:" + porta + "/api/v1/ws", new WebSocketHttpHeaders(), cabecalhos,
+                        "ws://localhost:" + porta + "/api/v1/ws",
+                        new WebSocketHttpHeaders(),
+                        cabecalhos,
                         new StompSessionHandlerAdapter() {})
                 .get(5, TimeUnit.SECONDS);
     }
@@ -387,8 +506,11 @@ class BloqueioHorarioIT {
     private Usuario novoUsuario(Perfil perfil) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil + " " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                "bloq." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil + " " + UUID.randomUUID(),
+                CpfsFicticios.gerar(),
+                "bloq." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? AreaAtuacao.ODONTOLOGIA : null,
                 prof ? ConselhoProfissional.CRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

@@ -45,7 +45,11 @@ public class AssinaturaPublicaController {
             HttpServletRequest http) {
         limiteTentativasService.verificarCadastroPublico(http.getRemoteAddr());
         return assinaturaService.assinarPeloLink(
-                token, request.cpf(), request.assinatura(), request.declaracao(), http.getRemoteAddr(),
+                token,
+                request.cpf(),
+                request.assinatura(),
+                request.declaracao(),
+                http.getRemoteAddr(),
                 http.getHeader(HttpHeaders.USER_AGENT));
     }
 }

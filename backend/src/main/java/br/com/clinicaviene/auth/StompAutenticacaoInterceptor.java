@@ -46,9 +46,10 @@ public class StompAutenticacaoInterceptor implements ChannelInterceptor {
             }
             String destino = acesso.getDestination();
             boolean permitido = AVISOS.equals(destino)
-                    || (AGENDA.equals(destino) && usuario.getAuthorities().stream()
-                            .map(GrantedAuthority::getAuthority)
-                            .anyMatch(PERFIS_DA_AGENDA::contains));
+                    || (AGENDA.equals(destino)
+                            && usuario.getAuthorities().stream()
+                                    .map(GrantedAuthority::getAuthority)
+                                    .anyMatch(PERFIS_DA_AGENDA::contains));
             if (!permitido) {
                 throw new AccessDeniedException("Assinatura não permitida");
             }

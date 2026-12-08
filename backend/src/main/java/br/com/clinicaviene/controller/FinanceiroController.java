@@ -59,7 +59,8 @@ public class FinanceiroController {
     }
 
     @GetMapping("/relatorio")
-    public RelatorioFinanceiroResponse relatorio(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+    public RelatorioFinanceiroResponse relatorio(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
         return relatorioService.gerar(inicio, fim, usuarioAutenticadoProvider.obter());
     }
@@ -70,7 +71,8 @@ public class FinanceiroController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
         byte[] csv = relatorioService.planilha(inicio, fim, usuarioAutenticadoProvider.obter());
-        return arquivo(new DocumentoBaixadoDto("relatorio-financeiro-" + inicio + "-a-" + fim + ".csv", csv),
+        return arquivo(
+                new DocumentoBaixadoDto("relatorio-financeiro-" + inicio + "-a-" + fim + ".csv", csv),
                 new MediaType("text", "csv", StandardCharsets.UTF_8));
     }
 
@@ -90,8 +92,12 @@ public class FinanceiroController {
         return ResponseEntity.ok()
                 .contentType(tipo)
                 .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(arquivo.nomeArquivo()).build().toString())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(arquivo.nomeArquivo())
+                                .build()
+                                .toString())
                 .body(arquivo.conteudo());
     }
 }

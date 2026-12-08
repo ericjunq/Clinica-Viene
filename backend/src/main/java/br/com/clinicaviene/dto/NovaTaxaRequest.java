@@ -18,8 +18,10 @@ import java.time.LocalDate;
 public record NovaTaxaRequest(
         @NotNull FormaPagamento forma,
         @NotNull Integer parcelas,
+
         @NotNull @DecimalMin("0") @DecimalMax(value = "100", inclusive = false) @Digits(integer = 3, fraction = 4)
-                BigDecimal percentual,
+        BigDecimal percentual,
+
         @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal valorFixo,
         @Size(max = 80) String provedor,
         @NotNull LocalDate vigenciaInicio) {}

@@ -25,7 +25,8 @@ public record AcessoEmergenciaResponse(
         Conferencia conferencia,
         List<Uso> usos) {
 
-    public record Conferencia(SituacaoConferencia situacao, String comentario, String conferidoPorNome, Instant conferidoEm) {}
+    public record Conferencia(
+            SituacaoConferencia situacao, String comentario, String conferidoPorNome, Instant conferidoEm) {}
 
     /** @param recurso "Prontuário" ou "Ficha de saúde" */
     public record Uso(Instant quando, String recurso) {}

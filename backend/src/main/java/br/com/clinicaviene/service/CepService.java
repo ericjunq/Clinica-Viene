@@ -29,8 +29,9 @@ public class CepService {
 
     public CepService(CepProperties propriedades) {
         this.propriedades = propriedades;
-        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(propriedades.tempoLimite()).build());
+        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .connectTimeout(propriedades.tempoLimite())
+                .build());
         fabrica.setReadTimeout(propriedades.tempoLimite());
         this.http = RestClient.builder()
                 .baseUrl(propriedades.urlBase())
@@ -48,12 +49,16 @@ public class CepService {
             return Optional.empty();
         }
         try {
-            Map<String, Object> r = http.get().uri("/{cep}/json/", digitos).retrieve().body(MAPA);
+            Map<String, Object> r =
+                    http.get().uri("/{cep}/json/", digitos).retrieve().body(MAPA);
             if (r == null || Boolean.TRUE.equals(r.get("erro")) || "true".equals(String.valueOf(r.get("erro")))) {
                 return Optional.empty();
             }
             return Optional.of(new EnderecoCepResponse(
-                    digitos, texto(r.get("logradouro")), texto(r.get("bairro")), texto(r.get("localidade")),
+                    digitos,
+                    texto(r.get("logradouro")),
+                    texto(r.get("bairro")),
+                    texto(r.get("localidade")),
                     texto(r.get("uf"))));
         } catch (RestClientException e) {
             log.warn("Consulta de CEP indisponível: {}", e.getClass().getSimpleName());

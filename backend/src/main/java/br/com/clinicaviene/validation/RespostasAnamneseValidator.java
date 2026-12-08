@@ -28,7 +28,8 @@ public final class RespostasAnamneseValidator {
     private RespostasAnamneseValidator() {}
 
     /** @return códigos das perguntas de alerta clínico respondidas positivamente */
-    public static List<String> validar(List<PerguntaAnamneseDto> perguntas, Map<String, RespostaAnamneseDto> respostas) {
+    public static List<String> validar(
+            List<PerguntaAnamneseDto> perguntas, Map<String, RespostaAnamneseDto> respostas) {
         Map<String, RespostaAnamneseDto> r = respostas == null ? Map.of() : respostas;
         Set<String> conhecidas = new HashSet<>();
         List<String> erros = new ArrayList<>();
@@ -122,7 +123,9 @@ public final class RespostasAnamneseValidator {
             }
             case MULTIPLA_ESCOLHA -> {
                 List<String> valores = resposta.valores() == null ? List.of() : resposta.valores();
-                if (valores.isEmpty() || !opcoes.containsAll(valores) || new HashSet<>(valores).size() != valores.size()) {
+                if (valores.isEmpty()
+                        || !opcoes.containsAll(valores)
+                        || new HashSet<>(valores).size() != valores.size()) {
                     return "opções inválidas";
                 }
             }
@@ -163,7 +166,8 @@ public final class RespostasAnamneseValidator {
     }
 
     private static boolean vazia(RespostaAnamneseDto r) {
-        return r == null || (vazio(r.valor()) && (r.valores() == null || r.valores().isEmpty()));
+        return r == null
+                || (vazio(r.valor()) && (r.valores() == null || r.valores().isEmpty()));
     }
 
     private static boolean vazio(String s) {

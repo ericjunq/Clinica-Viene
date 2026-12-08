@@ -19,7 +19,8 @@ class ExemplosConfiguracaoTest {
     @Test
     void haUmTextoDeExemploComTituloParaCadaTipoDeTermo() {
         for (TipoTermo tipo : TipoTermo.values()) {
-            String texto = TermoService.lerExemplo("exemplos/termos/" + tipo.name().toLowerCase(Locale.ROOT) + ".md");
+            String texto =
+                    TermoService.lerExemplo("exemplos/termos/" + tipo.name().toLowerCase(Locale.ROOT) + ".md");
             assertThat(texto).startsWith("# ").contains("RASCUNHO DE EXEMPLO");
         }
     }
@@ -28,7 +29,8 @@ class ExemplosConfiguracaoTest {
     void exemploDeAnamneseOdontologicaEValidoECompleto() {
         JsonMapper json = JsonMapper.builder().build();
         JsonNode exemplo = json.readTree(TermoService.lerExemplo("exemplos/anamnese/odontologia.json"));
-        List<PerguntaAnamneseDto> perguntas = json.convertValue(exemplo.get("perguntas"), new TypeReference<List<PerguntaAnamneseDto>>() {});
+        List<PerguntaAnamneseDto> perguntas =
+                json.convertValue(exemplo.get("perguntas"), new TypeReference<List<PerguntaAnamneseDto>>() {});
 
         assertThatCode(() -> ModeloAnamneseValidator.validar(perguntas)).doesNotThrowAnyException();
         assertThat(perguntas).hasSizeGreaterThanOrEqualTo(40);

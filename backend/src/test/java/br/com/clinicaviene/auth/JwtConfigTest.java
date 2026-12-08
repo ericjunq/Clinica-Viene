@@ -15,7 +15,8 @@ public class JwtConfigTest {
     void leChaveEmBase64DerOuPem() throws Exception {
         KeyPair par = gerar(2048);
         String base64 = Base64.getEncoder().encodeToString(par.getPrivate().getEncoded());
-        String pem = "-----BEGIN PRIVATE KEY-----\n" + Base64.getMimeEncoder().encodeToString(par.getPrivate().getEncoded())
+        String pem = "-----BEGIN PRIVATE KEY-----\n"
+                + Base64.getMimeEncoder().encodeToString(par.getPrivate().getEncoded())
                 + "\n-----END PRIVATE KEY-----\n";
 
         RSAKey deBase64 = JwtConfig.lerChave(base64);
@@ -32,7 +33,8 @@ public class JwtConfigTest {
         assertThatThrownBy(() -> JwtConfig.lerChave("nao-e-uma-chave"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("JWT_CHAVE_PRIVADA");
-        String fraca = Base64.getEncoder().encodeToString(gerar(1024).getPrivate().getEncoded());
+        String fraca =
+                Base64.getEncoder().encodeToString(gerar(1024).getPrivate().getEncoded());
         assertThatThrownBy(() -> JwtConfig.lerChave(fraca)).isInstanceOf(IllegalArgumentException.class);
     }
 

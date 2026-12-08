@@ -66,7 +66,8 @@ public class SecurityConfig {
                                 .permitAll();
                     }
                     rotas.requestMatchers(HttpMethod.GET, "/api/v1/auth/eu").authenticated();
-                    rotas.requestMatchers(HttpMethod.POST, "/api/v1/usuarios/eu/senha").authenticated();
+                    rotas.requestMatchers(HttpMethod.POST, "/api/v1/usuarios/eu/senha")
+                            .authenticated();
                     rotas.anyRequest().hasAuthority(UsuarioJwtConverter.SESSAO_COMPLETA);
                 });
         return http.build();

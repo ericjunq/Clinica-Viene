@@ -43,7 +43,11 @@ public class ConfiguracaoRepasse {
     private Instant criadoEm;
 
     public ConfiguracaoRepasse(
-            UUID categoriaId, BigDecimal percentualProfissional, LocalDate vigenciaInicio, UUID criadoPor, Instant agora) {
+            UUID categoriaId,
+            BigDecimal percentualProfissional,
+            LocalDate vigenciaInicio,
+            UUID criadoPor,
+            Instant agora) {
         this.id = IdUtils.novoId();
         this.categoriaId = categoriaId;
         this.percentualProfissional = percentualProfissional.setScale(4, RoundingMode.HALF_EVEN);

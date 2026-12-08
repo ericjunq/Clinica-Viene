@@ -32,7 +32,8 @@ public class PedidoBloqueioController {
     @PostMapping("/{id}/recusar")
     public PedidoBloqueioResponse recusar(
             @PathVariable UUID id, @Valid @RequestBody(required = false) RecusarPedidoBloqueioRequest request) {
-        return pedidoBloqueioService.recusar(id, request == null ? null : request.motivo(), usuarioAutenticadoProvider.obter());
+        return pedidoBloqueioService.recusar(
+                id, request == null ? null : request.motivo(), usuarioAutenticadoProvider.obter());
     }
 
     /** Quem pediu (recepção/MASTER) desiste enquanto está pendente. */

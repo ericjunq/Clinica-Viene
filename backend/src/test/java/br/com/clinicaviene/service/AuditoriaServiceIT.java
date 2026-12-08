@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.clinicaviene.TestcontainersConfiguration;
 import br.com.clinicaviene.dto.RegistroAuditoria;
-import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -84,8 +83,7 @@ public class AuditoriaServiceIT {
         String alvo = UUID.randomUUID().toString();
 
         transacao.executeWithoutResult(status -> {
-            auditoria.registrarIndependente(
-                    RegistroAuditoria.sobre(null, AcaoAuditoria.LOGIN_FALHA, "Usuario", alvo));
+            auditoria.registrarIndependente(RegistroAuditoria.sobre(null, AcaoAuditoria.LOGIN_FALHA, "Usuario", alvo));
             status.setRollbackOnly();
         });
 
@@ -93,7 +91,8 @@ public class AuditoriaServiceIT {
     }
 
     private int contar(String alvo) {
-        Integer total = jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE entidade_id = ?", Integer.class, alvo);
+        Integer total =
+                jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE entidade_id = ?", Integer.class, alvo);
         return total == null ? 0 : total;
     }
 }

@@ -41,7 +41,8 @@ public final class TotpUtils {
         try {
             Mac mac = Mac.getInstance("HmacSHA1");
             mac.init(new SecretKeySpec(segredo, "HmacSHA1"));
-            byte[] hash = mac.doFinal(ByteBuffer.allocate(Long.BYTES).putLong(passo).array());
+            byte[] hash =
+                    mac.doFinal(ByteBuffer.allocate(Long.BYTES).putLong(passo).array());
             int deslocamento = hash[hash.length - 1] & 0x0f;
             int binario = ((hash[deslocamento] & 0x7f) << 24)
                     | ((hash[deslocamento + 1] & 0xff) << 16)

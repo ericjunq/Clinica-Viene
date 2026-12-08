@@ -94,15 +94,33 @@ public class SolicitacaoMaster {
             String justificativa,
             UUID solicitadoPor,
             Instant agora) {
-        this(TipoSolicitacaoMaster.NOVO, null, nomeCompleto, cpf, cpfHash, email, telefone, justificativa, solicitadoPor, agora);
+        this(
+                TipoSolicitacaoMaster.NOVO,
+                null,
+                nomeCompleto,
+                cpf,
+                cpfHash,
+                email,
+                telefone,
+                justificativa,
+                solicitadoPor,
+                agora);
     }
 
     /** Pedido de promoção de um ADMIN a MASTER (D-117): nome, CPF e e-mail copiados do ADMIN no momento do pedido. */
     public static SolicitacaoMaster promocao(
             Usuario admin, String cpfHash, String justificativa, UUID solicitadoPor, Instant agora) {
         return new SolicitacaoMaster(
-                TipoSolicitacaoMaster.PROMOCAO, admin.getId(), admin.getNomeCompleto(), admin.getCpf(), cpfHash,
-                admin.getEmail(), admin.getTelefone(), justificativa, solicitadoPor, agora);
+                TipoSolicitacaoMaster.PROMOCAO,
+                admin.getId(),
+                admin.getNomeCompleto(),
+                admin.getCpf(),
+                cpfHash,
+                admin.getEmail(),
+                admin.getTelefone(),
+                justificativa,
+                solicitadoPor,
+                agora);
     }
 
     private SolicitacaoMaster(

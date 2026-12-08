@@ -44,7 +44,10 @@ public class DocumentoController {
             @PathVariable UUID documentoId,
             @RequestBody(required = false) NovaEntregaDocumentoRequest request) {
         return entregaDocumentoService.gerarPelaRecepcao(
-                pacienteId, documentoId, request != null && request.deveEnviarEmail(), usuarioAutenticadoProvider.obter());
+                pacienteId,
+                documentoId,
+                request != null && request.deveEnviarEmail(),
+                usuarioAutenticadoProvider.obter());
     }
 
     /** Histórico dos links de download do documento (D-141). */

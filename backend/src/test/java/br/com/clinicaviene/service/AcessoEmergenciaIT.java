@@ -92,8 +92,15 @@ class AcessoEmergenciaIT {
         paciente = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Paciente Emergência " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                                LocalDate.of(1975, 8, 1), null, "77999990003", null, null, null, false),
+                                "Paciente Emergência " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                LocalDate.of(1975, 8, 1),
+                                null,
+                                "77999990003",
+                                null,
+                                null,
+                                null,
+                                false),
                         recepcao)
                 .getId();
     }
@@ -114,13 +121,19 @@ class AcessoEmergenciaIT {
         assertThat(acesso.vigente()).isTrue();
         assertThat(Duration.between(acesso.inicio(), acesso.fim())).isEqualTo(Duration.ofHours(24));
         // pedir de novo devolve o mesmo (não prorroga)
-        assertThat(acessoService.abrirEmergencia(paciente, MOTIVO, dentista, IP, APARELHO).id()).isEqualTo(acesso.id());
+        assertThat(acessoService
+                        .abrirEmergencia(paciente, MOTIVO, dentista, IP, APARELHO)
+                        .id())
+                .isEqualTo(acesso.id());
 
         // com a emergência: lê ficha e prontuário e registra; cada uso fica na auditoria
         assertThat(fichaAnamneseService.listar(paciente, dentista)).isEmpty();
         prontuarioService.registrar(
-                paciente, new NovoRegistroAtendimentoRequest(null, "Dor aguda", "Medicado", null, null, null, null),
-                dentista, IP, APARELHO);
+                paciente,
+                new NovoRegistroAtendimentoRequest(null, "Dor aguda", "Medicado", null, null, null, null),
+                dentista,
+                IP,
+                APARELHO);
         assertThat(prontuarioService.ler(paciente, dentista).registros()).hasSize(1);
         assertThat(auditoria("ACESSO_EMERGENCIA_ABERTO", acesso.id())).isEqualTo(1);
         assertThat(auditoria("ACESSO_EMERGENCIA_USADO", paciente)).isGreaterThanOrEqualTo(3);
@@ -145,7 +158,8 @@ class AcessoEmergenciaIT {
         assertThat(visto.vigente()).isTrue();
         assertThat(visto.justificativa()).isEqualTo(MOTIVO);
         assertThat(visto.conferencia()).isNull();
-        assertThat(visto.usos()).extracting(AcessoEmergenciaResponse.Uso::recurso)
+        assertThat(visto.usos())
+                .extracting(AcessoEmergenciaResponse.Uso::recurso)
                 .contains("Ficha de saúde", "Prontuário");
         assertThatThrownBy(() -> acessoService.listarParaMaster(recepcao)).isInstanceOf(AccessDeniedException.class);
 
@@ -160,8 +174,8 @@ class AcessoEmergenciaIT {
         assertThatThrownBy(() -> acessoService.conferir(acesso.id(), SituacaoConferencia.CONFERIDO, null, master))
                 .isInstanceOf(ConflitoException.class);
         assertThat(auditoria("ACESSO_EMERGENCIA_CONFERIDO", acesso.id())).isEqualTo(1);
-        assertThatThrownBy(() -> jdbc.update(
-                        "DELETE FROM conferencia_acesso_emergencia WHERE acesso_id = ?", acesso.id()))
+        assertThatThrownBy(
+                        () -> jdbc.update("DELETE FROM conferencia_acesso_emergencia WHERE acesso_id = ?", acesso.id()))
                 .isInstanceOf(DataAccessException.class);
 
         // vence sozinho
@@ -178,7 +192,8 @@ class AcessoEmergenciaIT {
                     .isInstanceOf(AccessDeniedException.class);
         }
         UsuarioAutenticado psicologa = usuario(Perfil.PROFISSIONAL, AreaAtuacao.PSICOLOGIA);
-        assertThat(acessoService.situacao(paciente, psicologa).emergenciaPermitida()).isFalse();
+        assertThat(acessoService.situacao(paciente, psicologa).emergenciaPermitida())
+                .isFalse();
         assertThatThrownBy(() -> acessoService.abrirEmergencia(paciente, MOTIVO, psicologa, IP, APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("não está liberado");
@@ -193,7 +208,9 @@ class AcessoEmergenciaIT {
 
     private int auditoria(String acao, UUID entidadeId) {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?", Integer.class, acao,
+                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?",
+                Integer.class,
+                acao,
                 entidadeId.toString());
         return total == null ? 0 : total;
     }
@@ -201,8 +218,11 @@ class AcessoEmergenciaIT {
     private UsuarioAutenticado usuario(Perfil perfil, AreaAtuacao area) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil + " " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                "em." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Usuário " + perfil + " " + UUID.randomUUID(),
+                CpfsFicticios.gerar(),
+                "em." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? area : null,
                 prof ? ConselhoProfissional.OUTRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

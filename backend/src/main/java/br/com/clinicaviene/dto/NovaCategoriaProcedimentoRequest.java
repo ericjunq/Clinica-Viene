@@ -7,4 +7,6 @@ import jakarta.validation.constraints.Size;
 
 /** Nova categoria. {@code codigo} ausente = gerado do nome (ex.: "Clínica geral" → CLINICA_GERAL). */
 public record NovaCategoriaProcedimentoRequest(
-        @NotNull AreaAtuacao areaAtuacao, @Size(max = 40) String codigo, @NotBlank @Size(max = 80) String nome) {}
+        @NotNull AreaAtuacao areaAtuacao,
+        @Size(max = 40) String codigo,
+        @NotBlank @Size(max = 80) String nome) {}

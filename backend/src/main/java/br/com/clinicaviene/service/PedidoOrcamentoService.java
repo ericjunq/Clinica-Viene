@@ -99,16 +99,18 @@ public class PedidoOrcamentoService {
     @Transactional
     public List<PedidoOrcamentoResponse> pendentesDoPaciente(UUID pacienteId, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
-        List<PedidoOrcamento> pedidos =
-                pedidoRepository.findByPacienteIdAndSituacaoOrderByEnviadoEmAsc(pacienteId, SituacaoPedidoOrcamento.PENDENTE);
-        auditoriaService.registrar(
-                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDOS_ORCAMENTO_CONSULTADOS, "Paciente", pacienteId));
+        List<PedidoOrcamento> pedidos = pedidoRepository.findByPacienteIdAndSituacaoOrderByEnviadoEmAsc(
+                pacienteId, SituacaoPedidoOrcamento.PENDENTE);
+        auditoriaService.registrar(RegistroAuditoria.sobre(
+                ator.id(), AcaoAuditoria.PEDIDOS_ORCAMENTO_CONSULTADOS, "Paciente", pacienteId));
         Map<UUID, List<ItemPedidoOrcamento>> itens = itemRepository
-                .findByPedidoIdInOrderByPedidoIdAscOrdemAsc(pedidos.stream().map(PedidoOrcamento::getId).toList())
+                .findByPedidoIdInOrderByPedidoIdAscOrdemAsc(
+                        pedidos.stream().map(PedidoOrcamento::getId).toList())
                 .stream()
                 .collect(Collectors.groupingBy(ItemPedidoOrcamento::getPedidoId));
         Map<UUID, String> nomes = usuarioRepository
-                .findAllById(pedidos.stream().map(PedidoOrcamento::getProfissionalId).collect(Collectors.toSet()))
+                .findAllById(
+                        pedidos.stream().map(PedidoOrcamento::getProfissionalId).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
         return pedidos.stream()
@@ -120,7 +122,8 @@ public class PedidoOrcamentoService {
     @Transactional
     public OrcamentoResponse atender(UUID pedidoId, List<BigDecimal> valores, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
-        PedidoOrcamento pedido = pedidoRepository.findById(pedidoId)
+        PedidoOrcamento pedido = pedidoRepository
+                .findById(pedidoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido de orçamento não encontrado."));
         if (pedido.getSituacao() != SituacaoPedidoOrcamento.PENDENTE) {
             throw new ConflitoException("Este pedido já virou orçamento.");
@@ -130,15 +133,21 @@ public class PedidoOrcamentoService {
             throw new RegraNegocioException("Informe o valor de cada procedimento do pedido.");
         }
         String observacao = "Pedido de " + nome(pedido.getProfissionalId()) + " em "
-                + DateTimeFormatter.ofPattern("dd/MM/yyyy").format(pedido.getEnviadoEm().atZone(FUSO_CLINICA));
+                + DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                        .format(pedido.getEnviadoEm().atZone(FUSO_CLINICA));
         OrcamentoResponse orcamento = orcamentoService.criar(pedido.getPacienteId(), observacao, ator);
         for (int i = 0; i < itens.size(); i++) {
             ItemPedidoOrcamento item = itens.get(i);
             orcamento = orcamentoService.adicionarItem(
                     orcamento.id(),
                     new ItemOrcamentoRequest(
-                            item.getCategoriaId(), descricaoParaOrcamento(item.getDescricao()), pedido.getProfissionalId(),
-                            valores.get(i), null, null, null),
+                            item.getCategoriaId(),
+                            descricaoParaOrcamento(item.getDescricao()),
+                            pedido.getProfissionalId(),
+                            valores.get(i),
+                            null,
+                            null,
+                            null),
                     ator);
         }
         pedido.atender(orcamento.id(), ator.id(), agora());
@@ -153,19 +162,32 @@ public class PedidoOrcamentoService {
                 : descricao.substring(0, MAX_DESCRICAO_ORCAMENTO - 1) + "…";
     }
 
-    private PedidoOrcamentoResponse resposta(PedidoOrcamento p, List<ItemPedidoOrcamento> itens, String profissionalNome) {
+    private PedidoOrcamentoResponse resposta(
+            PedidoOrcamento p, List<ItemPedidoOrcamento> itens, String profissionalNome) {
         return new PedidoOrcamentoResponse(
-                p.getId(), p.getPacienteId(), p.getProfissionalId(), profissionalNome, p.getEnviadoEm(), p.getSituacao(),
+                p.getId(),
+                p.getPacienteId(),
+                p.getProfissionalId(),
+                profissionalNome,
+                p.getEnviadoEm(),
+                p.getSituacao(),
                 p.getOrcamentoId(),
                 itens.stream()
                         .map(i -> new PedidoOrcamentoResponse.Item(
-                                i.getId(), i.getOrdem(), i.getCategoriaId(), i.getCategoriaNome(), i.getDescricao(),
+                                i.getId(),
+                                i.getOrdem(),
+                                i.getCategoriaId(),
+                                i.getCategoriaNome(),
+                                i.getDescricao(),
                                 i.getValorSugerido()))
                         .toList());
     }
 
     private String nome(UUID usuarioId) {
-        return usuarioRepository.findById(usuarioId).map(Usuario::getNomeCompleto).orElse("Profissional");
+        return usuarioRepository
+                .findById(usuarioId)
+                .map(Usuario::getNomeCompleto)
+                .orElse("Profissional");
     }
 
     private static void exigirRecepcao(UsuarioAutenticado ator) {

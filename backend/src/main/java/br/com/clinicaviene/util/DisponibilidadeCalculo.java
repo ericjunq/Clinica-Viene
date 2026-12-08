@@ -50,7 +50,9 @@ public final class DisponibilidadeCalculo {
         for (LocalDate dia = de; !dia.isAfter(ate); dia = dia.plusDays(1)) {
             for (DisponibilidadeProfissional f : fixos) {
                 if (f.dia() == dia.getDayOfWeek() && f.vigenteEm(dia)) {
-                    adicionar(porConsultorio, f.getConsultorioId(),
+                    adicionar(
+                            porConsultorio,
+                            f.getConsultorioId(),
                             dia.atTime(f.getHoraInicio()).atZone(fuso).toInstant(),
                             dia.atTime(f.getHoraFim()).atZone(fuso).toInstant());
                 }
@@ -90,7 +92,8 @@ public final class DisponibilidadeCalculo {
     }
 
     /** O período [inicio, fim) cabe inteiro num trecho disponível do consultório? */
-    public static boolean cabe(List<IntervaloDisponivelDto> disponiveis, UUID consultorioId, Instant inicio, Instant fim) {
+    public static boolean cabe(
+            List<IntervaloDisponivelDto> disponiveis, UUID consultorioId, Instant inicio, Instant fim) {
         return disponiveis.stream().anyMatch(i -> i.contem(consultorioId, inicio, fim));
     }
 

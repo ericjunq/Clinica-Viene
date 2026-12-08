@@ -15,4 +15,7 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties("clinicaviene.entrega-documento")
-public record EntregaDocumentoProperties(@NotNull Duration validade, @Min(1) int maximoDownloads, @Min(1) int tentativasCpf) {}
+public record EntregaDocumentoProperties(
+        @NotNull Duration validade,
+        @Min(1) int maximoDownloads,
+        @Min(1) int tentativasCpf) {}

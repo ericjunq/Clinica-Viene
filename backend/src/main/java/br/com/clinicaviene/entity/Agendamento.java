@@ -131,7 +131,8 @@ public class Agendamento {
         }
         itens.clear();
         for (int i = 0; i < novos.size(); i++) {
-            itens.add(new AgendamentoItem(this, i + 1, novos.get(i).categoriaId(), novos.get(i).descricao()));
+            itens.add(new AgendamentoItem(
+                    this, i + 1, novos.get(i).categoriaId(), novos.get(i).descricao()));
         }
         this.observacao = observacao;
         this.atualizadoEm = agora;

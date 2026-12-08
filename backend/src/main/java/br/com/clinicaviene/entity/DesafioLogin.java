@@ -1,7 +1,7 @@
 package br.com.clinicaviene.entity;
 
-import br.com.clinicaviene.util.IdUtils;
 import br.com.clinicaviene.util.CampoCriptografadoConverter;
+import br.com.clinicaviene.util.IdUtils;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;

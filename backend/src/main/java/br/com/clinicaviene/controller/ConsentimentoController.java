@@ -42,7 +42,10 @@ public class ConsentimentoController {
             @Valid @RequestBody(required = false) RevogarConsentimentoRequest request,
             HttpServletRequest http) {
         consentimentoService.revogar(
-                pacienteId, tipo, request == null ? null : request.justificativa(), http.getRemoteAddr(),
+                pacienteId,
+                tipo,
+                request == null ? null : request.justificativa(),
+                http.getRemoteAddr(),
                 usuarioAutenticadoProvider.obter());
     }
 }

@@ -17,5 +17,6 @@ public interface ConviteCadastroRepository extends JpaRepository<ConviteCadastro
     List<ConviteCadastro> findByPacienteIdOrderByCriadoEmDesc(UUID pacienteId);
 
     /** Envios por e-mail recentes (regras de reenvio — D-073), do mais antigo ao mais novo. */
-    List<ConviteCadastro> findByPacienteIdAndEnviadoPorEmailEmAfterOrderByEnviadoPorEmailEmAsc(UUID pacienteId, Instant desde);
+    List<ConviteCadastro> findByPacienteIdAndEnviadoPorEmailEmAfterOrderByEnviadoPorEmailEmAsc(
+            UUID pacienteId, Instant desde);
 }

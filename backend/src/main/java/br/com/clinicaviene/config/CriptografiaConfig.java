@@ -15,7 +15,8 @@ public class CriptografiaConfig {
 
     @Bean
     CifradorAesGcm cifrador(CriptografiaProperties propriedades) {
-        return new CifradorAesGcm(lerChaves(propriedades.chaves()), propriedades.chaveAtiva().trim());
+        return new CifradorAesGcm(
+                lerChaves(propriedades.chaves()), propriedades.chaveAtiva().trim());
     }
 
     @Bean

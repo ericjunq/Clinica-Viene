@@ -85,9 +85,17 @@ public class AgendamentoService {
         }
         Duration duracao = duracao(pedido.duracaoMinutos(), agenda.duracaoPadrao());
         Agendamento novo = marcar(
-                pedido.pacienteId(), pedido.profissionalId(), pedido.consultorioId(), pedido.inicio(), duracao,
-                itens(pedido.itens(), pedido.profissionalId()), texto(pedido.observacao()), null, ator);
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.AGENDAMENTO_CRIADO, ENTIDADE, novo.getId()));
+                pedido.pacienteId(),
+                pedido.profissionalId(),
+                pedido.consultorioId(),
+                pedido.inicio(),
+                duracao,
+                itens(pedido.itens(), pedido.profissionalId()),
+                texto(pedido.observacao()),
+                null,
+                ator);
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.AGENDAMENTO_CRIADO, ENTIDADE, novo.getId()));
         avisarMudanca(novo);
         return respostas(List.of(novo)).getFirst();
     }
@@ -113,13 +121,15 @@ public class AgendamentoService {
         }
         UUID profissional = profissionalId;
         List<Agendamento> lista = agendamentoRepository
-                .doPeriodo(de.atStartOfDay(agenda.fuso()).toInstant(), ate.plusDays(1).atStartOfDay(agenda.fuso()).toInstant())
+                .doPeriodo(
+                        de.atStartOfDay(agenda.fuso()).toInstant(),
+                        ate.plusDays(1).atStartOfDay(agenda.fuso()).toInstant())
                 .stream()
                 .filter(a -> profissional == null || a.getProfissionalId().equals(profissional))
                 .filter(a -> consultorioId == null || a.getConsultorioId().equals(consultorioId))
                 .toList();
-        auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.AGENDA_CONSULTADA, ENTIDADE, null, de + " a " + ate));
+        auditoriaService.registrar(
+                new RegistroAuditoria(ator.id(), AcaoAuditoria.AGENDA_CONSULTADA, ENTIDADE, null, de + " a " + ate));
         return respostas(lista);
     }
 
@@ -131,7 +141,8 @@ public class AgendamentoService {
     }
 
     @Transactional
-    public AgendamentoResponse alterarItens(UUID id, List<ItemAgendamentoRequest> itens, String observacao, UsuarioAutenticado ator) {
+    public AgendamentoResponse alterarItens(
+            UUID id, List<ItemAgendamentoRequest> itens, String observacao, UsuarioAutenticado ator) {
         exigirGestao(ator);
         Agendamento a = agendamento(id);
         if (!a.getStatus().emAberto()) {
@@ -142,7 +153,8 @@ public class AgendamentoService {
         a.definirItens(List.of(), texto(observacao), agora());
         agendamentoRepository.flush();
         a.definirItens(novos, texto(observacao), agora());
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.AGENDAMENTO_ALTERADO, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.AGENDAMENTO_ALTERADO, ENTIDADE, id));
         avisarMudanca(a);
         return respostas(List.of(a)).getFirst();
     }
@@ -157,7 +169,8 @@ public class AgendamentoService {
             throw new RegraNegocioException("Use cancelar ou remarcar.");
         }
         Agendamento a = agendamento(id);
-        boolean doProprio = ator.perfil() == Perfil.PROFISSIONAL && a.getProfissionalId().equals(ator.id());
+        boolean doProprio =
+                ator.perfil() == Perfil.PROFISSIONAL && a.getProfissionalId().equals(ator.id());
         boolean atendimento = novo == StatusAgendamento.EM_ATENDIMENTO || novo == StatusAgendamento.CONCLUIDO;
         if (!AgendaPermissoes.gerenciaAgenda(ator.perfil()) && !(atendimento && doProprio)) {
             throw new AccessDeniedException("Sem permissão para mudar esta consulta");
@@ -225,10 +238,21 @@ public class AgendamentoService {
                 .map(i -> new ItemAgendamentoRequest(i.getCategoriaId(), i.getDescricao()))
                 .toList();
         Agendamento novo = marcar(
-                antigo.getPacienteId(), profissional, consultorio, pedido.inicio(), duracao,
-                itens(mesmosItens, profissional), antigo.getObservacao(), antigo.getId(), ator);
+                antigo.getPacienteId(),
+                profissional,
+                consultorio,
+                pedido.inicio(),
+                duracao,
+                itens(mesmosItens, profissional),
+                antigo.getObservacao(),
+                antigo.getId(),
+                ator);
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.AGENDAMENTO_REMARCADO, ENTIDADE, id.toString(), "novo agendamento " + novo.getId()));
+                ator.id(),
+                AcaoAuditoria.AGENDAMENTO_REMARCADO,
+                ENTIDADE,
+                id.toString(),
+                "novo agendamento " + novo.getId()));
         avisarMudanca(antigo);
         if (!dia(antigo).equals(dia(novo))) {
             avisarMudanca(novo);
@@ -259,7 +283,10 @@ public class AgendamentoService {
         }
         long grade = agenda.grade().toMinutes();
         var local = inicio.atZone(agenda.fuso());
-        if (local.getSecond() != 0 || local.getNano() != 0 || local.getMinute() % grade != 0 || duracao.toMinutes() % grade != 0) {
+        if (local.getSecond() != 0
+                || local.getNano() != 0
+                || local.getMinute() % grade != 0
+                || duracao.toMinutes() % grade != 0) {
             throw new RegraNegocioException("Início e duração precisam ser de " + grade + " em " + grade + " minutos.");
         }
         if (!disponibilidadeService.atendeNoPeriodo(profissionalId, consultorioId, inicio, fim)) {
@@ -274,7 +301,8 @@ public class AgendamentoService {
         if (!conflitos.isEmpty()) {
             throw new ConflitoAgendaException("O consultório já está ocupado neste horário.");
         }
-        Agendamento a = new Agendamento(pacienteId, profissionalId, consultorioId, inicio, fim, observacao, origemId, ator.id(), agora());
+        Agendamento a = new Agendamento(
+                pacienteId, profissionalId, consultorioId, inicio, fim, observacao, origemId, ator.id(), agora());
         a.definirItens(itens, observacao, agora());
         try {
             return agendamentoRepository.saveAndFlush(a);
@@ -291,7 +319,8 @@ public class AgendamentoService {
                 .map(p -> {
                     CategoriaProcedimento c = categoriaService.ativa(p.categoriaId());
                     if (c.getAreaAtuacao() != profissional.getAreaAtuacao()) {
-                        throw new RegraNegocioException("A categoria \"" + c.getNome() + "\" não é da área do profissional.");
+                        throw new RegraNegocioException(
+                                "A categoria \"" + c.getNome() + "\" não é da área do profissional.");
                     }
                     return new Agendamento.ItemNovo(c.getId(), texto(p.descricao()));
                 })
@@ -311,29 +340,38 @@ public class AgendamentoService {
     private List<AgendamentoResponse> respostas(List<Agendamento> lista) {
         Set<UUID> pacientes = lista.stream().map(Agendamento::getPacienteId).collect(Collectors.toSet());
         Set<UUID> usuarios = lista.stream().map(Agendamento::getProfissionalId).collect(Collectors.toSet());
-        Set<UUID> consultorios = lista.stream().map(Agendamento::getConsultorioId).collect(Collectors.toSet());
+        Set<UUID> consultorios =
+                lista.stream().map(Agendamento::getConsultorioId).collect(Collectors.toSet());
         Set<UUID> categorias = new HashSet<>();
         lista.forEach(a -> a.getItens().forEach(i -> categorias.add(i.getCategoriaId())));
         Map<UUID, Paciente> mapaPacientes = porId(pacienteRepository.findAllById(pacientes), Paciente::getId);
         Map<UUID, Usuario> mapaUsuarios = porId(usuarioRepository.findAllById(usuarios), Usuario::getId);
-        Map<UUID, Consultorio> mapaConsultorios = porId(consultorioRepository.findAllById(consultorios), Consultorio::getId);
+        Map<UUID, Consultorio> mapaConsultorios =
+                porId(consultorioRepository.findAllById(consultorios), Consultorio::getId);
         Map<UUID, CategoriaProcedimento> mapaCategorias =
                 porId(categoriaRepository.findAllById(categorias), CategoriaProcedimento::getId);
         Set<UUID> comFicha = documentoService.comFichaAssinada(pacientes);
         Map<UUID, Instant> cientes = lista.stream().anyMatch(a -> a.getChegadaEm() != null)
-                ? avisoCienteRepository.findByAgendamentoIdIn(lista.stream().map(Agendamento::getId).toList()).stream()
-                        .collect(Collectors.toMap(AvisoChegadaCiente::getAgendamentoId, AvisoChegadaCiente::getCienteEm))
+                ? avisoCienteRepository
+                        .findByAgendamentoIdIn(
+                                lista.stream().map(Agendamento::getId).toList())
+                        .stream()
+                        .collect(
+                                Collectors.toMap(AvisoChegadaCiente::getAgendamentoId, AvisoChegadaCiente::getCienteEm))
                 : Map.of();
         return lista.stream()
                 .map(a -> new AgendamentoResponse(
                         a.getId(),
                         new AgendamentoResponse.Paciente(
-                                a.getPacienteId(), mapaPacientes.get(a.getPacienteId()).getNomeCompleto(),
+                                a.getPacienteId(),
+                                mapaPacientes.get(a.getPacienteId()).getNomeCompleto(),
                                 !comFicha.contains(a.getPacienteId())),
                         new AgendamentoResponse.Referencia(
-                                a.getProfissionalId(), mapaUsuarios.get(a.getProfissionalId()).getNomeCompleto()),
+                                a.getProfissionalId(),
+                                mapaUsuarios.get(a.getProfissionalId()).getNomeCompleto()),
                         new AgendamentoResponse.Referencia(
-                                a.getConsultorioId(), mapaConsultorios.get(a.getConsultorioId()).getNome()),
+                                a.getConsultorioId(),
+                                mapaConsultorios.get(a.getConsultorioId()).getNome()),
                         a.getInicio(),
                         a.getFim(),
                         a.getStatus(),
@@ -341,7 +379,8 @@ public class AgendamentoService {
                         a.getItens().stream()
                                 .map(i -> {
                                     CategoriaProcedimento c = mapaCategorias.get(i.getCategoriaId());
-                                    return new AgendamentoResponse.Item(c.getId(), c.getCodigo(), c.getNome(), i.getDescricao());
+                                    return new AgendamentoResponse.Item(
+                                            c.getId(), c.getCodigo(), c.getNome(), i.getDescricao());
                                 })
                                 .toList(),
                         a.getAgendamentoOrigemId(),
@@ -368,7 +407,8 @@ public class AgendamentoService {
     }
 
     private Agendamento agendamento(UUID id) {
-        return agendamentoRepository.findById(id)
+        return agendamentoRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento não encontrado."));
     }
 
@@ -379,7 +419,8 @@ public class AgendamentoService {
     }
 
     private static void exigirLeitura(Agendamento a, UsuarioAutenticado ator) {
-        boolean doProprio = ator.perfil() == Perfil.PROFISSIONAL && a.getProfissionalId().equals(ator.id());
+        boolean doProprio =
+                ator.perfil() == Perfil.PROFISSIONAL && a.getProfissionalId().equals(ator.id());
         if (!AgendaPermissoes.gerenciaAgenda(ator.perfil()) && !doProprio) {
             throw new AccessDeniedException("Sem acesso a esta consulta");
         }

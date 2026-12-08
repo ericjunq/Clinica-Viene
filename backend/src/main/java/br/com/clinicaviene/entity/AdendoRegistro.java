@@ -48,7 +48,12 @@ public class AdendoRegistro {
     private String dispositivo;
 
     public AdendoRegistro(
-            UUID registroId, UUID profissionalId, String texto, String hashConteudo, Instant agora, String ip,
+            UUID registroId,
+            UUID profissionalId,
+            String texto,
+            String hashConteudo,
+            Instant agora,
+            String ip,
             String dispositivo) {
         this.id = IdUtils.novoId();
         this.registroId = registroId;

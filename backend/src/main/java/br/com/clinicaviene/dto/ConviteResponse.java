@@ -20,7 +20,13 @@ public record ConviteResponse(
 
     public static ConviteResponse from(ConviteCadastro c, Instant agora) {
         return new ConviteResponse(
-                c.getId(), c.getModo(), c.getAreaAtuacao(), c.situacao(agora), c.getCriadoEm(), c.getExpiraEm(), c.getEnviadoPorEmailEm(),
+                c.getId(),
+                c.getModo(),
+                c.getAreaAtuacao(),
+                c.situacao(agora),
+                c.getCriadoEm(),
+                c.getExpiraEm(),
+                c.getEnviadoPorEmailEm(),
                 c.getUsadoEm());
     }
 }

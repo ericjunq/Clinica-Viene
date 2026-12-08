@@ -23,21 +23,29 @@ public final class FichasDeTeste {
     public static FichaCadastroRequest completa(FormularioCadastroResponse formulario, String telefone) {
         Map<String, RespostaAnamneseDto> respostas = new HashMap<>();
         for (PerguntaAnamneseDto p : formulario.anamnese().perguntas()) {
-            respostas.put(p.codigo(), switch (p.tipo()) {
-                case SIM_NAO -> new RespostaAnamneseDto("NAO", null, null);
-                case SIM_NAO_DETALHE -> p.ehAlertaClinico()
-                        ? new RespostaAnamneseDto("SIM", null, "Dipirona")
-                        : new RespostaAnamneseDto("NAO", null, null);
-                case ESCOLHA_UNICA -> new RespostaAnamneseDto(p.opcoes().getFirst(), null, null);
-                case MULTIPLA_ESCOLHA -> new RespostaAnamneseDto(null, List.of(p.opcoes().getFirst()), null);
-                case DATA -> new RespostaAnamneseDto("2020-01-01", null, null);
-                case NUMERO -> new RespostaAnamneseDto("1", null, null);
-                case TEXTO_CURTO, TEXTO_LONGO -> new RespostaAnamneseDto("Nada a declarar", null, null);
-            });
+            respostas.put(
+                    p.codigo(),
+                    switch (p.tipo()) {
+                        case SIM_NAO -> new RespostaAnamneseDto("NAO", null, null);
+                        case SIM_NAO_DETALHE ->
+                            p.ehAlertaClinico()
+                                    ? new RespostaAnamneseDto("SIM", null, "Dipirona")
+                                    : new RespostaAnamneseDto("NAO", null, null);
+                        case ESCOLHA_UNICA -> new RespostaAnamneseDto(p.opcoes().getFirst(), null, null);
+                        case MULTIPLA_ESCOLHA ->
+                            new RespostaAnamneseDto(null, List.of(p.opcoes().getFirst()), null);
+                        case DATA -> new RespostaAnamneseDto("2020-01-01", null, null);
+                        case NUMERO -> new RespostaAnamneseDto("1", null, null);
+                        case TEXTO_CURTO, TEXTO_LONGO -> new RespostaAnamneseDto("Nada a declarar", null, null);
+                    });
         }
         DadosCadastroDto d = formulario.dados();
         DadosCadastroDto dados = new DadosCadastroDto(
-                d.nomeCompleto(), d.cpf(), d.dataNascimento(), d.email(), telefone == null ? d.telefone() : telefone,
+                d.nomeCompleto(),
+                d.cpf(),
+                d.dataNascimento(),
+                d.email(),
+                telefone == null ? d.telefone() : telefone,
                 new EnderecoDto("45000-000", "Rua das Flores", "10", null, "Centro", "Vitória da Conquista", "BA"),
                 d.responsavel());
         List<DecisaoTermoRequest> termos = formulario.termos().stream()

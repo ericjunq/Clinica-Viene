@@ -37,7 +37,11 @@ public final class CalculadoraPagamento {
      * @param parcelas valores das parcelas, na ordem (somam o valor cobrado)
      */
     public record Resultado(
-            BigDecimal base, BigDecimal valorCobrado, BigDecimal valorTaxa, BigDecimal valorJuros, List<BigDecimal> parcelas) {}
+            BigDecimal base,
+            BigDecimal valorCobrado,
+            BigDecimal valorTaxa,
+            BigDecimal valorJuros,
+            List<BigDecimal> parcelas) {}
 
     /** Pagamento pela operadora (PIX, débito, dinheiro, boleto à vista, crédito em 1x a 12x). */
     public static Resultado calcular(
@@ -45,7 +49,8 @@ public final class CalculadoraPagamento {
         exigirEntrada(base, percentualTaxa, valorFixo, numeroParcelas);
         BigDecimal b = dinheiro(base);
         BigDecimal cobrado = comTaxa(b, percentualTaxa, dinheiro(valorFixo), modo);
-        return new Resultado(b, cobrado, cobrado.subtract(b), dinheiro(BigDecimal.ZERO), dividir(cobrado, numeroParcelas));
+        return new Resultado(
+                b, cobrado, cobrado.subtract(b), dinheiro(BigDecimal.ZERO), dividir(cobrado, numeroParcelas));
     }
 
     /** Carnê próprio: um boleto por parcela, com juros mensais opcionais (0% = divisão simples). */
@@ -64,7 +69,8 @@ public final class CalculadoraPagamento {
         BigDecimal fixoTotal = dinheiro(valorFixoPorBoleto).multiply(BigDecimal.valueOf(numeroParcelas));
         BigDecimal semJuros = comTaxa(b, percentualTaxa, fixoTotal, modo);
         if (jurosMensalPercentual.signum() == 0) {
-            return new Resultado(b, semJuros, semJuros.subtract(b), dinheiro(BigDecimal.ZERO), dividir(semJuros, numeroParcelas));
+            return new Resultado(
+                    b, semJuros, semJuros.subtract(b), dinheiro(BigDecimal.ZERO), dividir(semJuros, numeroParcelas));
         }
         BigDecimal parcela = price(semJuros, jurosMensalPercentual, numeroParcelas);
         BigDecimal cobrado = parcela.multiply(BigDecimal.valueOf(numeroParcelas));
@@ -82,7 +88,9 @@ public final class CalculadoraPagamento {
         }
         BigDecimal total = dinheiro(valor);
         BigDecimal piso = total.divide(BigDecimal.valueOf(n), 2, RoundingMode.DOWN);
-        int sobra = total.subtract(piso.multiply(BigDecimal.valueOf(n))).movePointRight(2).intValueExact();
+        int sobra = total.subtract(piso.multiply(BigDecimal.valueOf(n)))
+                .movePointRight(2)
+                .intValueExact();
         List<BigDecimal> parcelas = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             parcelas.add(i < sobra ? piso.add(CENTAVO) : piso);
@@ -92,10 +100,12 @@ public final class CalculadoraPagamento {
 
     private static BigDecimal comTaxa(BigDecimal base, BigDecimal percentual, BigDecimal fixo, ModoCalculo modo) {
         return switch (modo) {
-            case GARANTIR_LIQUIDO -> base.add(fixo).multiply(CEM).divide(CEM.subtract(percentual), 2, RoundingMode.HALF_EVEN);
-            case ACRESCIMO_SIMPLES -> base.multiply(CEM.add(percentual))
-                    .divide(CEM, 2, RoundingMode.HALF_EVEN)
-                    .add(fixo);
+            case GARANTIR_LIQUIDO ->
+                base.add(fixo).multiply(CEM).divide(CEM.subtract(percentual), 2, RoundingMode.HALF_EVEN);
+            case ACRESCIMO_SIMPLES ->
+                base.multiply(CEM.add(percentual))
+                        .divide(CEM, 2, RoundingMode.HALF_EVEN)
+                        .add(fixo);
         };
     }
 

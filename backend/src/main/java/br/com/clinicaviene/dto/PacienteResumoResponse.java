@@ -10,6 +10,10 @@ public record PacienteResumoResponse(
 
     public static PacienteResumoResponse from(Paciente p) {
         return new PacienteResumoResponse(
-                p.getId(), p.getNomeCompleto(), UsuarioResponse.mascararCpf(p.getCpf()), p.getDataNascimento(), p.getTelefone());
+                p.getId(),
+                p.getNomeCompleto(),
+                UsuarioResponse.mascararCpf(p.getCpf()),
+                p.getDataNascimento(),
+                p.getTelefone());
     }
 }

@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.Test;
 
 class TotpUtilsTest {
 
@@ -34,7 +34,8 @@ class TotpUtilsTest {
     void base32IdaEVolta() {
         assertThat(TotpUtils.base32(SEGREDO_RFC)).isEqualTo("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
         assertThat(TotpUtils.deBase32("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")).isEqualTo(SEGREDO_RFC);
-        assertThat(TotpUtils.deBase32("gezd gnbv gy3t qojq gezd gnbv gy3t qojq")).isEqualTo(SEGREDO_RFC);
+        assertThat(TotpUtils.deBase32("gezd gnbv gy3t qojq gezd gnbv gy3t qojq"))
+                .isEqualTo(SEGREDO_RFC);
         assertThatThrownBy(() -> TotpUtils.deBase32("1!")).isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -52,9 +53,12 @@ class TotpUtilsTest {
         String segredo = TotpUtils.gerarSegredo();
         long agora = 1_000_000L;
 
-        assertThat(TotpUtils.verificar(segredo, TotpUtils.codigo(segredo, agora), agora, 1)).hasValue(agora);
-        assertThat(TotpUtils.verificar(segredo, TotpUtils.codigo(segredo, agora - 1), agora, 1)).hasValue(agora - 1);
-        assertThat(TotpUtils.verificar(segredo, TotpUtils.codigo(segredo, agora + 1), agora, 1)).hasValue(agora + 1);
+        assertThat(TotpUtils.verificar(segredo, TotpUtils.codigo(segredo, agora), agora, 1))
+                .hasValue(agora);
+        assertThat(TotpUtils.verificar(segredo, TotpUtils.codigo(segredo, agora - 1), agora, 1))
+                .hasValue(agora - 1);
+        assertThat(TotpUtils.verificar(segredo, TotpUtils.codigo(segredo, agora + 1), agora, 1))
+                .hasValue(agora + 1);
     }
 
     @Test

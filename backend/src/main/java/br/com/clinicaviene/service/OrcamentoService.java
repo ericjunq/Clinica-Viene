@@ -21,8 +21,8 @@ import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.CategoriaProcedimentoRepository;
 import br.com.clinicaviene.repository.OrcamentoRepository;
-import br.com.clinicaviene.repository.PagamentoRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
+import br.com.clinicaviene.repository.PagamentoRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.util.CalculoDesconto;
 import java.math.BigDecimal;
@@ -81,7 +81,8 @@ public class OrcamentoService {
             throw new PacienteNaoEncontradoException();
         }
         Orcamento o = orcamentoRepository.save(new Orcamento(pacienteId, texto(observacao), ator.id(), agora()));
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ORCAMENTO_CRIADO, ENTIDADE, o.getId()));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ORCAMENTO_CRIADO, ENTIDADE, o.getId()));
         return resposta(o, ator);
     }
 
@@ -93,7 +94,8 @@ public class OrcamentoService {
             throw new PacienteNaoEncontradoException();
         }
         List<Orcamento> lista = orcamentoRepository.findByPacienteIdOrderByCriadoEmDesc(pacienteId);
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ORCAMENTOS_CONSULTADOS, "Paciente", pacienteId));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ORCAMENTOS_CONSULTADOS, "Paciente", pacienteId));
         return respostas(lista, ator);
     }
 
@@ -101,7 +103,8 @@ public class OrcamentoService {
     public OrcamentoResponse buscar(UUID id, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
         Orcamento o = orcamento(id);
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ORCAMENTOS_CONSULTADOS, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ORCAMENTOS_CONSULTADOS, ENTIDADE, id));
         return resposta(o, ator);
     }
 
@@ -151,7 +154,8 @@ public class OrcamentoService {
 
     /** Só o MASTER decide um desconto que aguarda (D-126, D-128). */
     @Transactional
-    public OrcamentoResponse decidirDesconto(UUID id, UUID itemId, boolean aprovado, String resposta, UsuarioAutenticado ator) {
+    public OrcamentoResponse decidirDesconto(
+            UUID id, UUID itemId, boolean aprovado, String resposta, UsuarioAutenticado ator) {
         if (!ator.eh(Perfil.MASTER)) {
             throw new AccessDeniedException("Só o MASTER aprova ou recusa descontos acima do limite");
         }
@@ -159,8 +163,11 @@ public class OrcamentoService {
         o.item(itemId).decidirDesconto(aprovado, texto(resposta), ator.id(), agora());
         orcamentoRepository.flush();
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), aprovado ? AcaoAuditoria.DESCONTO_APROVADO : AcaoAuditoria.DESCONTO_RECUSADO, ENTIDADE,
-                id.toString(), "item " + itemId));
+                ator.id(),
+                aprovado ? AcaoAuditoria.DESCONTO_APROVADO : AcaoAuditoria.DESCONTO_RECUSADO,
+                ENTIDADE,
+                id.toString(),
+                "item " + itemId));
         eventos.publishEvent(new DescontoDecidido(id, itemId));
         return resposta(o, ator);
     }
@@ -180,7 +187,8 @@ public class OrcamentoService {
         exigirRecepcao(ator);
         Orcamento o = orcamento(id);
         if (pagamentoRepository.existsByOrcamentoIdAndSituacaoIn(id, PagamentoService.ATIVOS)) {
-            throw new RegraNegocioException("O orçamento tem pagamento registrado: cancele ou estorne o pagamento antes.");
+            throw new RegraNegocioException(
+                    "O orçamento tem pagamento registrado: cancele ou estorne o pagamento antes.");
         }
         o.cancelar(motivo.trim(), ator.id(), agora());
         auditar(ator, AcaoAuditoria.ORCAMENTO_CANCELADO, o, motivo.trim());
@@ -205,7 +213,8 @@ public class OrcamentoService {
         CategoriaProcedimento categoria = categoriaService.ativa(p.categoriaId());
         Usuario profissional = disponibilidadeService.profissional(p.profissionalId());
         if (categoria.getAreaAtuacao() != profissional.getAreaAtuacao()) {
-            throw new RegraNegocioException("A categoria \"" + categoria.getNome() + "\" não é da área do profissional.");
+            throw new RegraNegocioException(
+                    "A categoria \"" + categoria.getNome() + "\" não é da área do profissional.");
         }
         TipoDesconto tipo = p.descontoTipo();
         if (tipo != null && (p.desconto() == null || p.desconto().signum() == 0)) {
@@ -216,7 +225,8 @@ public class OrcamentoService {
             throw new RegraNegocioException("Informe o motivo do desconto.");
         }
         var geral = configuracaoFinanceira.geralVigente();
-        BigDecimal percentualProfissional = configuracaoFinanceira.repasseVigente(categoria.getId(), hoje())
+        BigDecimal percentualProfissional = configuracaoFinanceira
+                .repasseVigente(categoria.getId(), hoje())
                 .map(ConfiguracaoRepasse::getPercentualProfissional)
                 .orElse(null);
         CalculoDesconto.Resultado r = CalculoDesconto.calcular(
@@ -231,11 +241,17 @@ public class OrcamentoService {
             situacao = ator.eh(Perfil.MASTER) ? SituacaoDesconto.APROVADO : SituacaoDesconto.AGUARDANDO_APROVACAO;
         }
         return new ItemOrcamento.Dados(
-                categoria.getId(), texto(p.descricao()), profissional.getId(),
-                p.valorProcedimento().setScale(2, java.math.RoundingMode.HALF_EVEN), tipo,
+                categoria.getId(),
+                texto(p.descricao()),
+                profissional.getId(),
+                p.valorProcedimento().setScale(2, java.math.RoundingMode.HALF_EVEN),
+                tipo,
                 tipo == TipoDesconto.PERCENTUAL ? p.desconto().setScale(4, java.math.RoundingMode.HALF_EVEN) : null,
                 tipo == TipoDesconto.VALOR ? p.desconto().setScale(2, java.math.RoundingMode.HALF_EVEN) : null,
-                r.valorDesconto(), r.valorFinal(), tipo == null ? null : motivo, situacao,
+                r.valorDesconto(),
+                r.valorFinal(),
+                tipo == null ? null : motivo,
+                situacao,
                 tipo == null ? null : ator.id());
     }
 
@@ -265,50 +281,89 @@ public class OrcamentoService {
             });
         });
         usuarios.remove(null);
-        Map<UUID, String> nomes = porId(usuarioRepository.findAllById(usuarios), Usuario::getId, Usuario::getNomeCompleto);
-        Map<UUID, String> nomesCategoria =
-                porId(categoriaRepository.findAllById(categorias), CategoriaProcedimento::getId, CategoriaProcedimento::getNome);
+        Map<UUID, String> nomes =
+                porId(usuarioRepository.findAllById(usuarios), Usuario::getId, Usuario::getNomeCompleto);
+        Map<UUID, String> nomesCategoria = porId(
+                categoriaRepository.findAllById(categorias),
+                CategoriaProcedimento::getId,
+                CategoriaProcedimento::getNome);
         Map<UUID, String> pacientes = porId(
-                pacienteRepository.findAllById(lista.stream().map(Orcamento::getPacienteId).collect(Collectors.toSet())),
-                Paciente::getId, Paciente::getNomeCompleto);
+                pacienteRepository.findAllById(
+                        lista.stream().map(Orcamento::getPacienteId).collect(Collectors.toSet())),
+                Paciente::getId,
+                Paciente::getNomeCompleto);
         LocalDate hoje = hoje();
         BigDecimal limite = configuracaoFinanceira.geralVigente().limiteDescontoPercentual();
         return lista.stream()
                 .map(o -> new OrcamentoResponse(
-                        o.getId(), o.getPacienteId(), pacientes.get(o.getPacienteId()), o.getSituacao(), o.getObservacao(),
+                        o.getId(),
+                        o.getPacienteId(),
+                        pacientes.get(o.getPacienteId()),
+                        o.getSituacao(),
+                        o.getObservacao(),
                         o.getItens().stream()
                                 .map(i -> item(i, nomes, nomesCategoria, master, hoje, limite))
                                 .toList(),
-                        o.totalProcedimentos(), o.totalDescontos(), o.totalFinal(),
-                        o.getItens().stream().anyMatch(i -> i.getDescontoSituacao() == SituacaoDesconto.AGUARDANDO_APROVACAO),
-                        nomes.get(o.getCriadoPor()), o.getCriadoEm(), o.getFechadoEm(), o.getCanceladoEm(),
+                        o.totalProcedimentos(),
+                        o.totalDescontos(),
+                        o.totalFinal(),
+                        o.getItens().stream()
+                                .anyMatch(i -> i.getDescontoSituacao() == SituacaoDesconto.AGUARDANDO_APROVACAO),
+                        nomes.get(o.getCriadoPor()),
+                        o.getCriadoEm(),
+                        o.getFechadoEm(),
+                        o.getCanceladoEm(),
                         o.getMotivoCancelamento()))
                 .toList();
     }
 
     private OrcamentoResponse.Item item(
-            ItemOrcamento i, Map<UUID, String> nomes, Map<UUID, String> categorias, boolean master, LocalDate hoje,
+            ItemOrcamento i,
+            Map<UUID, String> nomes,
+            Map<UUID, String> categorias,
+            boolean master,
+            LocalDate hoje,
             BigDecimal limite) {
         BigDecimal parteProfissional = null;
         BigDecimal parteClinica = null;
-        BigDecimal efetivo = i.getValorDesconto().multiply(new BigDecimal("100"))
+        BigDecimal efetivo = i.getValorDesconto()
+                .multiply(new BigDecimal("100"))
                 .divide(i.getValorProcedimento(), 4, java.math.RoundingMode.HALF_EVEN);
         if (master) {
             var repasse = configuracaoFinanceira.repasseVigente(i.getCategoriaId(), hoje);
             if (repasse.isPresent()) {
                 var r = CalculoDesconto.calcular(
-                        i.getValorProcedimento(), i.getValorDesconto().signum() > 0 ? TipoDesconto.VALOR : null,
-                        i.getValorDesconto(), limite, repasse.get().getPercentualProfissional());
+                        i.getValorProcedimento(),
+                        i.getValorDesconto().signum() > 0 ? TipoDesconto.VALOR : null,
+                        i.getValorDesconto(),
+                        limite,
+                        repasse.get().getPercentualProfissional());
                 parteProfissional = r.parteProfissional();
                 parteClinica = r.parteClinica();
             }
         }
         return new OrcamentoResponse.Item(
-                i.getId(), i.getOrdem(), i.getCategoriaId(), categorias.get(i.getCategoriaId()), i.getDescricao(),
-                i.getProfissionalId(), nomes.get(i.getProfissionalId()), i.getValorProcedimento(), i.getDescontoTipo(),
-                i.getDescontoPercentual(), i.getDescontoInformado(), i.getValorDesconto(), i.getValorFinal(), efetivo,
-                i.getDescontoMotivo(), i.getDescontoSituacao(), nomes.get(i.getDescontoPedidoPor()),
-                nomes.get(i.getDescontoDecididoPor()), i.getDescontoResposta(), parteProfissional, parteClinica);
+                i.getId(),
+                i.getOrdem(),
+                i.getCategoriaId(),
+                categorias.get(i.getCategoriaId()),
+                i.getDescricao(),
+                i.getProfissionalId(),
+                nomes.get(i.getProfissionalId()),
+                i.getValorProcedimento(),
+                i.getDescontoTipo(),
+                i.getDescontoPercentual(),
+                i.getDescontoInformado(),
+                i.getValorDesconto(),
+                i.getValorFinal(),
+                efetivo,
+                i.getDescontoMotivo(),
+                i.getDescontoSituacao(),
+                nomes.get(i.getDescontoPedidoPor()),
+                nomes.get(i.getDescontoDecididoPor()),
+                i.getDescontoResposta(),
+                parteProfissional,
+                parteClinica);
     }
 
     private static <T> Map<UUID, String> porId(Collection<T> itens, Function<T, UUID> id, Function<T, String> nome) {
@@ -318,12 +373,14 @@ public class OrcamentoService {
     // --- apoio ---
 
     private Orcamento orcamento(UUID id) {
-        return orcamentoRepository.findById(id)
+        return orcamentoRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Orçamento não encontrado."));
     }
 
     private void auditar(UsuarioAutenticado ator, AcaoAuditoria acao, Orcamento o, String detalhe) {
-        auditoriaService.registrar(new RegistroAuditoria(ator.id(), acao, ENTIDADE, o.getId().toString(), detalhe));
+        auditoriaService.registrar(
+                new RegistroAuditoria(ator.id(), acao, ENTIDADE, o.getId().toString(), detalhe));
     }
 
     /** Recepção (ADMIN) e MASTER: quem cuida do cadastro do paciente cuida do orçamento. */

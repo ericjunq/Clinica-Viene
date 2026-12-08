@@ -1,28 +1,23 @@
 package br.com.clinicaviene.service;
 
+import br.com.clinicaviene.config.CadastroPublicoProperties;
+import br.com.clinicaviene.config.EnvioCodigoProperties;
+import br.com.clinicaviene.config.ProntuarioProperties;
 import br.com.clinicaviene.dto.AssinarFichaRequest;
 import br.com.clinicaviene.dto.AssinaturaColetada;
-import br.com.clinicaviene.dto.DecisaoConsentimentoDto;
-import br.com.clinicaviene.dto.EvidenciaAceiteDto;
-import br.com.clinicaviene.dto.FichaAssinadaResponse;
-import br.com.clinicaviene.dto.NovaFichaDto;
-import br.com.clinicaviene.dto.PerguntaAnamneseDto;
-import br.com.clinicaviene.dto.RespostaAnamneseDto;
-import br.com.clinicaviene.enums.OrigemAlteracao;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import br.com.clinicaviene.config.CadastroPublicoProperties;
-import br.com.clinicaviene.config.ProntuarioProperties;
-import br.com.clinicaviene.config.EnvioCodigoProperties;
 import br.com.clinicaviene.dto.CodigoCadastroEnviadoResponse;
 import br.com.clinicaviene.dto.ConviteAbertoResponse;
 import br.com.clinicaviene.dto.DadosCadastroDto;
+import br.com.clinicaviene.dto.DecisaoConsentimentoDto;
 import br.com.clinicaviene.dto.DecisaoTermoRequest;
+import br.com.clinicaviene.dto.EvidenciaAceiteDto;
+import br.com.clinicaviene.dto.FichaAssinadaResponse;
 import br.com.clinicaviene.dto.FichaCadastroRequest;
 import br.com.clinicaviene.dto.FormularioCadastroResponse;
+import br.com.clinicaviene.dto.NovaFichaDto;
+import br.com.clinicaviene.dto.PerguntaAnamneseDto;
 import br.com.clinicaviene.dto.RegistroAuditoria;
+import br.com.clinicaviene.dto.RespostaAnamneseDto;
 import br.com.clinicaviene.dto.RevisaoCadastroResponse;
 import br.com.clinicaviene.dto.SessaoCadastroResponse;
 import br.com.clinicaviene.entity.ConviteCadastro;
@@ -32,6 +27,7 @@ import br.com.clinicaviene.entity.SessaoCadastro;
 import br.com.clinicaviene.entity.TermoVersao;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import br.com.clinicaviene.enums.ModoConvite;
+import br.com.clinicaviene.enums.OrigemAlteracao;
 import br.com.clinicaviene.enums.SituacaoConvite;
 import br.com.clinicaviene.exceptions.CodigoInvalidoException;
 import br.com.clinicaviene.exceptions.ConviteInvalidoException;
@@ -51,9 +47,13 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -118,9 +118,11 @@ public class CadastroPublicoService {
         Instant agora = agora();
         List<SessaoCadastro> recentes = recentes(convite, agora);
         if (!recentes.isEmpty()) {
-            Instant liberado = RegraReenvio.liberadoEm(recentes.size(), recentes.getLast().getCodigoEnviadoEm(), regrasCodigo);
+            Instant liberado =
+                    RegraReenvio.liberadoEm(recentes.size(), recentes.getLast().getCodigoEnviadoEm(), regrasCodigo);
             if (agora.isBefore(liberado)) {
-                throw new MuitasTentativasException(Duration.between(agora, liberado).toSeconds());
+                throw new MuitasTentativasException(
+                        Duration.between(agora, liberado).toSeconds());
             }
         }
         Paciente paciente = paciente(convite);
@@ -133,12 +135,14 @@ public class CadastroPublicoService {
                 email,
                 "Viene Odontologia & Saúde — código para seu cadastro",
                 "Seu código para continuar o cadastro é: " + codigo + "\n\n"
-                        + "Ele vale por " + regrasCodigo.validade().toMinutes() + " minutos. Não compartilhe este código.\n"
+                        + "Ele vale por " + regrasCodigo.validade().toMinutes()
+                        + " minutos. Não compartilhe este código.\n"
                         + "Se você não pediu, ignore esta mensagem e avise a clínica.\n");
-        auditoriaService.registrar(
-                RegistroAuditoria.sobre(null, AcaoAuditoria.CADASTRO_CODIGO_ENVIADO, ENTIDADE, convite.getPacienteId()));
+        auditoriaService.registrar(RegistroAuditoria.sobre(
+                null, AcaoAuditoria.CADASTRO_CODIGO_ENVIADO, ENTIDADE, convite.getPacienteId()));
         return new CodigoCadastroEnviadoResponse(
-                ConviteService.mascararEmail(email), RegraReenvio.liberadoEm(recentes.size() + 1, agora, regrasCodigo),
+                ConviteService.mascararEmail(email),
+                RegraReenvio.liberadoEm(recentes.size() + 1, agora, regrasCodigo),
                 expiraEm);
     }
 
@@ -159,8 +163,8 @@ public class CadastroPublicoService {
         }
         if (codigo == null || !iguais(TokenUtils.sha256(codigo.trim()), atual.getCodigoHash())) {
             atual.registrarFalhaCodigo();
-            auditoriaService.registrar(
-                    RegistroAuditoria.sobre(null, AcaoAuditoria.CADASTRO_CODIGO_INCORRETO, ENTIDADE, convite.getPacienteId()));
+            auditoriaService.registrar(RegistroAuditoria.sobre(
+                    null, AcaoAuditoria.CADASTRO_CODIGO_INCORRETO, ENTIDADE, convite.getPacienteId()));
             throw new CodigoInvalidoException();
         }
         String sessao = TokenUtils.gerar();
@@ -184,8 +188,8 @@ public class CadastroPublicoService {
         Instant expiraEm = agora.plus(propriedades.validadeSessao());
         sessaoCadastroRepository.save(SessaoCadastro.confirmadaNoQuiosque(
                 convite.getId(), TokenUtils.sha256(sessao), expiraEm, ip, dispositivo, agora));
-        auditoriaService.registrar(
-                RegistroAuditoria.sobre(null, AcaoAuditoria.CADASTRO_QUIOSQUE_INICIADO, ENTIDADE, convite.getPacienteId()));
+        auditoriaService.registrar(RegistroAuditoria.sobre(
+                null, AcaoAuditoria.CADASTRO_QUIOSQUE_INICIADO, ENTIDADE, convite.getPacienteId()));
         return new SessaoCadastroResponse(sessao, expiraEm);
     }
 
@@ -199,17 +203,21 @@ public class CadastroPublicoService {
                 .map(t -> new FormularioCadastroResponse.Termo(
                         t.getId(), t.getTipo(), t.getTipo().obrigatorio(), t.getVersao(), t.getTitulo(), t.getTexto()))
                 .toList();
-        auditoriaService.registrar(
-                RegistroAuditoria.sobre(null, AcaoAuditoria.CADASTRO_FORMULARIO_LIDO, ENTIDADE, convite.getPacienteId()));
+        auditoriaService.registrar(RegistroAuditoria.sobre(
+                null, AcaoAuditoria.CADASTRO_FORMULARIO_LIDO, ENTIDADE, convite.getPacienteId()));
         return new FormularioCadastroResponse(
                 convite.getModo(),
                 menor(dados),
                 dados,
                 new FormularioCadastroResponse.Anamnese(
-                        modelo.getId(), modelo.getTitulo(), modelo.getVersao(), modeloAnamneseService.perguntas(modelo)),
+                        modelo.getId(),
+                        modelo.getTitulo(),
+                        modelo.getVersao(),
+                        modeloAnamneseService.perguntas(modelo)),
                 termos,
                 new FormularioCadastroResponse.Validade(
-                        prontuario.validadeFichaMeses(), prontuario.opcoesValidadeFicha(),
+                        prontuario.validadeFichaMeses(),
+                        prontuario.opcoesValidadeFicha(),
                         FichaAnamneseService.cienciaValidade(prontuario.validadeFichaMeses(), null)));
     }
 
@@ -224,7 +232,8 @@ public class CadastroPublicoService {
 
         ModeloAnamnese modelo = modeloVigente(convite);
         if (!modelo.getId().equals(ficha.modeloAnamneseId())) {
-            throw new RegraNegocioException("A ficha de saúde foi atualizada pela clínica. Recarregue a página para continuar.");
+            throw new RegraNegocioException(
+                    "A ficha de saúde foi atualizada pela clínica. Recarregue a página para continuar.");
         }
         RespostasAnamneseValidator.validar(modeloAnamneseService.perguntas(modelo), ficha.respostas());
 
@@ -257,7 +266,8 @@ public class CadastroPublicoService {
         DadosCadastroDto dados = pacienteService.validarFicha(pacienteId, ficha.dados());
         ModeloAnamnese modelo = modeloVigente(convite);
         if (!modelo.getId().equals(ficha.modeloAnamneseId())) {
-            throw new RegraNegocioException("A ficha de saúde foi atualizada pela clínica. Recarregue a página para continuar.");
+            throw new RegraNegocioException(
+                    "A ficha de saúde foi atualizada pela clínica. Recarregue a página para continuar.");
         }
         List<PerguntaAnamneseDto> perguntas = modeloAnamneseService.perguntas(modelo);
         Map<String, RespostaAnamneseDto> respostas = ficha.respostas() == null ? Map.of() : ficha.respostas();
@@ -279,7 +289,9 @@ public class CadastroPublicoService {
         pacienteService.aplicarFicha(pacienteId, dados, origem);
         consentimentoService.registrarDecisoes(
                 pacienteId,
-                termos.stream().map(t -> new DecisaoConsentimentoDto(t.getTipo(), aceitos.contains(t.getId()))).toList(),
+                termos.stream()
+                        .map(t -> new DecisaoConsentimentoDto(t.getTipo(), aceitos.contains(t.getId())))
+                        .toList(),
                 new EvidenciaAceiteDto(origem, peloResponsavel, ip, dispositivo, null));
 
         SessaoCadastro sessao = valida.sessao();
@@ -291,7 +303,8 @@ public class CadastroPublicoService {
         evidencias.put("sessao", sessao.getId().toString());
         evidencias.put("identidadeConfirmadaEm", sessao.getConfirmadaEm().toString());
         if (convite.getDocumentoConferidoPor() != null) {
-            evidencias.put("documentoConferidoPor", convite.getDocumentoConferidoPor().toString());
+            evidencias.put(
+                    "documentoConferidoPor", convite.getDocumentoConferidoPor().toString());
         }
         FichaAssinadaResponse assinada = fichaAnamneseService.registrar(new NovaFichaDto(
                 pacienteId,
@@ -327,7 +340,8 @@ public class CadastroPublicoService {
             return prontuario.validadeFichaMeses();
         }
         if (!prontuario.opcoesValidadeFicha().contains(meses)) {
-            throw new RegraNegocioException("Escolha uma validade de até " + prontuario.validadeFichaMeses() + " meses.");
+            throw new RegraNegocioException(
+                    "Escolha uma validade de até " + prontuario.validadeFichaMeses() + " meses.");
         }
         return meses;
     }
@@ -352,7 +366,8 @@ public class CadastroPublicoService {
             }
         }
         if (!recebidos.equals(esperados)) {
-            throw new RegraNegocioException("Os termos foram atualizados pela clínica. Recarregue a página para continuar.");
+            throw new RegraNegocioException(
+                    "Os termos foram atualizados pela clínica. Recarregue a página para continuar.");
         }
         Set<UUID> aceitos = decisoes.stream()
                 .filter(DecisaoTermoRequest::aceitou)
@@ -360,7 +375,8 @@ public class CadastroPublicoService {
                 .collect(Collectors.toSet());
         for (TermoVersao termo : vigentes) {
             if (termo.getTipo().obrigatorio() && !aceitos.contains(termo.getId())) {
-                throw new RegraNegocioException("É preciso ler e aceitar a política de privacidade para concluir o cadastro.");
+                throw new RegraNegocioException(
+                        "É preciso ler e aceitar a política de privacidade para concluir o cadastro.");
             }
         }
     }
@@ -384,7 +400,8 @@ public class CadastroPublicoService {
         ConviteCadastro convite = conviteCadastroRepository
                 .findByTokenHash(TokenUtils.sha256(token))
                 .filter(c -> c.getId().equals(sessao.getConviteId()))
-                .filter(c -> c.situacao(agora) != SituacaoConvite.USADO && c.situacao(agora) != SituacaoConvite.CANCELADO)
+                .filter(c ->
+                        c.situacao(agora) != SituacaoConvite.USADO && c.situacao(agora) != SituacaoConvite.CANCELADO)
                 .orElseThrow(SessaoCadastroInvalidaException::new);
         return new SessaoValida(convite, sessao);
     }
@@ -392,14 +409,15 @@ public class CadastroPublicoService {
     private ModeloAnamnese modeloVigente(ConviteCadastro convite) {
         return modeloAnamneseService
                 .vigente(convite.getAreaAtuacao())
-                .orElseThrow(() -> new RegraNegocioException(
-                        "A clínica ainda não publicou a ficha de saúde. Avise a recepção."));
+                .orElseThrow(() ->
+                        new RegraNegocioException("A clínica ainda não publicou a ficha de saúde. Avise a recepção."));
     }
 
     private List<TermoVersao> termosVigentes() {
         List<TermoVersao> vigentes = termoService.vigentes();
         if (vigentes.stream().noneMatch(t -> t.getTipo().obrigatorio())) {
-            throw new RegraNegocioException("A clínica ainda não publicou a política de privacidade. Avise a recepção.");
+            throw new RegraNegocioException(
+                    "A clínica ainda não publicou a política de privacidade. Avise a recepção.");
         }
         return vigentes;
     }

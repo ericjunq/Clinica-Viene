@@ -33,7 +33,8 @@ public class ArmazenamentoService {
 
     public byte[] ler(String chave) {
         return cifrador.decifrarBytes(
-                s3Client.getObjectAsBytes(r -> r.bucket(propriedades.bucket()).key(chave)).asByteArray());
+                s3Client.getObjectAsBytes(r -> r.bucket(propriedades.bucket()).key(chave))
+                        .asByteArray());
     }
 
     /** Em dev/teste cria o bucket na primeira gravação (o storage pode subir depois do backend). */

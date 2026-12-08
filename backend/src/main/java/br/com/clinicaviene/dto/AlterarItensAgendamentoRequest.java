@@ -8,4 +8,5 @@ import java.util.List;
 
 /** Troca itens e observação de uma consulta ainda não atendida. */
 public record AlterarItensAgendamentoRequest(
-        @NotEmpty @Size(max = 10) List<@Valid @NotNull ItemAgendamentoRequest> itens, @Size(max = 500) String observacao) {}
+        @NotEmpty @Size(max = 10) List<@Valid @NotNull ItemAgendamentoRequest> itens,
+        @Size(max = 500) String observacao) {}

@@ -25,9 +25,15 @@ class StompAutenticacaoInterceptorTest {
             null);
 
     private static JwtAuthenticationToken usuario(String perfil) {
-        Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject("u1").issuedAt(Instant.now()).build();
+        Jwt jwt = Jwt.withTokenValue("t")
+                .header("alg", "none")
+                .subject("u1")
+                .issuedAt(Instant.now())
+                .build();
         return new JwtAuthenticationToken(
-                jwt, List.of(new SimpleGrantedAuthority("ROLE_" + perfil), new SimpleGrantedAuthority("SESSAO_COMPLETA")), "u1");
+                jwt,
+                List.of(new SimpleGrantedAuthority("ROLE_" + perfil), new SimpleGrantedAuthority("SESSAO_COMPLETA")),
+                "u1");
     }
 
     private static Message<byte[]> quadro(StompCommand comando, String destino, JwtAuthenticationToken quem) {
@@ -50,12 +56,14 @@ class StompAutenticacaoInterceptorTest {
 
     @Test
     void recusaDevNaAgendaOutrosDestinosEnvioESemUsuario() {
-        assertThatThrownBy(() -> interceptor.preSend(quadro(StompCommand.SUBSCRIBE, "/topic/agenda", usuario("DEV")), null))
+        assertThatThrownBy(() ->
+                        interceptor.preSend(quadro(StompCommand.SUBSCRIBE, "/topic/agenda", usuario("DEV")), null))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> interceptor.preSend(
                         quadro(StompCommand.SUBSCRIBE, "/user/outro-id/queue/avisos", usuario("ADMIN")), null))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> interceptor.preSend(quadro(StompCommand.SEND, "/app/qualquer", usuario("ADMIN")), null))
+        assertThatThrownBy(
+                        () -> interceptor.preSend(quadro(StompCommand.SEND, "/app/qualquer", usuario("ADMIN")), null))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> interceptor.preSend(quadro(StompCommand.SUBSCRIBE, "/topic/agenda", null), null))
                 .isInstanceOf(AccessDeniedException.class);

@@ -52,9 +52,11 @@ class CalculadoraPagamentoTest {
 
     @Test
     void valorFixoEntraNaConta() {
-        Resultado liquido = CalculadoraPagamento.calcular(d("1000"), d("3.15"), d("0.50"), 1, ModoCalculo.GARANTIR_LIQUIDO);
+        Resultado liquido =
+                CalculadoraPagamento.calcular(d("1000"), d("3.15"), d("0.50"), 1, ModoCalculo.GARANTIR_LIQUIDO);
         assertThat(liquido.valorCobrado()).isEqualTo(d("1033.04"));
-        Resultado simples = CalculadoraPagamento.calcular(d("1000"), d("3.15"), d("0.50"), 1, ModoCalculo.ACRESCIMO_SIMPLES);
+        Resultado simples =
+                CalculadoraPagamento.calcular(d("1000"), d("3.15"), d("0.50"), 1, ModoCalculo.ACRESCIMO_SIMPLES);
         assertThat(simples.valorCobrado()).isEqualTo(d("1032.00"));
     }
 
@@ -103,13 +105,15 @@ class CalculadoraPagamentoTest {
 
     @Test
     void recusaEntradasInvalidas() {
-        assertThatThrownBy(() -> CalculadoraPagamento.calcular(d("100"), d("100"), ZERO, 1, ModoCalculo.GARANTIR_LIQUIDO))
+        assertThatThrownBy(
+                        () -> CalculadoraPagamento.calcular(d("100"), d("100"), ZERO, 1, ModoCalculo.GARANTIR_LIQUIDO))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> CalculadoraPagamento.calcular(d("-1"), ZERO, ZERO, 1, ModoCalculo.GARANTIR_LIQUIDO))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> CalculadoraPagamento.calcular(d("100"), ZERO, ZERO, 0, ModoCalculo.GARANTIR_LIQUIDO))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> CalculadoraPagamento.carne(d("100"), ZERO, ZERO, 2, ModoCalculo.GARANTIR_LIQUIDO, d("-1")))
+        assertThatThrownBy(() ->
+                        CalculadoraPagamento.carne(d("100"), ZERO, ZERO, 2, ModoCalculo.GARANTIR_LIQUIDO, d("-1")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

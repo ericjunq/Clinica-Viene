@@ -8,10 +8,10 @@ import static org.hamcrest.Matchers.startsWith;
 
 import br.com.clinicaviene.CpfsFicticios;
 import br.com.clinicaviene.FichasDeTeste;
+import br.com.clinicaviene.TestcontainersConfiguration;
 import br.com.clinicaviene.dto.AssinarFichaRequest;
 import br.com.clinicaviene.dto.AssinaturaRequest;
 import br.com.clinicaviene.dto.FormularioCadastroResponse;
-import br.com.clinicaviene.TestcontainersConfiguration;
 import br.com.clinicaviene.dto.NovoPacienteRequest;
 import br.com.clinicaviene.dto.NovoUsuarioDto;
 import br.com.clinicaviene.dto.PerguntaAnamneseDto;
@@ -158,8 +158,16 @@ class CadastroPublicoControllerIT {
 
     @Test
     void errosDoFluxoPublico() {
-        given().port(porta).get(BASE).then().statusCode(404).body("detail", startsWith("Este link de cadastro é inválido"));
-        given().port(porta).header("X-Convite-Cadastro", "falso").post(BASE + "/quiosque").then().statusCode(404);
+        given().port(porta)
+                .get(BASE)
+                .then()
+                .statusCode(404)
+                .body("detail", startsWith("Este link de cadastro é inválido"));
+        given().port(porta)
+                .header("X-Convite-Cadastro", "falso")
+                .post(BASE + "/quiosque")
+                .then()
+                .statusCode(404);
 
         String convite = convite(ModoConvite.QUIOSQUE);
         given().port(porta)
@@ -183,7 +191,11 @@ class CadastroPublicoControllerIT {
                 .post(BASE + "/codigo/confirmar")
                 .then()
                 .statusCode(401);
-        given().port(porta).header("X-Convite-Cadastro", link).post(BASE + "/quiosque").then().statusCode(422);
+        given().port(porta)
+                .header("X-Convite-Cadastro", link)
+                .post(BASE + "/quiosque")
+                .then()
+                .statusCode(422);
     }
 
     @Test
@@ -201,7 +213,8 @@ class CadastroPublicoControllerIT {
         FormularioCadastroResponse formulario = cadastroPublicoService.formulario(convite, sessao);
         String corpo = jsonMapper.writeValueAsString(new AssinarFichaRequest(
                 FichasDeTeste.completa(formulario, null),
-                new AssinaturaRequest(MetodoAssinatura.NOME_DIGITADO, null, formulario.dados().nomeCompleto()),
+                new AssinaturaRequest(
+                        MetodoAssinatura.NOME_DIGITADO, null, formulario.dados().nomeCompleto()),
                 true));
 
         given().port(porta)
@@ -253,7 +266,8 @@ class CadastroPublicoControllerIT {
     private static String ultimoEmail(String email) throws Exception {
         MimeMessage ultima = null;
         for (MimeMessage m : GREENMAIL.getReceivedMessages()) {
-            if (java.util.Arrays.stream(m.getAllRecipients()).anyMatch(a -> a.toString().contains(email))) {
+            if (java.util.Arrays.stream(m.getAllRecipients())
+                    .anyMatch(a -> a.toString().contains(email))) {
                 ultima = m;
             }
         }
@@ -269,18 +283,35 @@ class CadastroPublicoControllerIT {
         UUID paciente = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Rita Publico " + UUID.randomUUID(), cpf, LocalDate.of(1985, 7, 1), email, null, null,
-                                null, null, false),
+                                "Rita Publico " + UUID.randomUUID(),
+                                cpf,
+                                LocalDate.of(1985, 7, 1),
+                                email,
+                                null,
+                                null,
+                                null,
+                                null,
+                                false),
                         recepcao)
                 .getId();
-        String link = conviteService.criar(paciente, modo, AreaAtuacao.ODONTOLOGIA, false, modo == ModoConvite.QUIOSQUE, recepcao).link();
+        String link = conviteService
+                .criar(paciente, modo, AreaAtuacao.ODONTOLOGIA, false, modo == ModoConvite.QUIOSQUE, recepcao)
+                .link();
         return link.substring(link.lastIndexOf('#') + 1);
     }
 
     private UsuarioAutenticado usuario(Perfil perfil) {
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil, CpfsFicticios.gerar(), "u." + UUID.randomUUID() + "@exemplo.com", null, perfil, null,
-                null, null, null, "Senha#Provisoria1");
+                "Usuário " + perfil,
+                CpfsFicticios.gerar(),
+                "u." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
+                null,
+                null,
+                null,
+                null,
+                "Senha#Provisoria1");
         Usuario u = usuarioRepository.saveAndFlush(
                 new Usuario(dados, cpfHasher.calcular(dados.cpf()), "hash", null, Instant.now()));
         return new UsuarioAutenticado(u.getId(), u.getPerfil());

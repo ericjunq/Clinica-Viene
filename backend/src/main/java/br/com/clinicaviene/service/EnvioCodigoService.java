@@ -54,14 +54,19 @@ public class EnvioCodigoService {
         if (!recentes.isEmpty()) {
             Instant liberadoEm = liberadoEm(recentes.size(), recentes.getLast().getEnviadoEm());
             if (agora.isBefore(liberadoEm)) {
-                throw new MuitasTentativasException(Duration.between(agora, liberadoEm).toSeconds());
+                throw new MuitasTentativasException(
+                        Duration.between(agora, liberadoEm).toSeconds());
             }
         }
         recentes.forEach(anterior -> anterior.invalidar(agora));
 
         String codigo = String.format("%06d", ALEATORIO.nextInt(1_000_000));
         envioCodigoRepository.save(new EnvioCodigo(
-                usuario.getId(), finalidade, TokenUtils.sha256(codigo), agora, agora.plus(envioCodigoProperties.validade())));
+                usuario.getId(),
+                finalidade,
+                TokenUtils.sha256(codigo),
+                agora,
+                agora.plus(envioCodigoProperties.validade())));
         emailService.enviar(usuario.getEmail(), assunto(finalidade), texto(finalidade, codigo));
         return liberadoEm(recentes.size() + 1, agora);
     }
@@ -112,7 +117,8 @@ public class EnvioCodigoService {
             case RECUPERACAO_SENHA -> "para redefinir a sua senha";
         };
         return "Seu código " + uso + " é: " + codigo + "\n\n"
-                + "Ele vale por " + envioCodigoProperties.validade().toMinutes() + " minutos e só pode ser usado uma vez.\n"
+                + "Ele vale por " + envioCodigoProperties.validade().toMinutes()
+                + " minutos e só pode ser usado uma vez.\n"
                 + "Se não foi você quem pediu, ignore este e-mail e avise a clínica.\n";
     }
 

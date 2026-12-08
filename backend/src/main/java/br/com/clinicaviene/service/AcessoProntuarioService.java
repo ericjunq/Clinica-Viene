@@ -103,9 +103,18 @@ public class AcessoProntuarioService {
         paciente(pacienteId);
         Usuario profissional = profissional(ator);
         boolean vinculado = vinculoService.temVinculoAtivo(pacienteId, ator.id());
-        Instant emergenciaAte = emergenciaVigente(pacienteId, ator.id()).map(AcessoEmergencia::getFim).orElse(null);
-        boolean permitida = configuracaoService.vigente(profissional.getAreaAtuacao()).campos().emergenciaPermitida();
-        return new AcessoClinicoResponse(vinculado, emergenciaAte, permitida, propriedades.duracaoEmergencia().toHours());
+        Instant emergenciaAte = emergenciaVigente(pacienteId, ator.id())
+                .map(AcessoEmergencia::getFim)
+                .orElse(null);
+        boolean permitida = configuracaoService
+                .vigente(profissional.getAreaAtuacao())
+                .campos()
+                .emergenciaPermitida();
+        return new AcessoClinicoResponse(
+                vinculado,
+                emergenciaAte,
+                permitida,
+                propriedades.duracaoEmergencia().toHours());
     }
 
     /**
@@ -125,7 +134,8 @@ public class AcessoProntuarioService {
         Paciente paciente = paciente(pacienteId);
         Usuario profissional = profissional(ator);
         if (vinculoService.temVinculoAtivo(pacienteId, ator.id())) {
-            throw new RegraNegocioException("Você já tem vínculo com este paciente: o acesso de emergência não é necessário.");
+            throw new RegraNegocioException(
+                    "Você já tem vínculo com este paciente: o acesso de emergência não é necessário.");
         }
         if (!configuracaoService.vigente(profissional.getAreaAtuacao()).campos().emergenciaPermitida()) {
             throw new RegraNegocioException("O acesso de emergência não está liberado para a sua área.");
@@ -136,8 +146,13 @@ public class AcessoProntuarioService {
         }
         Instant agora = agora();
         AcessoEmergencia acesso = acessoRepository.save(new AcessoEmergencia(
-                pacienteId, ator.id(), motivo, agora, agora.plus(propriedades.duracaoEmergencia()),
-                limitar(ip, 45), limitar(dispositivo, 300)));
+                pacienteId,
+                ator.id(),
+                motivo,
+                agora,
+                agora.plus(propriedades.duracaoEmergencia()),
+                limitar(ip, 45),
+                limitar(dispositivo, 300)));
         auditoriaService.registrar(RegistroAuditoria.sobre(
                 ator.id(), AcaoAuditoria.ACESSO_EMERGENCIA_ABERTO, "AcessoEmergencia", acesso.getId()));
         eventos.publishEvent(new AcessoEmergenciaAberto(acesso.getId()));
@@ -152,11 +167,14 @@ public class AcessoProntuarioService {
     @Transactional
     public List<AcessoEmergenciaResponse> listarParaMaster(UsuarioAutenticado ator) {
         exigirMaster(ator);
-        List<AcessoEmergencia> acessos = acessoRepository.findTop100ByInicioAfterOrderByInicioDesc(agora().minus(JANELA_LISTA));
-        Map<UUID, ConferenciaAcessoEmergencia> conferencias = conferenciaRepository
-                .findByAcessoIdIn(acessos.stream().map(AcessoEmergencia::getId).toList())
-                .stream()
-                .collect(Collectors.toMap(ConferenciaAcessoEmergencia::getAcessoId, c -> c));
+        List<AcessoEmergencia> acessos =
+                acessoRepository.findTop100ByInicioAfterOrderByInicioDesc(agora().minus(JANELA_LISTA));
+        Map<UUID, ConferenciaAcessoEmergencia> conferencias =
+                conferenciaRepository
+                        .findByAcessoIdIn(
+                                acessos.stream().map(AcessoEmergencia::getId).toList())
+                        .stream()
+                        .collect(Collectors.toMap(ConferenciaAcessoEmergencia::getAcessoId, c -> c));
         Set<UUID> usuarios = new HashSet<>();
         Set<UUID> pacientes = new HashSet<>();
         acessos.forEach(a -> {
@@ -170,7 +188,8 @@ public class AcessoProntuarioService {
                 .collect(Collectors.toMap(Paciente::getId, Paciente::getNomeCompleto, (a, b) -> a));
         auditoriaService.registrar(RegistroAuditoria.de(ator.id(), AcaoAuditoria.ACESSOS_EMERGENCIA_CONSULTADOS));
         return acessos.stream()
-                .map(a -> completa(a, nomesUsuarios, nomesPacientes.get(a.getPacienteId()), conferencias.get(a.getId())))
+                .map(a ->
+                        completa(a, nomesUsuarios, nomesPacientes.get(a.getPacienteId()), conferencias.get(a.getId())))
                 .toList();
     }
 
@@ -179,7 +198,8 @@ public class AcessoProntuarioService {
     public AcessoEmergenciaResponse conferir(
             UUID acessoId, SituacaoConferencia situacao, String comentario, UsuarioAutenticado ator) {
         exigirMaster(ator);
-        AcessoEmergencia acesso = acessoRepository.findById(acessoId)
+        AcessoEmergencia acesso = acessoRepository
+                .findById(acessoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Acesso de emergência não encontrado."));
         String texto = comentario == null || comentario.isBlank() ? null : comentario.strip();
         if (situacao == SituacaoConferencia.QUESTIONADO && texto == null) {
@@ -199,23 +219,39 @@ public class AcessoProntuarioService {
                 ator.id(), AcaoAuditoria.ACESSO_EMERGENCIA_CONFERIDO, "AcessoEmergencia", acessoId));
         Map<UUID, String> nomes = usuarioRepository.findAllById(Set.of(acesso.getProfissionalId(), ator.id())).stream()
                 .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
-        String paciente = pacienteRepository.findById(acesso.getPacienteId()).map(Paciente::getNomeCompleto).orElse(null);
+        String paciente = pacienteRepository
+                .findById(acesso.getPacienteId())
+                .map(Paciente::getNomeCompleto)
+                .orElse(null);
         return completa(acesso, nomes, paciente, c);
     }
 
     /** Resposta para quem abriu (sem justificativa, conferência nem usos). */
     private AcessoEmergenciaResponse resposta(AcessoEmergencia a, String profissionalNome, String pacienteNome) {
         return new AcessoEmergenciaResponse(
-                a.getId(), a.getPacienteId(), pacienteNome, a.getProfissionalId(), profissionalNome, a.getInicio(),
-                a.getFim(), a.vigente(agora()), null, null, List.of());
+                a.getId(),
+                a.getPacienteId(),
+                pacienteNome,
+                a.getProfissionalId(),
+                profissionalNome,
+                a.getInicio(),
+                a.getFim(),
+                a.vigente(agora()),
+                null,
+                null,
+                List.of());
     }
 
     /** Resposta completa, para o MASTER. */
     private AcessoEmergenciaResponse completa(
             AcessoEmergencia a, Map<UUID, String> nomes, String pacienteNome, ConferenciaAcessoEmergencia c) {
         List<AcessoEmergenciaResponse.Uso> usos = auditoriaService
-                .consultar(a.getProfissionalId(), AcaoAuditoria.ACESSO_EMERGENCIA_USADO, a.getPacienteId().toString(),
-                        a.getInicio(), a.getFim())
+                .consultar(
+                        a.getProfissionalId(),
+                        AcaoAuditoria.ACESSO_EMERGENCIA_USADO,
+                        a.getPacienteId().toString(),
+                        a.getInicio(),
+                        a.getFim())
                 .stream()
                 .map(l -> new AcessoEmergenciaResponse.Uso(
                         l.getOcorridoEm(), ROTULO_RECURSO.getOrDefault(l.getEntidade(), "Prontuário")))
@@ -225,8 +261,17 @@ public class AcessoProntuarioService {
                 : new AcessoEmergenciaResponse.Conferencia(
                         c.getSituacao(), c.getComentario(), nomes.get(c.getConferidoPor()), c.getConferidoEm());
         return new AcessoEmergenciaResponse(
-                a.getId(), a.getPacienteId(), pacienteNome, a.getProfissionalId(), nomes.get(a.getProfissionalId()),
-                a.getInicio(), a.getFim(), a.vigente(agora()), a.getJustificativa(), conferencia, usos);
+                a.getId(),
+                a.getPacienteId(),
+                pacienteNome,
+                a.getProfissionalId(),
+                nomes.get(a.getProfissionalId()),
+                a.getInicio(),
+                a.getFim(),
+                a.vigente(agora()),
+                a.getJustificativa(),
+                conferencia,
+                usos);
     }
 
     private static void exigirMaster(UsuarioAutenticado ator) {
@@ -237,12 +282,14 @@ public class AcessoProntuarioService {
 
     private Optional<AcessoEmergencia> emergenciaVigente(UUID pacienteId, UUID profissionalId) {
         Instant agora = agora();
-        return acessoRepository.findFirstByPacienteIdAndProfissionalIdOrderByFimDesc(pacienteId, profissionalId)
+        return acessoRepository
+                .findFirstByPacienteIdAndProfissionalIdOrderByFimDesc(pacienteId, profissionalId)
                 .filter(a -> a.vigente(agora));
     }
 
     private Paciente paciente(UUID id) {
-        return pacienteRepository.findById(id)
+        return pacienteRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente não encontrado."));
     }
 

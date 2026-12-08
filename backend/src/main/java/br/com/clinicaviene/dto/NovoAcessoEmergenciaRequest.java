@@ -9,4 +9,4 @@ import jakarta.validation.constraints.Size;
  */
 public record NovoAcessoEmergenciaRequest(
         @NotBlank @Size(min = 20, max = 2_000, message = "Explique o motivo (de 20 a 2000 caracteres).")
-                String justificativa) {}
+        String justificativa) {}

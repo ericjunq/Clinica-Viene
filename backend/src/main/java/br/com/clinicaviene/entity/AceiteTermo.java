@@ -86,7 +86,8 @@ public class AceiteTermo {
         this.origem = origem;
         this.peloResponsavel = peloResponsavel;
         this.ip = ip;
-        this.dispositivo = dispositivo == null || dispositivo.length() <= 300 ? dispositivo : dispositivo.substring(0, 300);
+        this.dispositivo =
+                dispositivo == null || dispositivo.length() <= 300 ? dispositivo : dispositivo.substring(0, 300);
         this.registradoPor = registradoPor;
         this.justificativa = justificativa;
         this.registradoEm = agora;

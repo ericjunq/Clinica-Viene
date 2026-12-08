@@ -40,7 +40,6 @@ public record AuthProperties(
 
     @Override
     public String toString() {
-        return "AuthProperties[duracaoTokenAcesso=" + duracaoTokenAcesso + ", duracaoSessao="
-                + duracaoSessao + "]";
+        return "AuthProperties[duracaoTokenAcesso=" + duracaoTokenAcesso + ", duracaoSessao=" + duracaoSessao + "]";
     }
 }

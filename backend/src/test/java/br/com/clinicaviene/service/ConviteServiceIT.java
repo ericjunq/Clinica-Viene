@@ -83,11 +83,12 @@ class ConviteServiceIT {
         assertThat(Duration.between(relogio.instant(), criado.expiraEm())).isEqualTo(Duration.ofHours(72));
         assertThat(criado.emailEnviadoPara()).isNull();
         // sem área escolhida, vale a padrão (D-101)
-        assertThat(conviteService.listar(paciente, recepcao).getFirst().getAreaAtuacao()).isEqualTo(AreaAtuacao.ODONTOLOGIA);
+        assertThat(conviteService.listar(paciente, recepcao).getFirst().getAreaAtuacao())
+                .isEqualTo(AreaAtuacao.ODONTOLOGIA);
         String token = token(criado);
         assertThat(conviteService.ativoPorToken(token).getPacienteId()).isEqualTo(paciente);
-        Integer comTokenPuro = jdbc.queryForObject(
-                "SELECT count(*) FROM convite_cadastro WHERE token_hash = ?", Integer.class, token);
+        Integer comTokenPuro =
+                jdbc.queryForObject("SELECT count(*) FROM convite_cadastro WHERE token_hash = ?", Integer.class, token);
         assertThat(comTokenPuro).isZero();
         assertThat(contarAuditoria("CONVITE_CRIADO", paciente)).isEqualTo(1);
 
@@ -107,7 +108,8 @@ class ConviteServiceIT {
         assertThatThrownBy(() -> conviteService.criar(paciente, ModoConvite.QUIOSQUE, null, true, true, recepcao))
                 .isInstanceOf(RegraNegocioException.class);
 
-        ConviteCriadoResponse criado = conviteService.criar(paciente, ModoConvite.QUIOSQUE, null, false, true, recepcao);
+        ConviteCriadoResponse criado =
+                conviteService.criar(paciente, ModoConvite.QUIOSQUE, null, false, true, recepcao);
         assertThat(Duration.between(relogio.instant(), criado.expiraEm())).isEqualTo(Duration.ofHours(2));
         UUID conferidoPor = jdbc.queryForObject(
                 "SELECT documento_conferido_por FROM convite_cadastro WHERE id = ?", UUID.class, criado.id());
@@ -125,16 +127,17 @@ class ConviteServiceIT {
         assertThatCode(() -> conviteService.ativoPorToken(token(segundo))).doesNotThrowAnyException();
 
         conviteService.cancelar(paciente, segundo.id(), recepcao);
-        assertThatThrownBy(() -> conviteService.ativoPorToken(token(segundo))).isInstanceOf(ConviteInvalidoException.class);
+        assertThatThrownBy(() -> conviteService.ativoPorToken(token(segundo)))
+                .isInstanceOf(ConviteInvalidoException.class);
         List<ConviteCadastro> convites = conviteService.listar(paciente, recepcao);
-        assertThat(convites).extracting(c -> c.situacao(relogio.instant()))
-                .containsOnly(SituacaoConvite.CANCELADO);
+        assertThat(convites).extracting(c -> c.situacao(relogio.instant())).containsOnly(SituacaoConvite.CANCELADO);
         assertThat(contarAuditoria("CONVITE_CANCELADO", paciente)).isEqualTo(1);
 
         assertThatThrownBy(() -> conviteService.cancelar(UUID.randomUUID(), segundo.id(), recepcao))
                 .isInstanceOf(ConviteInvalidoException.class);
         assertThatThrownBy(() -> conviteService.ativoPorToken("")).isInstanceOf(ConviteInvalidoException.class);
-        assertThatThrownBy(() -> conviteService.ativoPorToken("inexistente")).isInstanceOf(ConviteInvalidoException.class);
+        assertThatThrownBy(() -> conviteService.ativoPorToken("inexistente"))
+                .isInstanceOf(ConviteInvalidoException.class);
     }
 
     @Test
@@ -147,7 +150,9 @@ class ConviteServiceIT {
         assertThat(criado.emailEnviadoPara()).isEqualTo(email.charAt(0) + "***@exemplo.com");
         assertThat(Duration.between(relogio.instant(), criado.podeReenviarEm())).isEqualTo(Duration.ofMinutes(1));
         String corpo = GreenMailUtil.getBody(ultimaMensagem(email));
-        assertThat(corpo).contains(criado.link().substring(criado.link().lastIndexOf('#') + 1)).contains("72 horas");
+        assertThat(corpo)
+                .contains(criado.link().substring(criado.link().lastIndexOf('#') + 1))
+                .contains("72 horas");
         assertThat(contarAuditoria("CONVITE_ENVIADO_EMAIL", paciente)).isEqualTo(1);
 
         assertThatThrownBy(() -> conviteService.criar(paciente, ModoConvite.LINK, null, true, false, recepcao))
@@ -160,7 +165,8 @@ class ConviteServiceIT {
 
         relogio.avancar(Duration.ofMinutes(1));
         ConviteCriadoResponse reenviado = conviteService.criar(paciente, ModoConvite.LINK, null, true, false, recepcao);
-        assertThat(Duration.between(relogio.instant(), reenviado.podeReenviarEm())).isEqualTo(Duration.ofMinutes(2));
+        assertThat(Duration.between(relogio.instant(), reenviado.podeReenviarEm()))
+                .isEqualTo(Duration.ofMinutes(2));
     }
 
     @Test
@@ -170,11 +176,20 @@ class ConviteServiceIT {
         UUID crianca = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Criança Convite " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                                pacienteService.hoje().minusYears(8), null, "77999990000", null,
-                                new ResponsavelLegalDto("Mãe Convite", CpfsFicticios.gerar(), Parentesco.MAE, "77999991111",
+                                "Criança Convite " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                pacienteService.hoje().minusYears(8),
+                                null,
+                                "77999990000",
+                                null,
+                                new ResponsavelLegalDto(
+                                        "Mãe Convite",
+                                        CpfsFicticios.gerar(),
+                                        Parentesco.MAE,
+                                        "77999991111",
                                         emailResponsavel),
-                                null, false),
+                                null,
+                                false),
                         recepcao)
                 .getId();
         conviteService.criar(crianca, ModoConvite.LINK, null, true, false, recepcao);
@@ -183,8 +198,15 @@ class ConviteServiceIT {
         UUID semEmail = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Adulto Sem Email " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                                pacienteService.hoje().minusYears(40), null, "77999992222", null, null, null, false),
+                                "Adulto Sem Email " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                pacienteService.hoje().minusYears(40),
+                                null,
+                                "77999992222",
+                                null,
+                                null,
+                                null,
+                                false),
                         recepcao)
                 .getId();
         // sem e-mail não há como confirmar a identidade pelo link: só quiosque (D-100)
@@ -223,10 +245,16 @@ class ConviteServiceIT {
         return pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Paciente Convite " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                                pacienteService.hoje().minusYears(30), email, null,
-                                new EnderecoDto("45000-000", "Rua A", "1", null, "Centro", "Vitória da Conquista", "BA"),
-                                null, null, false),
+                                "Paciente Convite " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                pacienteService.hoje().minusYears(30),
+                                email,
+                                null,
+                                new EnderecoDto(
+                                        "45000-000", "Rua A", "1", null, "Centro", "Vitória da Conquista", "BA"),
+                                null,
+                                null,
+                                false),
                         recepcao)
                 .getId();
     }
@@ -234,7 +262,11 @@ class ConviteServiceIT {
     private UsuarioAutenticado usuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil, CpfsFicticios.gerar(), "u." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Usuário " + perfil,
+                CpfsFicticios.gerar(),
+                "u." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,
@@ -247,13 +279,17 @@ class ConviteServiceIT {
 
     private int contarAuditoria(String acao, UUID entidadeId) {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?", Integer.class, acao, entidadeId.toString());
+                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?",
+                Integer.class,
+                acao,
+                entidadeId.toString());
         return total == null ? 0 : total;
     }
 
     private static MimeMessage ultimaMensagem(String email) {
         return Arrays.stream(GREENMAIL.getReceivedMessages())
-                .filter(m -> Arrays.stream(destinatarios(m)).anyMatch(a -> a.toString().contains(email)))
+                .filter(m -> Arrays.stream(destinatarios(m))
+                        .anyMatch(a -> a.toString().contains(email)))
                 .reduce((primeira, segunda) -> segunda)
                 .orElseThrow(() -> new AssertionError("Nenhum e-mail para " + email));
     }

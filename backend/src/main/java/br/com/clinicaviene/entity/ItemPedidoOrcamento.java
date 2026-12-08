@@ -43,7 +43,12 @@ public class ItemPedidoOrcamento {
     private BigDecimal valorSugerido;
 
     public ItemPedidoOrcamento(
-            UUID pedidoId, short ordem, UUID categoriaId, String categoriaNome, String descricao, BigDecimal valorSugerido) {
+            UUID pedidoId,
+            short ordem,
+            UUID categoriaId,
+            String categoriaNome,
+            String descricao,
+            BigDecimal valorSugerido) {
         this.id = IdUtils.novoId();
         this.pedidoId = pedidoId;
         this.ordem = ordem;

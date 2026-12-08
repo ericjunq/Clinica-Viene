@@ -16,7 +16,8 @@ public interface PacienteRepository extends JpaRepository<Paciente, UUID> {
 
     boolean existsByCpfHash(String cpfHash);
 
-    @Query("select p from Paciente p where lower(p.nomeCompleto) like lower(concat('%', :nome, '%')) order by p.nomeCompleto")
+    @Query(
+            "select p from Paciente p where lower(p.nomeCompleto) like lower(concat('%', :nome, '%')) order by p.nomeCompleto")
     List<Paciente> buscarPorNome(@Param("nome") String nome, Pageable pagina);
 
     List<Paciente> findByDataNascimentoOrderByNomeCompleto(LocalDate dataNascimento, Pageable pagina);

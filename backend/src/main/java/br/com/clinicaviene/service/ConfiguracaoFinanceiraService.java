@@ -66,6 +66,7 @@ public class ConfiguracaoFinanceiraService {
     private static final String ENTIDADE = "ConfiguracaoFinanceira";
     /** Padrões enquanto ninguém salvou a configuração geral (D-126, D-038, D-036). */
     static final BigDecimal LIMITE_DESCONTO_PADRAO = new BigDecimal("10.0000");
+
     static final BigDecimal JUROS_CARNE_PADRAO = new BigDecimal("0.0000");
 
     private final ConfiguracaoTaxaRepository taxaRepository;
@@ -84,14 +85,27 @@ public class ConfiguracaoFinanceiraService {
     @Transactional(readOnly = true)
     public List<TaxaResponse> taxas(UsuarioAutenticado ator) {
         exigirLeitura(ator);
-        List<ConfiguracaoTaxa> todas = taxaRepository.findAllByOrderByFormaAscParcelasAscVigenciaInicioDescCriadoEmDesc();
-        Map<UUID, SituacaoVigencia> situacoes = situacoes(todas, t -> t.getForma() + ":" + t.getParcelas(),
-                ConfiguracaoTaxa::getVigenciaInicio, ConfiguracaoTaxa::getId);
-        Map<UUID, String> nomes = nomes(todas.stream().map(ConfiguracaoTaxa::getCriadoPor).collect(Collectors.toSet()));
+        List<ConfiguracaoTaxa> todas =
+                taxaRepository.findAllByOrderByFormaAscParcelasAscVigenciaInicioDescCriadoEmDesc();
+        Map<UUID, SituacaoVigencia> situacoes = situacoes(
+                todas,
+                t -> t.getForma() + ":" + t.getParcelas(),
+                ConfiguracaoTaxa::getVigenciaInicio,
+                ConfiguracaoTaxa::getId);
+        Map<UUID, String> nomes =
+                nomes(todas.stream().map(ConfiguracaoTaxa::getCriadoPor).collect(Collectors.toSet()));
         return todas.stream()
                 .map(t -> new TaxaResponse(
-                        t.getId(), t.getForma(), t.getParcelas(), t.getPercentual(), t.getValorFixo(), t.getProvedor(),
-                        t.getVigenciaInicio(), situacoes.get(t.getId()), nomes.get(t.getCriadoPor()), t.getCriadoEm()))
+                        t.getId(),
+                        t.getForma(),
+                        t.getParcelas(),
+                        t.getPercentual(),
+                        t.getValorFixo(),
+                        t.getProvedor(),
+                        t.getVigenciaInicio(),
+                        situacoes.get(t.getId()),
+                        nomes.get(t.getCriadoPor()),
+                        t.getCriadoEm()))
                 .toList();
     }
 
@@ -99,27 +113,43 @@ public class ConfiguracaoFinanceiraService {
     public TaxaResponse criarTaxa(NovaTaxaRequest pedido, UsuarioAutenticado ator) {
         exigirConfiguracao(ator);
         if (pedido.parcelas() < 1 || pedido.parcelas() > pedido.forma().maximoParcelas()) {
-            throw new RegraNegocioException(pedido.forma() == FormaPagamento.CREDITO
-                    ? "O crédito vai de 1 a 12 parcelas."
-                    : "Esta forma de pagamento não parcela pela operadora (use 1).");
+            throw new RegraNegocioException(
+                    pedido.forma() == FormaPagamento.CREDITO
+                            ? "O crédito vai de 1 a 12 parcelas."
+                            : "Esta forma de pagamento não parcela pela operadora (use 1).");
         }
         exigirVigenciaSemRetroagir(pedido.vigenciaInicio());
-        String provedor = pedido.provedor() == null || pedido.provedor().isBlank() ? null : pedido.provedor().trim();
+        String provedor = pedido.provedor() == null || pedido.provedor().isBlank()
+                ? null
+                : pedido.provedor().trim();
         ConfiguracaoTaxa t = taxaRepository.save(new ConfiguracaoTaxa(
-                pedido.forma(), pedido.parcelas(), pedido.percentual(),
-                pedido.valorFixo() == null ? BigDecimal.ZERO.setScale(2) : pedido.valorFixo(), provedor,
-                pedido.vigenciaInicio(), ator.id(), agora()));
+                pedido.forma(),
+                pedido.parcelas(),
+                pedido.percentual(),
+                pedido.valorFixo() == null ? BigDecimal.ZERO.setScale(2) : pedido.valorFixo(),
+                provedor,
+                pedido.vigenciaInicio(),
+                ator.id(),
+                agora()));
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.CONFIGURACAO_TAXA_CRIADA, ENTIDADE, t.getId().toString(),
+                ator.id(),
+                AcaoAuditoria.CONFIGURACAO_TAXA_CRIADA,
+                ENTIDADE,
+                t.getId().toString(),
                 t.getForma() + " " + t.getParcelas() + "x a partir de " + t.getVigenciaInicio()));
-        return taxas(ator).stream().filter(r -> r.id().equals(t.getId())).findFirst().orElseThrow();
+        return taxas(ator).stream()
+                .filter(r -> r.id().equals(t.getId()))
+                .findFirst()
+                .orElseThrow();
     }
 
     /** A taxa que vale numa data (para a calculadora e o snapshot do pagamento). */
     @Transactional(readOnly = true)
     public Optional<ConfiguracaoTaxa> taxaVigente(FormaPagamento forma, int parcelas, LocalDate data) {
         return taxaRepository.findAllByOrderByFormaAscParcelasAscVigenciaInicioDescCriadoEmDesc().stream()
-                .filter(t -> t.getForma() == forma && t.getParcelas() == parcelas && !t.getVigenciaInicio().isAfter(data))
+                .filter(t -> t.getForma() == forma
+                        && t.getParcelas() == parcelas
+                        && !t.getVigenciaInicio().isAfter(data))
                 .findFirst();
     }
 
@@ -140,20 +170,32 @@ public class ConfiguracaoFinanceiraService {
     public List<RepasseResponse> repasses(UsuarioAutenticado ator) {
         exigirConfiguracao(ator);
         List<ConfiguracaoRepasse> todos = repasseRepository.findAllByOrderByVigenciaInicioDescCriadoEmDesc();
-        Map<UUID, SituacaoVigencia> situacoes = situacoes(todos, r -> r.getCategoriaId().toString(),
-                ConfiguracaoRepasse::getVigenciaInicio, ConfiguracaoRepasse::getId);
+        Map<UUID, SituacaoVigencia> situacoes = situacoes(
+                todos,
+                r -> r.getCategoriaId().toString(),
+                ConfiguracaoRepasse::getVigenciaInicio,
+                ConfiguracaoRepasse::getId);
         Map<UUID, CategoriaProcedimento> categorias = categoriaRepository
-                .findAllById(todos.stream().map(ConfiguracaoRepasse::getCategoriaId).collect(Collectors.toSet()))
+                .findAllById(
+                        todos.stream().map(ConfiguracaoRepasse::getCategoriaId).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(CategoriaProcedimento::getId, Function.identity()));
-        Map<UUID, String> nomes = nomes(todos.stream().map(ConfiguracaoRepasse::getCriadoPor).collect(Collectors.toSet()));
+        Map<UUID, String> nomes =
+                nomes(todos.stream().map(ConfiguracaoRepasse::getCriadoPor).collect(Collectors.toSet()));
         return todos.stream()
                 .map(r -> {
                     CategoriaProcedimento c = categorias.get(r.getCategoriaId());
                     return new RepasseResponse(
-                            r.getId(), r.getCategoriaId(), c.getNome(), c.getAreaAtuacao(), r.getPercentualProfissional(),
-                            new BigDecimal("100").subtract(r.getPercentualProfissional()), r.getVigenciaInicio(),
-                            situacoes.get(r.getId()), nomes.get(r.getCriadoPor()), r.getCriadoEm());
+                            r.getId(),
+                            r.getCategoriaId(),
+                            c.getNome(),
+                            c.getAreaAtuacao(),
+                            r.getPercentualProfissional(),
+                            new BigDecimal("100").subtract(r.getPercentualProfissional()),
+                            r.getVigenciaInicio(),
+                            situacoes.get(r.getId()),
+                            nomes.get(r.getCriadoPor()),
+                            r.getCriadoEm());
                 })
                 .toList();
     }
@@ -168,9 +210,15 @@ public class ConfiguracaoFinanceiraService {
         ConfiguracaoRepasse r = repasseRepository.save(new ConfiguracaoRepasse(
                 pedido.categoriaId(), pedido.percentualProfissional(), pedido.vigenciaInicio(), ator.id(), agora()));
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.CONFIGURACAO_REPASSE_CRIADA, ENTIDADE, r.getId().toString(),
+                ator.id(),
+                AcaoAuditoria.CONFIGURACAO_REPASSE_CRIADA,
+                ENTIDADE,
+                r.getId().toString(),
                 "categoria " + r.getCategoriaId() + " a partir de " + r.getVigenciaInicio()));
-        return repasses(ator).stream().filter(x -> x.id().equals(r.getId())).findFirst().orElseThrow();
+        return repasses(ator).stream()
+                .filter(x -> x.id().equals(r.getId()))
+                .findFirst()
+                .orElseThrow();
     }
 
     /** O % que vale numa data para a categoria (vazio = a clínica ainda não configurou — D-126). */
@@ -193,20 +241,33 @@ public class ConfiguracaoFinanceiraService {
     @Transactional(readOnly = true)
     public ConfiguracaoFinanceiraResponse geralVigente() {
         boolean adminEstorna = adminPodeEstornar();
-        return geralRepository.findFirstByOrderByCriadoEmDesc()
+        return geralRepository
+                .findFirstByOrderByCriadoEmDesc()
                 .map(g -> new ConfiguracaoFinanceiraResponse(
-                        g.getLimiteDescontoPercentual(), g.getModoCalculo(), g.getMomentoRepasseCarne(),
-                        g.getJurosCarneMensal(), true, nomes(Set.of(g.getCriadoPor())).get(g.getCriadoPor()),
-                        g.getCriadoEm(), adminEstorna))
+                        g.getLimiteDescontoPercentual(),
+                        g.getModoCalculo(),
+                        g.getMomentoRepasseCarne(),
+                        g.getJurosCarneMensal(),
+                        true,
+                        nomes(Set.of(g.getCriadoPor())).get(g.getCriadoPor()),
+                        g.getCriadoEm(),
+                        adminEstorna))
                 .orElseGet(() -> new ConfiguracaoFinanceiraResponse(
-                        LIMITE_DESCONTO_PADRAO, ModoCalculo.GARANTIR_LIQUIDO, MomentoRepasseCarne.CONFORME_PAGAMENTO,
-                        JUROS_CARNE_PADRAO, false, null, null, adminEstorna));
+                        LIMITE_DESCONTO_PADRAO,
+                        ModoCalculo.GARANTIR_LIQUIDO,
+                        MomentoRepasseCarne.CONFORME_PAGAMENTO,
+                        JUROS_CARNE_PADRAO,
+                        false,
+                        null,
+                        null,
+                        adminEstorna));
     }
 
     /** A recepção (ADMIN) pode estornar pagamentos já recebidos? Padrão: não — só o MASTER (D-131). */
     @Transactional(readOnly = true)
     public boolean adminPodeEstornar() {
-        return permissaoRepository.findFirstByOrderByCriadoEmDesc()
+        return permissaoRepository
+                .findFirstByOrderByCriadoEmDesc()
                 .map(ConfiguracaoPermissaoFinanceira::isAdminPodeEstornar)
                 .orElse(false);
     }
@@ -215,15 +276,22 @@ public class ConfiguracaoFinanceiraService {
     public ConfiguracaoFinanceiraResponse salvarGeral(ConfiguracaoFinanceiraRequest pedido, UsuarioAutenticado ator) {
         exigirConfiguracao(ator);
         ConfiguracaoFinanceira g = geralRepository.save(new ConfiguracaoFinanceira(
-                pedido.limiteDescontoPercentual(), pedido.modoCalculo(), pedido.momentoRepasseCarne(),
-                pedido.jurosCarneMensal(), ator.id(), agora()));
+                pedido.limiteDescontoPercentual(),
+                pedido.modoCalculo(),
+                pedido.momentoRepasseCarne(),
+                pedido.jurosCarneMensal(),
+                ator.id(),
+                agora()));
         auditoriaService.registrar(RegistroAuditoria.sobre(
                 ator.id(), AcaoAuditoria.CONFIGURACAO_FINANCEIRA_ALTERADA, ENTIDADE, g.getId()));
         if (pedido.adminPodeEstornar() != null && pedido.adminPodeEstornar() != adminPodeEstornar()) {
             ConfiguracaoPermissaoFinanceira p = permissaoRepository.save(
                     new ConfiguracaoPermissaoFinanceira(pedido.adminPodeEstornar(), ator.id(), agora()));
             auditoriaService.registrar(new RegistroAuditoria(
-                    ator.id(), AcaoAuditoria.CONFIGURACAO_PERMISSAO_FINANCEIRA_ALTERADA, ENTIDADE, p.getId().toString(),
+                    ator.id(),
+                    AcaoAuditoria.CONFIGURACAO_PERMISSAO_FINANCEIRA_ALTERADA,
+                    ENTIDADE,
+                    p.getId().toString(),
                     "recepção pode estornar: " + (p.isAdminPodeEstornar() ? "sim" : "não")));
         }
         return geralVigente();
@@ -247,9 +315,14 @@ public class ConfiguracaoFinanceiraService {
             String provedor = exemplo.get("provedor").asString();
             for (JsonNode t : exemplo.get("taxas")) {
                 taxaRepository.save(new ConfiguracaoTaxa(
-                        FormaPagamento.valueOf(t.get("forma").asString()), t.get("parcelas").asInt(),
-                        new BigDecimal(t.get("percentual").asString()), new BigDecimal(t.get("valorFixo").asString()),
-                        provedor, hoje, ator.id(), agora));
+                        FormaPagamento.valueOf(t.get("forma").asString()),
+                        t.get("parcelas").asInt(),
+                        new BigDecimal(t.get("percentual").asString()),
+                        new BigDecimal(t.get("valorFixo").asString()),
+                        provedor,
+                        hoje,
+                        ator.id(),
+                        agora));
                 taxas++;
             }
         }
@@ -257,25 +330,38 @@ public class ConfiguracaoFinanceiraService {
         Set<UUID> comRepasse = new HashSet<>();
         repasseRepository.findAll().forEach(r -> comRepasse.add(r.getCategoriaId()));
         Map<String, CategoriaProcedimento> odontologia = new LinkedHashMap<>();
-        categoriaRepository.findAllByAreaAtuacaoOrderByNomeAsc(AreaAtuacao.ODONTOLOGIA)
+        categoriaRepository
+                .findAllByAreaAtuacaoOrderByNomeAsc(AreaAtuacao.ODONTOLOGIA)
                 .forEach(c -> odontologia.put(c.getCodigo(), c));
-        for (JsonNode r : jsonMapper.readTree(TermoService.lerExemplo("exemplos/financeiro/repasses-odontologia.json"))) {
+        for (JsonNode r :
+                jsonMapper.readTree(TermoService.lerExemplo("exemplos/financeiro/repasses-odontologia.json"))) {
             CategoriaProcedimento c = odontologia.get(r.get("codigo").asString());
             if (c != null && !comRepasse.contains(c.getId())) {
                 repasseRepository.save(new ConfiguracaoRepasse(
-                        c.getId(), new BigDecimal(r.get("percentualProfissional").asString()), hoje, ator.id(), agora));
+                        c.getId(),
+                        new BigDecimal(r.get("percentualProfissional").asString()),
+                        hoje,
+                        ator.id(),
+                        agora));
                 repasses++;
             }
         }
         boolean geral = false;
         if (geralRepository.count() == 0) {
             geralRepository.save(new ConfiguracaoFinanceira(
-                    LIMITE_DESCONTO_PADRAO, ModoCalculo.GARANTIR_LIQUIDO, MomentoRepasseCarne.CONFORME_PAGAMENTO,
-                    JUROS_CARNE_PADRAO, ator.id(), agora));
+                    LIMITE_DESCONTO_PADRAO,
+                    ModoCalculo.GARANTIR_LIQUIDO,
+                    MomentoRepasseCarne.CONFORME_PAGAMENTO,
+                    JUROS_CARNE_PADRAO,
+                    ator.id(),
+                    agora));
             geral = true;
         }
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.CONFIGURACAO_FINANCEIRA_EXEMPLOS_CARREGADOS, ENTIDADE, null,
+                ator.id(),
+                AcaoAuditoria.CONFIGURACAO_FINANCEIRA_EXEMPLOS_CARREGADOS,
+                ENTIDADE,
+                null,
                 taxas + " taxas, " + repasses + " repasses" + (geral ? ", configuração geral" : "")));
         return new ExemplosFinanceiroResponse(taxas, repasses, geral);
     }

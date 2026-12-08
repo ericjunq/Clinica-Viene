@@ -43,7 +43,10 @@ public class ProntuarioController {
             @Valid @RequestBody NovoRegistroAtendimentoRequest request,
             HttpServletRequest http) {
         return prontuarioService.registrar(
-                pacienteId, request, usuarioAutenticadoProvider.obter(), http.getRemoteAddr(),
+                pacienteId,
+                request,
+                usuarioAutenticadoProvider.obter(),
+                http.getRemoteAddr(),
                 http.getHeader(HttpHeaders.USER_AGENT));
     }
 
@@ -52,7 +55,10 @@ public class ProntuarioController {
     public ProntuarioResponse.Adendo adendo(
             @PathVariable UUID registroId, @Valid @RequestBody NovoAdendoRequest request, HttpServletRequest http) {
         return prontuarioService.adicionarAdendo(
-                registroId, request.texto(), usuarioAutenticadoProvider.obter(), http.getRemoteAddr(),
+                registroId,
+                request.texto(),
+                usuarioAutenticadoProvider.obter(),
+                http.getRemoteAddr(),
                 http.getHeader(HttpHeaders.USER_AGENT));
     }
 
@@ -60,10 +66,16 @@ public class ProntuarioController {
     @PostMapping("/api/v1/registros-atendimento/{registroId}/assinatura-paciente")
     @ResponseStatus(HttpStatus.CREATED)
     public ProntuarioResponse.AssinaturaPaciente assinarPeloPaciente(
-            @PathVariable UUID registroId, @Valid @RequestBody AssinarRegistroRequest request, HttpServletRequest http) {
+            @PathVariable UUID registroId,
+            @Valid @RequestBody AssinarRegistroRequest request,
+            HttpServletRequest http) {
         return assinaturaProcedimentoService.assinarNaHora(
-                registroId, request.assinatura(), request.declaracao(), usuarioAutenticadoProvider.obter(),
-                http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
+                registroId,
+                request.assinatura(),
+                request.declaracao(),
+                usuarioAutenticadoProvider.obter(),
+                http.getRemoteAddr(),
+                http.getHeader(HttpHeaders.USER_AGENT));
     }
 
     /** Link para o paciente assinar depois — só alternativa, quando não deu na hora (D-135, D-137). */

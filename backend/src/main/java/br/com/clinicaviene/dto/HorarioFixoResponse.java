@@ -17,7 +17,12 @@ public record HorarioFixoResponse(
 
     public static HorarioFixoResponse from(DisponibilidadeProfissional d) {
         return new HorarioFixoResponse(
-                d.getId(), d.getConsultorioId(), d.dia(), d.getHoraInicio(), d.getHoraFim(), d.getVigenciaInicio(),
+                d.getId(),
+                d.getConsultorioId(),
+                d.dia(),
+                d.getHoraInicio(),
+                d.getHoraFim(),
+                d.getVigenciaInicio(),
                 d.getVigenciaFim());
     }
 }

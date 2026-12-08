@@ -29,6 +29,7 @@ import br.com.clinicaviene.repository.PagamentoRepository;
 import br.com.clinicaviene.repository.RepasseRepository;
 import br.com.clinicaviene.repository.UsuarioRepository;
 import java.math.BigDecimal;
+import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,7 +38,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Comparator;
-import java.text.NumberFormat;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -93,17 +93,26 @@ public class RepasseService {
         LocalDate hoje = hoje();
         BigDecimal total = o.totalFinal();
         for (ItemOrcamento item : o.getItens()) {
-            BigDecimal percentual = configuracaoFinanceira.repasseVigente(item.getCategoriaId(), hoje)
+            BigDecimal percentual = configuracaoFinanceira
+                    .repasseVigente(item.getCategoriaId(), hoje)
                     .map(ConfiguracaoRepasse::getPercentualProfissional)
                     .orElse(null);
             repasseRepository.save(new Repasse(
-                    p.getId(), item.getId(), item.getProfissionalId(), item.getValorProcedimento(), percentual,
-                    p.getBase(), total, momento, agora));
+                    p.getId(),
+                    item.getId(),
+                    item.getProfissionalId(),
+                    item.getValorProcedimento(),
+                    percentual,
+                    p.getBase(),
+                    total,
+                    momento,
+                    agora));
         }
     }
 
     void acompanharRecebimento(Pagamento p, Instant agora) {
-        repasseRepository.findByPagamentoId(p.getId())
+        repasseRepository
+                .findByPagamentoId(p.getId())
                 .forEach(r -> r.acompanharRecebimento(p.getValorRecebido(), p.getValorCobrado(), agora));
     }
 
@@ -127,18 +136,19 @@ public class RepasseService {
         Map<UUID, String> nomes = nomes(porProfissional.keySet());
         return porProfissional.entrySet().stream()
                 .map(e -> resumo(e.getKey(), nomes.get(e.getKey()), e.getValue()))
-                .sorted(Comparator.comparing(RepassesResponse.Resumo::profissionalNome,
-                        Comparator.nullsLast(String::compareToIgnoreCase)))
+                .sorted(Comparator.comparing(
+                        RepassesResponse.Resumo::profissionalNome, Comparator.nullsLast(String::compareToIgnoreCase)))
                 .toList();
     }
 
     @Transactional
     public RepassesResponse.DoProfissional doProfissional(UUID profissionalId, UsuarioAutenticado ator) {
         exigirMaster(ator);
-        Usuario profissional = usuarioRepository.findById(profissionalId)
+        Usuario profissional = usuarioRepository
+                .findById(profissionalId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Profissional não encontrado."));
-        auditoriaService.registrar(RegistroAuditoria.sobre(
-                ator.id(), AcaoAuditoria.REPASSES_CONSULTADOS, "Usuario", profissionalId));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.REPASSES_CONSULTADOS, "Usuario", profissionalId));
         return detalhe(profissional);
     }
 
@@ -147,7 +157,8 @@ public class RepasseService {
     public RepassesResponse.DoProfissional acertar(UUID profissionalId, String observacao, UsuarioAutenticado ator) {
         exigirMaster(ator);
         // trava o profissional: dois acertos ao mesmo tempo não pagam em dobro
-        Usuario profissional = usuarioRepository.travar(profissionalId)
+        Usuario profissional = usuarioRepository
+                .travar(profissionalId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Profissional não encontrado."));
         List<Repasse> repasses = repasseRepository.findByProfissionalIdOrderByCriadoEmAsc(profissionalId);
         BigDecimal aPagar = soma(repasses, Repasse::saldo);
@@ -159,7 +170,10 @@ public class RepasseService {
         String obs = observacao == null || observacao.isBlank() ? null : observacao.trim();
         AcertoRepasse a = acertoRepository.save(new AcertoRepasse(profissionalId, aPagar, obs, ator.id(), agora));
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.ACERTO_REPASSE_REGISTRADO, ENTIDADE, a.getId().toString(),
+                ator.id(),
+                AcaoAuditoria.ACERTO_REPASSE_REGISTRADO,
+                ENTIDADE,
+                a.getId().toString(),
                 "profissional " + profissionalId + ", valor " + aPagar));
         return detalhe(profissional);
     }
@@ -172,10 +186,11 @@ public class RepasseService {
         if (!ator.eh(Perfil.PROFISSIONAL)) {
             throw new AccessDeniedException("Só o profissional vê os próprios repasses");
         }
-        Usuario profissional = usuarioRepository.findById(ator.id())
+        Usuario profissional = usuarioRepository
+                .findById(ator.id())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Profissional não encontrado."));
-        auditoriaService.registrar(RegistroAuditoria.sobre(
-                ator.id(), AcaoAuditoria.REPASSES_CONSULTADOS, "Usuario", ator.id()));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.REPASSES_CONSULTADOS, "Usuario", ator.id()));
         return detalhe(profissional);
     }
 
@@ -185,24 +200,28 @@ public class RepasseService {
      */
     @Transactional
     public DocumentoBaixadoDto recibo(UUID acertoId, UsuarioAutenticado ator) {
-        AcertoRepasse a = acertoRepository.findById(acertoId)
+        AcertoRepasse a = acertoRepository
+                .findById(acertoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Acerto não encontrado."));
         boolean proprio = ator.eh(Perfil.PROFISSIONAL) && a.getProfissionalId().equals(ator.id());
         if (!ator.eh(Perfil.MASTER) && !proprio) {
             throw new AccessDeniedException("Sem permissão para o recibo deste acerto");
         }
         Usuario profissional = usuarioRepository.findById(a.getProfissionalId()).orElseThrow();
-        String registradoPor = usuarioRepository.findById(a.getRegistradoPor())
+        String registradoPor = usuarioRepository
+                .findById(a.getRegistradoPor())
                 .map(Usuario::getNomeCompleto)
                 .orElse("");
         ZoneId fuso = agenda.fuso();
         Map<String, Object> m = new HashMap<>();
         m.put("acertoId", a.getId().toString());
         m.put("profissionalNome", profissional.getNomeCompleto());
-        m.put("profissionalRegistro", profissional.getConselho() == null
-                ? ""
-                : profissional.getConselho().name() + " " + profissional.getNumeroRegistro() + "/"
-                        + profissional.getUfRegistro());
+        m.put(
+                "profissionalRegistro",
+                profissional.getConselho() == null
+                        ? ""
+                        : profissional.getConselho().name() + " " + profissional.getNumeroRegistro() + "/"
+                                + profissional.getUfRegistro());
         m.put("valor", reais(a.getValor()));
         m.put("registradoEm", DATA_HORA.format(a.getRegistradoEm().atZone(fuso)) + " (UTC-3)");
         m.put("registradoPor", registradoPor);
@@ -210,7 +229,10 @@ public class RepasseService {
         m.put("emitidoEm", DATA_HORA.format(agora().atZone(fuso)) + " (UTC-3)");
         byte[] pdf = documentoPdfService.gerar(TEMPLATE_RECIBO, m);
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.ACERTO_RECIBO_EMITIDO, ENTIDADE, a.getId().toString(),
+                ator.id(),
+                AcaoAuditoria.ACERTO_RECIBO_EMITIDO,
+                ENTIDADE,
+                a.getId().toString(),
                 "profissional " + a.getProfissionalId()));
         return new DocumentoBaixadoDto(
                 "recibo-repasse-" + DATA_ARQUIVO.format(a.getRegistradoEm().atZone(fuso)) + ".pdf", pdf);
@@ -228,22 +250,30 @@ public class RepasseService {
 
     private RepassesResponse.DoProfissional detalhe(Usuario profissional) {
         List<Repasse> repasses = repasseRepository.findByProfissionalIdOrderByCriadoEmAsc(profissional.getId());
-        Map<UUID, Pagamento> pagamentos = pagamentoRepository
-                .findAllById(repasses.stream().map(Repasse::getPagamentoId).collect(Collectors.toSet()))
-                .stream()
-                .collect(Collectors.toMap(Pagamento::getId, Function.identity()));
+        Map<UUID, Pagamento> pagamentos =
+                pagamentoRepository
+                        .findAllById(
+                                repasses.stream().map(Repasse::getPagamentoId).collect(Collectors.toSet()))
+                        .stream()
+                        .collect(Collectors.toMap(Pagamento::getId, Function.identity()));
         Map<UUID, Orcamento> orcamentos = orcamentoRepository
-                .findAllById(pagamentos.values().stream().map(Pagamento::getOrcamentoId).collect(Collectors.toSet()))
+                .findAllById(pagamentos.values().stream()
+                        .map(Pagamento::getOrcamentoId)
+                        .collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(Orcamento::getId, Function.identity()));
         Map<UUID, ItemOrcamento> itens = new HashMap<>();
         orcamentos.values().forEach(o -> o.getItens().forEach(i -> itens.put(i.getId(), i)));
         Map<UUID, String> pacientes = pacienteRepository
-                .findAllById(orcamentos.values().stream().map(Orcamento::getPacienteId).collect(Collectors.toSet()))
+                .findAllById(orcamentos.values().stream()
+                        .map(Orcamento::getPacienteId)
+                        .collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(Paciente::getId, Paciente::getNomeCompleto));
         Map<UUID, String> categorias = categoriaRepository
-                .findAllById(itens.values().stream().map(ItemOrcamento::getCategoriaId).collect(Collectors.toSet()))
+                .findAllById(itens.values().stream()
+                        .map(ItemOrcamento::getCategoriaId)
+                        .collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(CategoriaProcedimento::getId, CategoriaProcedimento::getNome));
         List<RepassesResponse.Item> lista = repasses.stream()
@@ -252,32 +282,54 @@ public class RepasseService {
                     Orcamento o = orcamentos.get(p.getOrcamentoId());
                     ItemOrcamento i = itens.get(r.getItemOrcamentoId());
                     return new RepassesResponse.Item(
-                            r.getId(), o.getId(), pacientes.get(o.getPacienteId()),
-                            i == null ? null : categorias.get(i.getCategoriaId()), i == null ? null : i.getDescricao(),
-                            p.getForma(), p.getNumeroParcelas(), r.getValorProcedimento(),
-                            r.getPercentualProfissional(), r.getValor(), r.getMomento(), r.getValorLiberado(),
-                            r.getValorPago(), r.getSituacao(), r.getCriadoEm());
+                            r.getId(),
+                            o.getId(),
+                            pacientes.get(o.getPacienteId()),
+                            i == null ? null : categorias.get(i.getCategoriaId()),
+                            i == null ? null : i.getDescricao(),
+                            p.getForma(),
+                            p.getNumeroParcelas(),
+                            r.getValorProcedimento(),
+                            r.getPercentualProfissional(),
+                            r.getValor(),
+                            r.getMomento(),
+                            r.getValorLiberado(),
+                            r.getValorPago(),
+                            r.getSituacao(),
+                            r.getCriadoEm());
                 })
                 .toList();
-        List<AcertoRepasse> acertos = acertoRepository.findByProfissionalIdOrderByRegistradoEmDesc(profissional.getId());
-        Map<UUID, String> quem = nomes(acertos.stream().map(AcertoRepasse::getRegistradoPor).collect(Collectors.toSet()));
+        List<AcertoRepasse> acertos =
+                acertoRepository.findByProfissionalIdOrderByRegistradoEmDesc(profissional.getId());
+        Map<UUID, String> quem =
+                nomes(acertos.stream().map(AcertoRepasse::getRegistradoPor).collect(Collectors.toSet()));
         return new RepassesResponse.DoProfissional(
                 resumo(profissional.getId(), profissional.getNomeCompleto(), repasses),
                 lista,
                 acertos.stream()
                         .map(a -> new RepassesResponse.Acerto(
-                                a.getId(), a.getValor(), a.getObservacao(), quem.get(a.getRegistradoPor()),
+                                a.getId(),
+                                a.getValor(),
+                                a.getObservacao(),
+                                quem.get(a.getRegistradoPor()),
                                 a.getRegistradoEm()))
                         .toList());
     }
 
     private static RepassesResponse.Resumo resumo(UUID profissionalId, String nome, List<Repasse> repasses) {
-        List<Repasse> ativos = repasses.stream().filter(r -> r.getSituacao() == SituacaoRepasse.ATIVO).toList();
+        List<Repasse> ativos = repasses.stream()
+                .filter(r -> r.getSituacao() == SituacaoRepasse.ATIVO)
+                .toList();
         BigDecimal devido = soma(ativos, Repasse::getValor);
         BigDecimal liberado = soma(ativos, Repasse::getValorLiberado);
         return new RepassesResponse.Resumo(
-                profissionalId, nome, devido, liberado, soma(repasses, Repasse::getValorPago),
-                soma(repasses, Repasse::saldo), devido.subtract(liberado));
+                profissionalId,
+                nome,
+                devido,
+                liberado,
+                soma(repasses, Repasse::getValorPago),
+                soma(repasses, Repasse::saldo),
+                devido.subtract(liberado));
     }
 
     private static BigDecimal soma(Collection<Repasse> repasses, Function<Repasse, BigDecimal> valor) {

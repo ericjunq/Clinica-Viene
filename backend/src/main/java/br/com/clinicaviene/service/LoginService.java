@@ -58,12 +58,12 @@ public class LoginService {
         }
 
         Optional<Usuario> encontrado = cpfHash == null ? Optional.empty() : usuarioRepository.findByCpfHash(cpfHash);
-        boolean senhaCorreta =
-                passwordEncoder.matches(senha, encontrado.map(Usuario::senhaHash).orElseGet(this::hashFicticio));
+        boolean senhaCorreta = passwordEncoder.matches(
+                senha, encontrado.map(Usuario::senhaHash).orElseGet(this::hashFicticio));
         if (encontrado.isEmpty() || !senhaCorreta || !encontrado.get().ativo()) {
             limiteTentativasService.registrarFalha(cpfHash);
-            auditoriaService.registrarIndependente(RegistroAuditoria.de(
-                    encontrado.map(Usuario::getId).orElse(null), AcaoAuditoria.LOGIN_FALHA));
+            auditoriaService.registrarIndependente(
+                    RegistroAuditoria.de(encontrado.map(Usuario::getId).orElse(null), AcaoAuditoria.LOGIN_FALHA));
             throw new CredenciaisInvalidasException();
         }
 

@@ -34,14 +34,15 @@ public class TokenAcessoService {
                 .issuedAt(agora)
                 .expiresAt(expiraEm)
                 .id(UUID.randomUUID().toString())
-                .claim(UsuarioAutenticadoProvider.CLAIM_PERFIL, usuario.getPerfil().name())
+                .claim(
+                        UsuarioAutenticadoProvider.CLAIM_PERFIL,
+                        usuario.getPerfil().name())
                 .build();
         JwsHeader cabecalho = JwsHeader.with(SignatureAlgorithm.RS256)
                 .keyId(JwtConfig.ID_CHAVE)
                 .build();
-        String valor = codificador
-                .encode(JwtEncoderParameters.from(cabecalho, claims))
-                .getTokenValue();
+        String valor =
+                codificador.encode(JwtEncoderParameters.from(cabecalho, claims)).getTokenValue();
         return new TokenAcessoDto(valor, expiraEm);
     }
 }

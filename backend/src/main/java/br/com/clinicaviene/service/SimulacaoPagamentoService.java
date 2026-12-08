@@ -36,7 +36,10 @@ public class SimulacaoPagamentoService {
 
     private static final BigDecimal LIMITE_VALOR = new BigDecimal("9999999999.99");
     private static final List<FormaPagamento> ORDEM = List.of(
-            FormaPagamento.PIX, FormaPagamento.DINHEIRO, FormaPagamento.DEBITO, FormaPagamento.CREDITO,
+            FormaPagamento.PIX,
+            FormaPagamento.DINHEIRO,
+            FormaPagamento.DEBITO,
+            FormaPagamento.CREDITO,
             FormaPagamento.BOLETO);
 
     private final ConfiguracaoFinanceiraService configuracaoFinanceira;
@@ -46,7 +49,9 @@ public class SimulacaoPagamentoService {
     @Transactional(readOnly = true)
     public SimulacaoPagamentoResponse simular(BigDecimal valor, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
-        if (valor == null || valor.signum() <= 0 || valor.stripTrailingZeros().scale() > 2
+        if (valor == null
+                || valor.signum() <= 0
+                || valor.stripTrailingZeros().scale() > 2
                 || valor.compareTo(LIMITE_VALOR) > 0) {
             throw new RegraNegocioException("Informe um valor maior que zero, com até 2 casas decimais.");
         }
@@ -75,9 +80,12 @@ public class SimulacaoPagamentoService {
             taxas.stream()
                     .filter(t -> t.getForma() == forma)
                     .sorted((a, b) -> Integer.compare(a.getParcelas(), b.getParcelas()))
-                    .forEach(t -> opcoes.add(opcao(t, false, t.getParcelas(),
-                            CalculadoraPagamento.calcular(base, t.getPercentual(), t.getValorFixo(), t.getParcelas(),
-                                    geral.modoCalculo()))));
+                    .forEach(t -> opcoes.add(opcao(
+                            t,
+                            false,
+                            t.getParcelas(),
+                            CalculadoraPagamento.calcular(
+                                    base, t.getPercentual(), t.getValorFixo(), t.getParcelas(), geral.modoCalculo()))));
         }
         // carnê: a taxa do boleto à vista vale para cada boleto
         taxas.stream()
@@ -85,19 +93,39 @@ public class SimulacaoPagamentoService {
                 .findFirst()
                 .ifPresent(boleto -> {
                     for (int n = 2; n <= MAXIMO_PARCELAS_CARNE; n++) {
-                        opcoes.add(opcao(boleto, true, n, CalculadoraPagamento.carne(
-                                base, boleto.getPercentual(), boleto.getValorFixo(), n, geral.modoCalculo(),
-                                geral.jurosCarneMensal())));
+                        opcoes.add(opcao(
+                                boleto,
+                                true,
+                                n,
+                                CalculadoraPagamento.carne(
+                                        base,
+                                        boleto.getPercentual(),
+                                        boleto.getValorFixo(),
+                                        n,
+                                        geral.modoCalculo(),
+                                        geral.jurosCarneMensal())));
                     }
                 });
         return new SimulacaoPagamentoResponse(
-                orcamentoId, base.setScale(2, RoundingMode.HALF_EVEN), geral.modoCalculo(), geral.jurosCarneMensal(),
-                aguardando, List.copyOf(opcoes));
+                orcamentoId,
+                base.setScale(2, RoundingMode.HALF_EVEN),
+                geral.modoCalculo(),
+                geral.jurosCarneMensal(),
+                aguardando,
+                List.copyOf(opcoes));
     }
 
     private static Opcao opcao(ConfiguracaoTaxa t, boolean carne, int n, Resultado r) {
-        return new Opcao(t.getForma(), n, carne, t.getPercentual(), t.getValorFixo(), r.valorCobrado(), r.valorTaxa(),
-                r.valorJuros(), r.parcelas());
+        return new Opcao(
+                t.getForma(),
+                n,
+                carne,
+                t.getPercentual(),
+                t.getValorFixo(),
+                r.valorCobrado(),
+                r.valorTaxa(),
+                r.valorJuros(),
+                r.parcelas());
     }
 
     private static void exigirRecepcao(UsuarioAutenticado ator) {

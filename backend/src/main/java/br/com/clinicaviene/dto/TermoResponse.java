@@ -19,7 +19,14 @@ public record TermoResponse(
 
     public static TermoResponse from(TermoVersao t) {
         return new TermoResponse(
-                t.getId(), t.getTipo(), t.getTipo().obrigatorio(), t.getVersao(), t.getTitulo(), t.getTexto(),
-                t.getStatus(), t.getCriadoEm(), t.getPublicadoEm());
+                t.getId(),
+                t.getTipo(),
+                t.getTipo().obrigatorio(),
+                t.getVersao(),
+                t.getTitulo(),
+                t.getTexto(),
+                t.getStatus(),
+                t.getCriadoEm(),
+                t.getPublicadoEm());
     }
 }

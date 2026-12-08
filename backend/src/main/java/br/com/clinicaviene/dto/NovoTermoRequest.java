@@ -7,4 +7,6 @@ import jakarta.validation.constraints.Size;
 
 /** Novo rascunho de termo: {@code POST /api/v1/termos}. */
 public record NovoTermoRequest(
-        @NotNull TipoTermo tipo, @NotBlank @Size(max = 150) String titulo, @NotBlank @Size(max = 100_000) String texto) {}
+        @NotNull TipoTermo tipo,
+        @NotBlank @Size(max = 150) String titulo,
+        @NotBlank @Size(max = 100_000) String texto) {}

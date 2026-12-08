@@ -6,4 +6,6 @@ import jakarta.validation.constraints.NotNull;
 
 /** Corpo de {@code POST /api/v1/auth/2fa/verificar}. */
 public record VerificarDoisFatoresRequest(
-        @NotBlank String desafio, @NotNull MetodoDoisFatores metodo, @NotBlank String codigo) {}
+        @NotBlank String desafio,
+        @NotNull MetodoDoisFatores metodo,
+        @NotBlank String codigo) {}

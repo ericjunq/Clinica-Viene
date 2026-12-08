@@ -1,6 +1,5 @@
 package br.com.clinicaviene.dto;
 
-import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import java.util.Objects;
 import java.util.UUID;

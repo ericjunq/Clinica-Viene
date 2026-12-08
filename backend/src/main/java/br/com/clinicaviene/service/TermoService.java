@@ -52,7 +52,8 @@ public class TermoService {
         exigirMaster(ator);
         TermoVersao termo = termoVersaoRepository.save(new TermoVersao(
                 tipo, termoVersaoRepository.ultimaVersao(tipo) + 1, titulo.trim(), texto.trim(), ator.id(), agora()));
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.TERMO_CRIADO, ENTIDADE, termo.getId()));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.TERMO_CRIADO, ENTIDADE, termo.getId()));
         return termo;
     }
 
@@ -103,14 +104,18 @@ public class TermoService {
             }
             String conteudo = lerExemplo("exemplos/termos/" + tipo.name().toLowerCase(Locale.ROOT) + ".md");
             int quebra = conteudo.indexOf('\n');
-            String titulo = conteudo.substring(0, quebra).replaceFirst("^#\\s*", "").trim();
-            criados.add(criarRascunho(tipo, titulo, conteudo.substring(quebra + 1).trim(), ator));
+            String titulo =
+                    conteudo.substring(0, quebra).replaceFirst("^#\\s*", "").trim();
+            criados.add(
+                    criarRascunho(tipo, titulo, conteudo.substring(quebra + 1).trim(), ator));
         }
         return criados;
     }
 
     private TermoVersao buscar(UUID id) {
-        return termoVersaoRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Termo não encontrado."));
+        return termoVersaoRepository
+                .findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Termo não encontrado."));
     }
 
     static String lerExemplo(String caminho) {

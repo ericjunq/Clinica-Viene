@@ -55,7 +55,8 @@ public class ConsentimentoService {
      * (desmarcado — prova de que a caixa foi oferecida desmarcada).
      */
     @Transactional
-    public void registrarDecisoes(UUID pacienteId, List<DecisaoConsentimentoDto> decisoes, EvidenciaAceiteDto evidencia) {
+    public void registrarDecisoes(
+            UUID pacienteId, List<DecisaoConsentimentoDto> decisoes, EvidenciaAceiteDto evidencia) {
         if (!pacienteRepository.existsById(pacienteId)) {
             throw new PacienteNaoEncontradoException();
         }
@@ -64,7 +65,8 @@ public class ConsentimentoService {
             marcadas.put(d.tipo(), d.aceito());
         }
         if (!Boolean.TRUE.equals(marcadas.get(TipoTermo.POLITICA_PRIVACIDADE))) {
-            throw new RegraNegocioException("É preciso ler e aceitar a política de privacidade para concluir o cadastro.");
+            throw new RegraNegocioException(
+                    "É preciso ler e aceitar a política de privacidade para concluir o cadastro.");
         }
         if (termoService.vigente(TipoTermo.POLITICA_PRIVACIDADE).isEmpty()) {
             throw TermoService.semVigente(TipoTermo.POLITICA_PRIVACIDADE);
@@ -73,9 +75,16 @@ public class ConsentimentoService {
         for (TermoVersao termo : termoService.vigentes()) {
             boolean aceito = Boolean.TRUE.equals(marcadas.get(termo.getTipo()));
             aceiteTermoRepository.save(new AceiteTermo(
-                    termo, pacienteId, aceito ? DecisaoTermo.ACEITO : DecisaoTermo.RECUSADO, evidencia.origem(),
-                    evidencia.peloResponsavel(), evidencia.ip(), evidencia.dispositivo(), evidencia.registradoPor(),
-                    null, agora));
+                    termo,
+                    pacienteId,
+                    aceito ? DecisaoTermo.ACEITO : DecisaoTermo.RECUSADO,
+                    evidencia.origem(),
+                    evidencia.peloResponsavel(),
+                    evidencia.ip(),
+                    evidencia.dispositivo(),
+                    evidencia.registradoPor(),
+                    null,
+                    agora));
         }
         auditoriaService.registrar(RegistroAuditoria.sobre(
                 evidencia.registradoPor(), AcaoAuditoria.CONSENTIMENTO_REGISTRADO, ENTIDADE, pacienteId));
@@ -97,10 +106,19 @@ public class ConsentimentoService {
                 .findFirstByPacienteIdAndTipoOrderByRegistradoEmDesc(pacienteId, tipo)
                 .filter(a -> a.getDecisao() == DecisaoTermo.ACEITO)
                 .orElseThrow(() -> new RegraNegocioException("Não há consentimento ativo para revogar."));
-        TermoVersao termo = termoVersaoRepository.findById(atual.getTermoVersaoId()).orElseThrow();
+        TermoVersao termo =
+                termoVersaoRepository.findById(atual.getTermoVersaoId()).orElseThrow();
         String motivo = justificativa == null || justificativa.isBlank() ? null : justificativa.trim();
         aceiteTermoRepository.save(new AceiteTermo(
-                termo, pacienteId, DecisaoTermo.REVOGADO, OrigemAlteracao.RECEPCAO, false, ip, null, ator.id(), motivo,
+                termo,
+                pacienteId,
+                DecisaoTermo.REVOGADO,
+                OrigemAlteracao.RECEPCAO,
+                false,
+                ip,
+                null,
+                ator.id(),
+                motivo,
                 agora()));
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(), AcaoAuditoria.CONSENTIMENTO_REVOGADO, ENTIDADE, pacienteId.toString(), motivo));
@@ -115,11 +133,19 @@ public class ConsentimentoService {
         }
         List<ConsentimentoResponse> lista = new ArrayList<>();
         for (TipoTermo tipo : TipoTermo.values()) {
-            Optional<AceiteTermo> ultimo = aceiteTermoRepository.findFirstByPacienteIdAndTipoOrderByRegistradoEmDesc(pacienteId, tipo);
+            Optional<AceiteTermo> ultimo =
+                    aceiteTermoRepository.findFirstByPacienteIdAndTipoOrderByRegistradoEmDesc(pacienteId, tipo);
             lista.add(ultimo.map(a -> new ConsentimentoResponse(
-                            tipo, tipo.obrigatorio(), a.getDecisao(),
-                            termoVersaoRepository.findById(a.getTermoVersaoId()).map(TermoVersao::getVersao).orElse(null),
-                            a.getRegistradoEm(), a.getOrigem(), a.isPeloResponsavel()))
+                            tipo,
+                            tipo.obrigatorio(),
+                            a.getDecisao(),
+                            termoVersaoRepository
+                                    .findById(a.getTermoVersaoId())
+                                    .map(TermoVersao::getVersao)
+                                    .orElse(null),
+                            a.getRegistradoEm(),
+                            a.getOrigem(),
+                            a.isPeloResponsavel()))
                     .orElse(new ConsentimentoResponse(tipo, tipo.obrigatorio(), null, null, null, null, false)));
         }
         return lista;

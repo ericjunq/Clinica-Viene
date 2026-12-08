@@ -117,7 +117,8 @@ public class PacienteService {
             if (ator.perfil() != Perfil.MASTER) {
                 throw new AccessDeniedException("Paciente adulto sem CPF só com aprovação do MASTER");
             }
-            if (dados.semCpfJustificativa() == null || dados.semCpfJustificativa().isBlank()) {
+            if (dados.semCpfJustificativa() == null
+                    || dados.semCpfJustificativa().isBlank()) {
                 throw new RegraNegocioException("Informe a justificativa para cadastrar adulto sem CPF.");
             }
         }
@@ -130,8 +131,8 @@ public class PacienteService {
             }
         }
 
-        Paciente paciente = new Paciente(
-                nome, cpf, cpfHash, dados.dataNascimento(), email, telefone, endereco, ator.id(), agora);
+        Paciente paciente =
+                new Paciente(nome, cpf, cpfHash, dados.dataNascimento(), email, telefone, endereco, ator.id(), agora);
         if (adultoSemCpf) {
             paciente.registrarSemCpf(dados.semCpfJustificativa().trim(), ator.id(), agora);
         }
@@ -190,9 +191,11 @@ public class PacienteService {
         String digitos = CpfUtils.normalizar(texto);
         Optional<LocalDate> data = comoData(texto);
         if (digitos.length() == 11 && texto.matches("[\\d.\\-\\s]+") && CpfUtils.valido(digitos)) {
-            resultado = pacienteRepository.findByCpfHash(cpfHasher.calcular(digitos)).stream().toList();
+            resultado = pacienteRepository.findByCpfHash(cpfHasher.calcular(digitos)).stream()
+                    .toList();
         } else if (data.isPresent()) {
-            resultado = pacienteRepository.findByDataNascimentoOrderByNomeCompleto(data.get(), PageRequest.of(0, LIMITE_BUSCA));
+            resultado = pacienteRepository.findByDataNascimentoOrderByNomeCompleto(
+                    data.get(), PageRequest.of(0, LIMITE_BUSCA));
         } else if (texto.length() >= 2) {
             resultado = pacienteRepository.buscarPorNome(texto, PageRequest.of(0, LIMITE_BUSCA));
         } else {
@@ -260,12 +263,22 @@ public class PacienteService {
         Paciente p = pacienteRepository.findById(id).orElseThrow(PacienteNaoEncontradoException::new);
         ResponsavelLegalDto responsavel = responsavelLegalRepository
                 .findByPacienteId(id)
-                .map(r -> new ResponsavelLegalDto(r.getNomeCompleto(), r.getCpf(), r.getParentesco(), r.getTelefone(), r.getEmail()))
+                .map(r -> new ResponsavelLegalDto(
+                        r.getNomeCompleto(), r.getCpf(), r.getParentesco(), r.getTelefone(), r.getEmail()))
                 .orElse(null);
         auditoriaService.registrar(new RegistroAuditoria(
-                null, AcaoAuditoria.PACIENTE_LIDO, ENTIDADE, id.toString(), "conferência pelo próprio paciente (cadastro)"));
+                null,
+                AcaoAuditoria.PACIENTE_LIDO,
+                ENTIDADE,
+                id.toString(),
+                "conferência pelo próprio paciente (cadastro)"));
         return new DadosCadastroDto(
-                p.getNomeCompleto(), p.getCpf(), p.getDataNascimento(), p.getEmail(), p.getTelefone(), p.endereco(),
+                p.getNomeCompleto(),
+                p.getCpf(),
+                p.getDataNascimento(),
+                p.getEmail(),
+                p.getTelefone(),
+                p.endereco(),
                 responsavel);
     }
 
@@ -288,8 +301,12 @@ public class PacienteService {
             throw new RegraNegocioException("Informe ao menos um contato: e-mail ou telefone.");
         }
         EnderecoDto endereco = normalizarEndereco(dados.endereco());
-        if (endereco.cep() == null || endereco.logradouro() == null || endereco.numero() == null
-                || endereco.bairro() == null || endereco.cidade() == null || endereco.uf() == null) {
+        if (endereco.cep() == null
+                || endereco.logradouro() == null
+                || endereco.numero() == null
+                || endereco.bairro() == null
+                || endereco.cidade() == null
+                || endereco.uf() == null) {
             throw new RegraNegocioException("Preencha o endereço completo (CEP, rua, número, bairro, cidade e UF).");
         }
         boolean menor = dados.dataNascimento().plusYears(Paciente.MAIORIDADE).isAfter(hoje);
@@ -327,7 +344,10 @@ public class PacienteService {
                 throw new RegraNegocioException("Informe o nome do responsável.");
             }
             responsavel = new ResponsavelLegalDto(
-                    nomeResponsavel, responsavelCpf, responsavel.parentesco(), vazioComoNulo(responsavel.telefone()),
+                    nomeResponsavel,
+                    responsavelCpf,
+                    responsavel.parentesco(),
+                    vazioComoNulo(responsavel.telefone()),
                     normalizarEmail(responsavel.email()));
         }
         return new DadosCadastroDto(nome, cpf, dados.dataNascimento(), email, telefone, endereco, responsavel);
@@ -353,7 +373,11 @@ public class PacienteService {
             alterados.add("data de nascimento");
         }
         String cpfHash = dados.cpf() == null ? null : cpfHasher.calcular(dados.cpf());
-        if (cpfHash != null && pacienteRepository.findByCpfHash(cpfHash).filter(o -> !o.getId().equals(id)).isPresent()) {
+        if (cpfHash != null
+                && pacienteRepository
+                        .findByCpfHash(cpfHash)
+                        .filter(o -> !o.getId().equals(id))
+                        .isPresent()) {
             throw new RegraNegocioException("Este CPF já está em outro cadastro. Fale com a recepção.");
         }
         if (!alterados.isEmpty()) {
@@ -371,17 +395,28 @@ public class PacienteService {
         }
         paciente.atualizarContato(dados.email(), dados.telefone(), dados.endereco(), agora);
 
-        ResponsavelLegal responsavel = responsavelLegalRepository.findByPacienteId(id).orElse(null);
+        ResponsavelLegal responsavel =
+                responsavelLegalRepository.findByPacienteId(id).orElse(null);
         ResponsavelLegalDto r = dados.responsavel();
         if (r != null) {
             String responsavelHash = cpfHasher.calcular(r.cpf());
             if (responsavel == null) {
                 responsavel = responsavelLegalRepository.save(new ResponsavelLegal(
-                        id, r.nomeCompleto(), r.cpf(), responsavelHash, r.parentesco(), r.telefone(), r.email(), agora));
+                        id,
+                        r.nomeCompleto(),
+                        r.cpf(),
+                        responsavelHash,
+                        r.parentesco(),
+                        r.telefone(),
+                        r.email(),
+                        agora));
                 alterados.add("responsável legal");
             } else if (!new ResponsavelLegalDto(
-                            responsavel.getNomeCompleto(), responsavel.getCpf(), responsavel.getParentesco(),
-                            responsavel.getTelefone(), responsavel.getEmail())
+                            responsavel.getNomeCompleto(),
+                            responsavel.getCpf(),
+                            responsavel.getParentesco(),
+                            responsavel.getTelefone(),
+                            responsavel.getEmail())
                     .equals(r)) {
                 responsavel.atualizarPelaFicha(
                         r.nomeCompleto(), r.cpf(), responsavelHash, r.parentesco(), r.telefone(), r.email(), agora);
@@ -392,12 +427,18 @@ public class PacienteService {
         registrarVersao(
                 paciente,
                 responsavel,
-                alterados.isEmpty() ? "ficha assinada (sem alterações)" : "ficha assinada: " + String.join(", ", alterados),
+                alterados.isEmpty()
+                        ? "ficha assinada (sem alterações)"
+                        : "ficha assinada: " + String.join(", ", alterados),
                 origem,
                 null,
                 agora);
         auditoriaService.registrar(new RegistroAuditoria(
-                null, AcaoAuditoria.PACIENTE_ALTERADO, ENTIDADE, id.toString(), "ficha assinada pelo próprio paciente"));
+                null,
+                AcaoAuditoria.PACIENTE_ALTERADO,
+                ENTIDADE,
+                id.toString(),
+                "ficha assinada pelo próprio paciente"));
     }
 
     public LocalDate hoje() {

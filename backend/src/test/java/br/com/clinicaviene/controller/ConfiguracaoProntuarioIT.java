@@ -128,13 +128,20 @@ class ConfiguracaoProntuarioIT {
                 .extract()
                 .path("id");
         assertThat(segunda).isNotEqualTo(primeira);
-        como(master).get(BASE + "/ENFERMAGEM").then().body("id", equalTo(segunda)).body("campos.queixa", equalTo(false));
+        como(master)
+                .get(BASE + "/ENFERMAGEM")
+                .then()
+                .body("id", equalTo(segunda))
+                .body("campos.queixa", equalTo(false));
         assertThat(jdbc.queryForObject(
-                        "SELECT count(*) FROM configuracao_prontuario WHERE area_atuacao = 'ENFERMAGEM'", Integer.class))
+                        "SELECT count(*) FROM configuracao_prontuario WHERE area_atuacao = 'ENFERMAGEM'",
+                        Integer.class))
                 .isEqualTo(2);
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM audit_log WHERE acao = 'CONFIGURACAO_PRONTUARIO_ALTERADA' AND entidade_id IN (?, ?)",
-                        Integer.class, primeira, segunda))
+                        Integer.class,
+                        primeira,
+                        segunda))
                 .isEqualTo(2);
 
         // somente inclusão
@@ -189,7 +196,13 @@ class ConfiguracaoProntuarioIT {
     private static Map<String, Object> campos(Map<String, Boolean> ligados) {
         Map<String, Object> corpo = new HashMap<>();
         for (String c : new String[] {
-            "queixa", "evolucao", "conduta", "procedimentos", "denteRegiao", "encaminhamento", "sigiloReforcado",
+            "queixa",
+            "evolucao",
+            "conduta",
+            "procedimentos",
+            "denteRegiao",
+            "encaminhamento",
+            "sigiloReforcado",
             "emergenciaPermitida"
         }) {
             corpo.put(c, ligados.getOrDefault(c, false));
@@ -200,7 +213,11 @@ class ConfiguracaoProntuarioIT {
     private Usuario novoUsuario(Perfil perfil, AreaAtuacao area) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "cp." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "cp." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? area : null,
                 profissional ? ConselhoProfissional.OUTRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

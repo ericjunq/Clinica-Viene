@@ -2,33 +2,33 @@ package br.com.clinicaviene.service;
 
 import br.com.clinicaviene.dto.AcompanhanteDto;
 import br.com.clinicaviene.dto.AssinaturaColetada;
-import br.com.clinicaviene.dto.FichaSaudeResponse;
-import br.com.clinicaviene.dto.FichaSaudeResumoResponse;
-import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.dto.DadosCadastroDto;
 import br.com.clinicaviene.dto.EnderecoDto;
 import br.com.clinicaviene.dto.FichaAssinadaResponse;
+import br.com.clinicaviene.dto.FichaSaudeResponse;
+import br.com.clinicaviene.dto.FichaSaudeResumoResponse;
 import br.com.clinicaviene.dto.NovaFichaDto;
 import br.com.clinicaviene.dto.PerguntaAnamneseDto;
 import br.com.clinicaviene.dto.RegistroAuditoria;
 import br.com.clinicaviene.dto.RespostaAnamneseDto;
+import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.Assinatura;
 import br.com.clinicaviene.entity.Documento;
 import br.com.clinicaviene.entity.FichaAnamnese;
 import br.com.clinicaviene.entity.ModeloAnamnese;
 import br.com.clinicaviene.entity.Paciente;
 import br.com.clinicaviene.entity.RevisaoAnamnese;
-import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.entity.TermoVersao;
+import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
 import br.com.clinicaviene.enums.AlertaFicha;
 import br.com.clinicaviene.enums.MetodoAssinatura;
 import br.com.clinicaviene.enums.OrigemAlteracao;
 import br.com.clinicaviene.enums.Parentesco;
-import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
-import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.enums.TipoDocumento;
 import br.com.clinicaviene.enums.TipoSignatario;
+import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
+import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.AssinaturaRepository;
 import br.com.clinicaviene.repository.DocumentoRepository;
 import br.com.clinicaviene.repository.FichaAnamneseRepository;
@@ -101,7 +101,12 @@ public class FichaAnamneseService {
         armazenamentoService.guardar(chave, pdf);
 
         documentoRepository.save(new Documento(
-                documentoId, TipoDocumento.FICHA_CADASTRO, ficha.pacienteId(), chave, sha256, pdf.length,
+                documentoId,
+                TipoDocumento.FICHA_CADASTRO,
+                ficha.pacienteId(),
+                chave,
+                sha256,
+                pdf.length,
                 ficha.assinadoEm()));
         Map<String, Object> evidencias = new LinkedHashMap<>(ficha.evidencias());
         evidencias.put("identidade", ficha.identidade());
@@ -130,8 +135,12 @@ public class FichaAnamneseService {
                 ficha.validaAte(),
                 ficha.assinadoEm()));
         auditoriaService.registrar(new RegistroAuditoria(
-                null, AcaoAuditoria.FICHA_ASSINADA, "Paciente", ficha.pacienteId().toString(),
-                "ficha " + registrada.getId() + " assinada pelo " + (ficha.peloResponsavel() ? "responsável" : "paciente")));
+                null,
+                AcaoAuditoria.FICHA_ASSINADA,
+                "Paciente",
+                ficha.pacienteId().toString(),
+                "ficha " + registrada.getId() + " assinada pelo "
+                        + (ficha.peloResponsavel() ? "responsável" : "paciente")));
         return new FichaAssinadaResponse(registrada.getId(), documentoId, sha256, ficha.assinadoEm(), null);
     }
 
@@ -178,23 +187,33 @@ public class FichaAnamneseService {
                 continue; // pergunta condicional que não se aplicou (D-119)
             }
             boolean alerta = codigosAlerta.contains(p.codigo());
-            FichaSaudeResponse.Item item = new FichaSaudeResponse.Item(p.texto(), resposta(p, respostas.get(p.codigo())), alerta);
-            porSecao.computeIfAbsent(Objects.requireNonNullElse(p.secao(), ""), s -> new ArrayList<>()).add(item);
+            FichaSaudeResponse.Item item =
+                    new FichaSaudeResponse.Item(p.texto(), resposta(p, respostas.get(p.codigo())), alerta);
+            porSecao.computeIfAbsent(Objects.requireNonNullElse(p.secao(), ""), s -> new ArrayList<>())
+                    .add(item);
             if (alerta) {
                 alertas.add(item);
             }
         }
         List<RevisaoAnamnese> revisoes = revisaoRepository.findByFichaIdInOrderByRevisadaEmDesc(List.of(fichaId));
         Map<UUID, String> nomes = usuarioRepository
-                .findAllById(revisoes.stream().map(RevisaoAnamnese::getProfissionalId).collect(Collectors.toSet()))
+                .findAllById(revisoes.stream()
+                        .map(RevisaoAnamnese::getProfissionalId)
+                        .collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
-        UUID maisRecente = fichaAnamneseRepository.findByPacienteIdOrderByCriadaEmDesc(f.getPacienteId()).getFirst().getId();
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_LIDA, "FichaAnamnese", fichaId));
+        UUID maisRecente = fichaAnamneseRepository
+                .findByPacienteIdOrderByCriadaEmDesc(f.getPacienteId())
+                .getFirst()
+                .getId();
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_LIDA, "FichaAnamnese", fichaId));
         return new FichaSaudeResponse(
                 resumo(f, revisoes.isEmpty() ? null : revisoes.getFirst().getRevisadaEm(), fichaId.equals(maisRecente)),
                 alertas,
-                porSecao.entrySet().stream().map(e -> new FichaSaudeResponse.Secao(e.getKey(), e.getValue())).toList(),
+                porSecao.entrySet().stream()
+                        .map(e -> new FichaSaudeResponse.Secao(e.getKey(), e.getValue()))
+                        .toList(),
                 acompanhante(f.getAcompanhante()),
                 revisoes.stream()
                         .map(r -> new FichaSaudeResponse.Revisao(nomes.get(r.getProfissionalId()), r.getRevisadaEm()))
@@ -214,7 +233,8 @@ public class FichaAnamneseService {
             throw new RegraNegocioException("Revise a ficha de saúde mais recente do paciente.");
         }
         RevisaoAnamnese r = revisaoRepository.save(new RevisaoAnamnese(fichaId, ator.id(), agendamentoId, agora()));
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_REVISADA, "FichaAnamnese", fichaId));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.ANAMNESE_REVISADA, "FichaAnamnese", fichaId));
         return resumo(f, r.getRevisadaEm(), true);
     }
 
@@ -233,7 +253,9 @@ public class FichaAnamneseService {
         if (recente.getValidaAte().isBefore(LocalDate.now(clock.withZone(FUSO_CLINICA)))) {
             return AlertaFicha.FICHA_VENCIDA;
         }
-        if (revisaoRepository.findByFichaIdInOrderByRevisadaEmDesc(List.of(recente.getId())).isEmpty()) {
+        if (revisaoRepository
+                .findByFichaIdInOrderByRevisadaEmDesc(List.of(recente.getId()))
+                .isEmpty()) {
             return AlertaFicha.FICHA_NAO_REVISADA;
         }
         return null;
@@ -244,18 +266,20 @@ public class FichaAnamneseService {
      * MASTER e DEV nunca (D-088).
      */
     private void exigirVinculo(UUID pacienteId, UsuarioAutenticado ator) {
-        acessoProntuarioService.exigirAcessoClinico(
-                pacienteId, ator, AcessoProntuarioService.RECURSO_FICHA_SAUDE);
+        acessoProntuarioService.exigirAcessoClinico(pacienteId, ator, AcessoProntuarioService.RECURSO_FICHA_SAUDE);
     }
 
     private FichaAnamnese ficha(UUID id) {
-        return fichaAnamneseRepository.findById(id)
+        return fichaAnamneseRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Ficha de saúde não encontrada."));
     }
 
     private Map<UUID, Instant> ultimasRevisoes(List<FichaAnamnese> fichas) {
         Map<UUID, Instant> ultima = new LinkedHashMap<>();
-        revisaoRepository.findByFichaIdInOrderByRevisadaEmDesc(fichas.stream().map(FichaAnamnese::getId).toList())
+        revisaoRepository
+                .findByFichaIdInOrderByRevisadaEmDesc(
+                        fichas.stream().map(FichaAnamnese::getId).toList())
                 .forEach(r -> ultima.putIfAbsent(r.getFichaId(), r.getRevisadaEm()));
         return ultima;
     }
@@ -269,9 +293,21 @@ public class FichaAnamneseService {
         String pacienteNome = paciente == null ? null : paciente.getNomeCompleto();
         Integer pacienteIdade = paciente == null ? null : paciente.idade(hoje);
         return new FichaSaudeResumoResponse(
-                f.getId(), f.getPacienteId(), pacienteNome, pacienteIdade, modelo.getTitulo(), modelo.getAreaAtuacao(), f.getCriadaEm(), f.getOrigem(),
-                f.isPeloResponsavel(), f.getValidadeMeses(), f.getValidaAte(), f.getValidaAte().isBefore(hoje),
-                alertas.size(), ultimaRevisao, maisRecente);
+                f.getId(),
+                f.getPacienteId(),
+                pacienteNome,
+                pacienteIdade,
+                modelo.getTitulo(),
+                modelo.getAreaAtuacao(),
+                f.getCriadaEm(),
+                f.getOrigem(),
+                f.isPeloResponsavel(),
+                f.getValidadeMeses(),
+                f.getValidaAte(),
+                f.getValidaAte().isBefore(hoje),
+                alertas.size(),
+                ultimaRevisao,
+                maisRecente);
     }
 
     private String acompanhante(String json) {
@@ -287,7 +323,9 @@ public class FichaAnamneseService {
     }
 
     static String nomeSignatario(NovaFichaDto ficha) {
-        return ficha.peloResponsavel() ? ficha.dados().responsavel().nomeCompleto() : ficha.dados().nomeCompleto();
+        return ficha.peloResponsavel()
+                ? ficha.dados().responsavel().nomeCompleto()
+                : ficha.dados().nomeCompleto();
     }
 
     /** Hash do conteúdo assinado (dados, respostas, decisões e assinatura), impresso na trilha de evidências. */
@@ -297,18 +335,22 @@ public class FichaAnamneseService {
         conteudo.put("dados", f.dados());
         conteudo.put("modelo", f.modelo().getId());
         conteudo.put("respostas", new TreeMap<>(f.respostas()));
-        conteudo.put("termos", f.termos().stream()
-                .map(t -> t.getId() + "=" + f.aceitos().contains(t.getId()))
-                .sorted()
-                .toList());
+        conteudo.put(
+                "termos",
+                f.termos().stream()
+                        .map(t -> t.getId() + "=" + f.aceitos().contains(t.getId()))
+                        .sorted()
+                        .toList());
         conteudo.put("acompanhante", f.acompanhante());
         // a validade faz parte do que o paciente assinou (D-118)
         conteudo.put("validadeMeses", f.validadeMeses());
         conteudo.put("validaAte", f.validaAte().toString());
         conteudo.put("metodo", f.assinatura().metodo());
-        conteudo.put("assinatura", f.assinatura().metodo() == MetodoAssinatura.DESENHO
-                ? sha256(f.assinatura().imagemDataUri().getBytes(StandardCharsets.UTF_8))
-                : f.assinatura().nomeDigitado());
+        conteudo.put(
+                "assinatura",
+                f.assinatura().metodo() == MetodoAssinatura.DESENHO
+                        ? sha256(f.assinatura().imagemDataUri().getBytes(StandardCharsets.UTF_8))
+                        : f.assinatura().nomeDigitado());
         conteudo.put("assinadoEm", f.assinadoEm().toString());
         return sha256(jsonMapper.writeValueAsString(conteudo).getBytes(StandardCharsets.UTF_8));
     }
@@ -317,34 +359,49 @@ public class FichaAnamneseService {
         DadosCadastroDto d = f.dados();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("assinadoEm", DATA_HORA.format(f.assinadoEm().atZone(FUSO_CLINICA)) + " (UTC-3)");
-        m.put("origem", f.origem() == OrigemAlteracao.PACIENTE_QUIOSQUE
-                ? "em aparelho da clínica (quiosque)"
-                : "pelo link enviado ao paciente");
-        m.put("paciente", Map.of(
-                "nome", d.nomeCompleto(),
-                "cpf", d.cpf() == null ? "não informado" : cpfFormatado(d.cpf()),
-                "nascimento", DATA.format(d.dataNascimento()),
-                "email", texto(d.email()),
-                "telefone", texto(d.telefone()),
-                "endereco", endereco(d.endereco())));
-        m.put("responsavel", d.responsavel() == null ? null : Map.of(
-                "nome", d.responsavel().nomeCompleto(),
-                "cpf", cpfFormatado(d.responsavel().cpf()),
-                "parentesco", parentesco(d.responsavel().parentesco()),
-                "telefone", texto(d.responsavel().telefone()),
-                "email", texto(d.responsavel().email())));
+        m.put(
+                "origem",
+                f.origem() == OrigemAlteracao.PACIENTE_QUIOSQUE
+                        ? "em aparelho da clínica (quiosque)"
+                        : "pelo link enviado ao paciente");
+        m.put(
+                "paciente",
+                Map.of(
+                        "nome", d.nomeCompleto(),
+                        "cpf", d.cpf() == null ? "não informado" : cpfFormatado(d.cpf()),
+                        "nascimento", DATA.format(d.dataNascimento()),
+                        "email", texto(d.email()),
+                        "telefone", texto(d.telefone()),
+                        "endereco", endereco(d.endereco())));
+        m.put(
+                "responsavel",
+                d.responsavel() == null
+                        ? null
+                        : Map.of(
+                                "nome", d.responsavel().nomeCompleto(),
+                                "cpf", cpfFormatado(d.responsavel().cpf()),
+                                "parentesco", parentesco(d.responsavel().parentesco()),
+                                "telefone", texto(d.responsavel().telefone()),
+                                "email", texto(d.responsavel().email())));
         m.put("modelo", f.modelo().getTitulo() + " (versão " + f.modelo().getVersao() + ")");
         m.put("secoes", secoes(f.perguntas(), f.respostas()));
-        m.put("acompanhante", f.acompanhante() == null ? null
-                : "Preenchida com a ajuda de " + f.acompanhante().nome()
-                        + (f.acompanhante().motivo() == null ? "." : " (" + f.acompanhante().motivo() + ")."));
-        m.put("termos", f.termos().stream()
-                .map(t -> Map.of(
-                        "titulo", t.getTitulo(),
-                        "versao", t.getVersao(),
-                        "decisao", decisao(t, f.aceitos().contains(t.getId())),
-                        "texto", t.getTexto()))
-                .toList());
+        m.put(
+                "acompanhante",
+                f.acompanhante() == null
+                        ? null
+                        : "Preenchida com a ajuda de " + f.acompanhante().nome()
+                                + (f.acompanhante().motivo() == null
+                                        ? "."
+                                        : " (" + f.acompanhante().motivo() + ")."));
+        m.put(
+                "termos",
+                f.termos().stream()
+                        .map(t -> Map.of(
+                                "titulo", t.getTitulo(),
+                                "versao", t.getVersao(),
+                                "decisao", decisao(t, f.aceitos().contains(t.getId())),
+                                "texto", t.getTexto()))
+                        .toList());
         m.put("declaracao", DECLARACAO);
         m.put("validade", cienciaValidade(f.validadeMeses(), DATA.format(f.validaAte())));
         AssinaturaColetada a = f.assinatura();
@@ -352,18 +409,25 @@ public class FichaAnamneseService {
         assinatura.put("imagem", a.imagemDataUri());
         assinatura.put("nomeDigitado", a.nomeDigitado());
         assinatura.put("signatario", nomeSignatario(f));
-        assinatura.put("papel", f.peloResponsavel()
-                ? "Responsável legal (" + parentesco(d.responsavel().parentesco()) + ")"
-                : "Paciente");
-        assinatura.put("metodo", a.metodo() == MetodoAssinatura.DESENHO ? "assinatura desenhada na tela" : "nome digitado");
+        assinatura.put(
+                "papel",
+                f.peloResponsavel()
+                        ? "Responsável legal (" + parentesco(d.responsavel().parentesco()) + ")"
+                        : "Paciente");
+        assinatura.put(
+                "metodo", a.metodo() == MetodoAssinatura.DESENHO ? "assinatura desenhada na tela" : "nome digitado");
         m.put("assinatura", assinatura);
         List<Map<String, Object>> evidencias = new ArrayList<>();
         evidencias.add(evidencia("Confirmação de identidade", f.identidade(), false));
-        evidencias.add(evidencia("Data e hora", DATA_HORA.format(f.assinadoEm().atZone(FUSO_CLINICA)) + " (UTC-3) · "
-                + f.assinadoEm(), false));
+        evidencias.add(evidencia(
+                "Data e hora",
+                DATA_HORA.format(f.assinadoEm().atZone(FUSO_CLINICA)) + " (UTC-3) · " + f.assinadoEm(),
+                false));
         evidencias.add(evidencia("Endereço IP", texto((String) f.evidencias().get("ip")), false));
-        evidencias.add(evidencia("Aparelho / navegador", texto((String) f.evidencias().get("dispositivo")), false));
-        evidencias.add(evidencia("Plataforma de assinatura", "Sistema ClinicaViene (provedor " + f.provedor() + ")", false));
+        evidencias.add(
+                evidencia("Aparelho / navegador", texto((String) f.evidencias().get("dispositivo")), false));
+        evidencias.add(
+                evidencia("Plataforma de assinatura", "Sistema ClinicaViene (provedor " + f.provedor() + ")", false));
         evidencias.add(evidencia("Documento", documentoId.toString(), true));
         evidencias.add(evidencia("Hash SHA-256 do conteúdo", hashConteudo, true));
         m.put("evidencias", evidencias);
@@ -386,11 +450,14 @@ public class FichaAnamneseService {
     }
 
     static String resposta(PerguntaAnamneseDto p, RespostaAnamneseDto r) {
-        if (r == null || ((r.valor() == null || r.valor().isBlank()) && (r.valores() == null || r.valores().isEmpty()))) {
+        if (r == null
+                || ((r.valor() == null || r.valor().isBlank())
+                        && (r.valores() == null || r.valores().isEmpty()))) {
             return "não respondida";
         }
         String texto = switch (p.tipo()) {
-            case SIM_NAO, SIM_NAO_DETALHE -> RespostasAnamneseValidator.SIM.equals(r.valor().trim()) ? "Sim" : "Não";
+            case SIM_NAO, SIM_NAO_DETALHE ->
+                RespostasAnamneseValidator.SIM.equals(r.valor().trim()) ? "Sim" : "Não";
             case MULTIPLA_ESCOLHA -> String.join(", ", r.valores());
             case DATA -> data(r.valor().trim());
             default -> r.valor().trim();

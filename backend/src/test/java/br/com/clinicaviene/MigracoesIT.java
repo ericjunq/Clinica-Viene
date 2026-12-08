@@ -28,8 +28,7 @@ public class MigracoesIT {
     @Test
     void criaTabelaDeEventosDoModulith() {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM information_schema.tables WHERE table_name = 'event_publication'",
-                Integer.class);
+                "SELECT count(*) FROM information_schema.tables WHERE table_name = 'event_publication'", Integer.class);
         assertThat(total).isEqualTo(1);
     }
 

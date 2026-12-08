@@ -42,7 +42,8 @@ public class AvisosFinanceiroService {
             String texto = nome(i.getDescontoPedidoPor()) + " pediu desconto de " + reais(i.getValorDesconto()) + " ("
                     + percentual(i) + ") em " + categoria(i) + " para " + paciente(o)
                     + ". Aprove ou recuse em Financeiro.";
-            usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.MASTER, StatusUsuario.ATIVO)
+            usuarioRepository
+                    .findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.MASTER, StatusUsuario.ATIVO)
                     .forEach(m -> avisar(m.getId(), AvisoAgendaDto.DESCONTO_AGUARDANDO, o.getId(), texto));
         });
     }
@@ -63,19 +64,31 @@ public class AvisosFinanceiroService {
     }
 
     private void avisar(UUID usuarioId, String tipo, UUID referencia, String texto) {
-        mensagens.convertAndSendToUser(usuarioId.toString(), "/queue/avisos", new AvisoAgendaDto(tipo, referencia, texto));
+        mensagens.convertAndSendToUser(
+                usuarioId.toString(), "/queue/avisos", new AvisoAgendaDto(tipo, referencia, texto));
     }
 
     private String nome(UUID usuarioId) {
-        return usuarioId == null ? "Alguém" : usuarioRepository.findById(usuarioId).map(u -> u.getNomeCompleto()).orElse("Alguém");
+        return usuarioId == null
+                ? "Alguém"
+                : usuarioRepository
+                        .findById(usuarioId)
+                        .map(u -> u.getNomeCompleto())
+                        .orElse("Alguém");
     }
 
     private String paciente(Orcamento o) {
-        return pacienteRepository.findById(o.getPacienteId()).map(p -> p.getNomeCompleto()).orElse("o paciente");
+        return pacienteRepository
+                .findById(o.getPacienteId())
+                .map(p -> p.getNomeCompleto())
+                .orElse("o paciente");
     }
 
     private String categoria(ItemOrcamento i) {
-        return categoriaRepository.findById(i.getCategoriaId()).map(c -> c.getNome()).orElse("procedimento");
+        return categoriaRepository
+                .findById(i.getCategoriaId())
+                .map(c -> c.getNome())
+                .orElse("procedimento");
     }
 
     private static String reais(BigDecimal valor) {
@@ -83,8 +96,10 @@ public class AvisosFinanceiroService {
     }
 
     private static String percentual(ItemOrcamento i) {
-        BigDecimal pct = i.getValorDesconto().multiply(new BigDecimal("100"))
-                .divide(i.getValorProcedimento(), 2, RoundingMode.HALF_EVEN).stripTrailingZeros();
+        BigDecimal pct = i.getValorDesconto()
+                .multiply(new BigDecimal("100"))
+                .divide(i.getValorProcedimento(), 2, RoundingMode.HALF_EVEN)
+                .stripTrailingZeros();
         return pct.toPlainString().replace('.', ',') + "%";
     }
 }

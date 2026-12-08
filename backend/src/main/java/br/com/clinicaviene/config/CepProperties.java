@@ -14,4 +14,7 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties("clinicaviene.cep")
-public record CepProperties(boolean habilitado, @NotBlank String urlBase, @NotNull Duration tempoLimite) {}
+public record CepProperties(
+        boolean habilitado,
+        @NotBlank String urlBase,
+        @NotNull Duration tempoLimite) {}

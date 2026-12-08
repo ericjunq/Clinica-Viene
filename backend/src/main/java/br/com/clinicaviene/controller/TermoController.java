@@ -30,7 +30,9 @@ public class TermoController {
 
     @GetMapping
     public List<TermoResponse> listar() {
-        return termoService.listar(usuarioAutenticadoProvider.obter()).stream().map(TermoResponse::from).toList();
+        return termoService.listar(usuarioAutenticadoProvider.obter()).stream()
+                .map(TermoResponse::from)
+                .toList();
     }
 
     @PostMapping

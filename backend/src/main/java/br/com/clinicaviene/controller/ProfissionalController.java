@@ -54,20 +54,25 @@ public class ProfissionalController {
     @PostMapping("/{id}/horarios-fixos")
     @ResponseStatus(HttpStatus.CREATED)
     public HorarioFixoResponse criarFixo(@PathVariable UUID id, @Valid @RequestBody NovoHorarioFixoRequest request) {
-        return HorarioFixoResponse.from(disponibilidadeService.criarFixo(id, request, usuarioAutenticadoProvider.obter()));
+        return HorarioFixoResponse.from(
+                disponibilidadeService.criarFixo(id, request, usuarioAutenticadoProvider.obter()));
     }
 
     @PostMapping("/{id}/horarios-fixos/{horarioId}/encerrar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void encerrarFixo(
-            @PathVariable UUID id, @PathVariable UUID horarioId, @Valid @RequestBody EncerrarHorarioFixoRequest request) {
+            @PathVariable UUID id,
+            @PathVariable UUID horarioId,
+            @Valid @RequestBody EncerrarHorarioFixoRequest request) {
         disponibilidadeService.encerrarFixo(id, horarioId, request.ultimoDia(), usuarioAutenticadoProvider.obter());
     }
 
     @PostMapping("/{id}/excecoes")
     @ResponseStatus(HttpStatus.CREATED)
-    public ExcecaoAgendaResponse criarExcecao(@PathVariable UUID id, @Valid @RequestBody NovaExcecaoAgendaRequest request) {
-        return ExcecaoAgendaResponse.from(disponibilidadeService.criarExcecao(id, request, usuarioAutenticadoProvider.obter()));
+    public ExcecaoAgendaResponse criarExcecao(
+            @PathVariable UUID id, @Valid @RequestBody NovaExcecaoAgendaRequest request) {
+        return ExcecaoAgendaResponse.from(
+                disponibilidadeService.criarExcecao(id, request, usuarioAutenticadoProvider.obter()));
     }
 
     @PostMapping("/{id}/excecoes/{excecaoId}/cancelar")
@@ -94,7 +99,8 @@ public class ProfissionalController {
     /** A recepção pede para bloquear um horário; o profissional aprova ou recusa (D-113). */
     @PostMapping("/{id}/pedidos-bloqueio")
     @ResponseStatus(HttpStatus.CREATED)
-    public PedidoBloqueioResponse pedirBloqueio(@PathVariable UUID id, @Valid @RequestBody NovoPedidoBloqueioRequest request) {
+    public PedidoBloqueioResponse pedirBloqueio(
+            @PathVariable UUID id, @Valid @RequestBody NovoPedidoBloqueioRequest request) {
         return pedidoBloqueioService.pedir(id, request, usuarioAutenticadoProvider.obter());
     }
 }

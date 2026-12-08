@@ -18,5 +18,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("clinicaviene.convite")
 public record ConviteProperties(
-        @NotBlank String urlPublica, @NotNull Duration validadeLink, @NotNull Duration validadeQuiosque,
+        @NotBlank String urlPublica,
+        @NotNull Duration validadeLink,
+        @NotNull Duration validadeQuiosque,
         @NotNull AreaAtuacao areaPadrao) {}

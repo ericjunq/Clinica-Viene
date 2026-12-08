@@ -78,7 +78,9 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, UUID> 
                                br.com.clinicaviene.enums.StatusAgendamento.CONFIRMADO)
               and a.fim > :agora""")
     boolean temConsultaFuturaEmAberto(
-            @Param("paciente") UUID pacienteId, @Param("profissional") UUID profissionalId, @Param("agora") Instant agora);
+            @Param("paciente") UUID pacienteId,
+            @Param("profissional") UUID profissionalId,
+            @Param("agora") Instant agora);
 
     /** Consultas futuras ainda em aberto do profissional (para conferir mudanças de horário). */
     List<Agendamento> findByProfissionalIdAndStatusInAndInicioGreaterThanEqual(

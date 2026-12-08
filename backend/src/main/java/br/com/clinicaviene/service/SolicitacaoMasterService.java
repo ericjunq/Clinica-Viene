@@ -78,9 +78,17 @@ public class SolicitacaoMasterService {
             throw new RegraNegocioException("Já existe um usuário com este e-mail.");
         }
         exigirSemPendente(hash);
-        String telefone = pedido.telefone() == null || pedido.telefone().isBlank() ? null : pedido.telefone().trim();
+        String telefone = pedido.telefone() == null || pedido.telefone().isBlank()
+                ? null
+                : pedido.telefone().trim();
         return registrar(new SolicitacaoMaster(
-                pedido.nomeCompleto().trim(), cpf, hash, email, telefone, pedido.justificativa().trim(), ator.id(),
+                pedido.nomeCompleto().trim(),
+                cpf,
+                hash,
+                email,
+                telefone,
+                pedido.justificativa().trim(),
+                ator.id(),
                 agora()));
     }
 
@@ -92,7 +100,8 @@ public class SolicitacaoMasterService {
         }
         Usuario admin = adminAtivo(usuarioId);
         exigirSemPendente(admin.getCpfHash());
-        return registrar(SolicitacaoMaster.promocao(admin, admin.getCpfHash(), justificativa.trim(), ator.id(), agora()));
+        return registrar(
+                SolicitacaoMaster.promocao(admin, admin.getCpfHash(), justificativa.trim(), ator.id(), agora()));
     }
 
     /**
@@ -120,7 +129,8 @@ public class SolicitacaoMasterService {
 
     /** Só um ADMIN ativo pode ser promovido (PROFISSIONAL perderia registro e agenda — D-117). */
     private Usuario adminAtivo(UUID id) {
-        Usuario u = usuarioRepository.findById(id)
+        Usuario u = usuarioRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
         if (u.getPerfil() != Perfil.ADMIN || u.getStatus() != StatusUsuario.ATIVO) {
             throw new RegraNegocioException("Só um usuário ADMIN ativo pode ser promovido a MASTER.");
@@ -159,10 +169,19 @@ public class SolicitacaoMasterService {
             if (senhaProvisoria == null || senhaProvisoria.isBlank()) {
                 throw new RegraNegocioException("Defina a senha provisória do novo MASTER.");
             }
-            criado = usuarioService.criar(
+            criado = usuarioService
+                    .criar(
                             new NovoUsuarioDto(
-                                    s.getNomeCompleto(), s.getCpf(), s.getEmail(), s.getTelefone(), Perfil.MASTER, null,
-                                    null, null, null, senhaProvisoria),
+                                    s.getNomeCompleto(),
+                                    s.getCpf(),
+                                    s.getEmail(),
+                                    s.getTelefone(),
+                                    Perfil.MASTER,
+                                    null,
+                                    null,
+                                    null,
+                                    null,
+                                    senhaProvisoria),
                             ator)
                     .getId();
         }
@@ -202,7 +221,8 @@ public class SolicitacaoMasterService {
     }
 
     private SolicitacaoMaster solicitacao(UUID id) {
-        return solicitacaoRepository.findById(id)
+        return solicitacaoRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Solicitação não encontrada."));
     }
 
@@ -222,10 +242,21 @@ public class SolicitacaoMasterService {
                 .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
         return lista.stream()
                 .map(s -> new SolicitacaoMasterResponse(
-                        s.getId(), s.getTipo(), s.getUsuarioAlvoId(), s.getNomeCompleto(), UsuarioResponse.mascararCpf(s.getCpf()), s.getEmail(),
-                        s.getTelefone(), s.getJustificativa(), s.getSituacao(), nomes.get(s.getSolicitadoPor()),
-                        s.getSolicitadoEm(), s.getRespondidoPor() == null ? null : nomes.get(s.getRespondidoPor()),
-                        s.getRespondidoEm(), s.getRespostaMotivo(), s.getUsuarioCriadoId()))
+                        s.getId(),
+                        s.getTipo(),
+                        s.getUsuarioAlvoId(),
+                        s.getNomeCompleto(),
+                        UsuarioResponse.mascararCpf(s.getCpf()),
+                        s.getEmail(),
+                        s.getTelefone(),
+                        s.getJustificativa(),
+                        s.getSituacao(),
+                        nomes.get(s.getSolicitadoPor()),
+                        s.getSolicitadoEm(),
+                        s.getRespondidoPor() == null ? null : nomes.get(s.getRespondidoPor()),
+                        s.getRespondidoEm(),
+                        s.getRespostaMotivo(),
+                        s.getUsuarioCriadoId()))
                 .toList();
     }
 

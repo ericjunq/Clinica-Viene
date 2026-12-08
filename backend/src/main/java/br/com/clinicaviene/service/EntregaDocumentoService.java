@@ -1,8 +1,8 @@
 package br.com.clinicaviene.service;
 
+import br.com.clinicaviene.auth.PacientePermissoes;
 import br.com.clinicaviene.config.ConviteProperties;
 import br.com.clinicaviene.config.EntregaDocumentoProperties;
-import br.com.clinicaviene.auth.PacientePermissoes;
 import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.EntregaDocumentoCriadaResponse;
 import br.com.clinicaviene.dto.EntregaDocumentoResponse;
@@ -99,7 +99,8 @@ public class EntregaDocumentoService {
         }
         LinkGerado gerado = novoLink(documentoId);
         enviarEmail(destinatario, gerado.link(), tipo);
-        auditoriaService.registrar(RegistroAuditoria.sobre(null, AcaoAuditoria.DOCUMENTO_LINK_ENVIADO, ENTIDADE, pacienteId));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(null, AcaoAuditoria.DOCUMENTO_LINK_ENVIADO, ENTIDADE, pacienteId));
         return Optional.of(ConviteService.mascararEmail(destinatario));
     }
 
@@ -125,7 +126,10 @@ public class EntregaDocumentoService {
         }
         LinkGerado gerado = novoLink(documento.getId());
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.DOCUMENTO_LINK_GERADO, ENTIDADE, pacienteId.toString(),
+                ator.id(),
+                AcaoAuditoria.DOCUMENTO_LINK_GERADO,
+                ENTIDADE,
+                pacienteId.toString(),
                 "documento " + documento.getId() + (enviarEmail ? " (enviado por e-mail)" : " (mostrado na tela)")));
         if (enviarEmail) {
             enviarEmail(destinatario, gerado.link(), documento.getTipo());
@@ -133,7 +137,9 @@ public class EntregaDocumentoService {
                     RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.DOCUMENTO_LINK_ENVIADO, ENTIDADE, pacienteId));
         }
         return new EntregaDocumentoCriadaResponse(
-                gerado.link(), QrCodeUtils.pngDataUri(gerado.link()), gerado.expiraEm(),
+                gerado.link(),
+                QrCodeUtils.pngDataUri(gerado.link()),
+                gerado.expiraEm(),
                 destinatario == null ? null : ConviteService.mascararEmail(destinatario));
     }
 
@@ -142,10 +148,12 @@ public class EntregaDocumentoService {
     public List<EntregaDocumentoResponse> listar(UUID pacienteId, UUID documentoId, UsuarioAutenticado ator) {
         documentoDoPaciente(pacienteId, documentoId, ator);
         List<EntregaDocumento> entregas = entregaDocumentoRepository.findByDocumentoIdOrderByCriadaEmDesc(documentoId);
-        Map<UUID, CancelamentoEntregaDocumento> cancelamentos = cancelamentoRepository
-                .findByEntregaIdIn(entregas.stream().map(EntregaDocumento::getId).toList())
-                .stream()
-                .collect(Collectors.toMap(CancelamentoEntregaDocumento::getEntregaId, Function.identity()));
+        Map<UUID, CancelamentoEntregaDocumento> cancelamentos =
+                cancelamentoRepository
+                        .findByEntregaIdIn(
+                                entregas.stream().map(EntregaDocumento::getId).toList())
+                        .stream()
+                        .collect(Collectors.toMap(CancelamentoEntregaDocumento::getEntregaId, Function.identity()));
         Map<UUID, String> nomes = usuarioRepository
                 .findAllById(cancelamentos.values().stream()
                         .map(CancelamentoEntregaDocumento::getCanceladoPor)
@@ -157,8 +165,13 @@ public class EntregaDocumentoService {
                 .map(e -> {
                     CancelamentoEntregaDocumento c = cancelamentos.get(e.getId());
                     return new EntregaDocumentoResponse(
-                            e.getId(), e.getCriadaEm(), e.getExpiraEm(), e.getDownloads(),
-                            propriedades.maximoDownloads(), e.getTentativasCpf(), e.getUltimoDownloadEm(),
+                            e.getId(),
+                            e.getCriadaEm(),
+                            e.getExpiraEm(),
+                            e.getDownloads(),
+                            propriedades.maximoDownloads(),
+                            e.getTentativasCpf(),
+                            e.getUltimoDownloadEm(),
                             e.situacao(agora, propriedades.maximoDownloads(), propriedades.tentativasCpf(), c != null),
                             c == null ? null : c.getCanceladoEm(),
                             c == null ? null : nomes.get(c.getCanceladoPor()),
@@ -192,13 +205,27 @@ public class EntregaDocumentoService {
         CancelamentoEntregaDocumento c =
                 cancelamentoRepository.save(new CancelamentoEntregaDocumento(entregaId, texto, ator.id(), agora));
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.DOCUMENTO_LINK_CANCELADO, ENTIDADE, pacienteId.toString(),
+                ator.id(),
+                AcaoAuditoria.DOCUMENTO_LINK_CANCELADO,
+                ENTIDADE,
+                pacienteId.toString(),
                 "documento " + documentoId + ", link " + entregaId + ": " + texto));
-        String nome = usuarioRepository.findById(ator.id()).map(Usuario::getNomeCompleto).orElse(null);
+        String nome = usuarioRepository
+                .findById(ator.id())
+                .map(Usuario::getNomeCompleto)
+                .orElse(null);
         return new EntregaDocumentoResponse(
-                entrega.getId(), entrega.getCriadaEm(), entrega.getExpiraEm(), entrega.getDownloads(),
-                propriedades.maximoDownloads(), entrega.getTentativasCpf(), entrega.getUltimoDownloadEm(),
-                SituacaoEntregaDocumento.CANCELADO, c.getCanceladoEm(), nome, c.getMotivo());
+                entrega.getId(),
+                entrega.getCriadaEm(),
+                entrega.getExpiraEm(),
+                entrega.getDownloads(),
+                propriedades.maximoDownloads(),
+                entrega.getTentativasCpf(),
+                entrega.getUltimoDownloadEm(),
+                SituacaoEntregaDocumento.CANCELADO,
+                c.getCanceladoEm(),
+                nome,
+                c.getMotivo());
     }
 
     /** Só a recepção e o MASTER; o documento tem de ser do paciente informado (senão 404). */
@@ -225,7 +252,8 @@ public class EntregaDocumentoService {
     /** E-mail do responsável quando foi ele quem assinou (ou o paciente não tem e-mail); senão, o do paciente. */
     private String destinatario(UUID pacienteId, boolean peloResponsavel) {
         Paciente paciente = pacienteRepository.findById(pacienteId).orElseThrow(PacienteNaoEncontradoException::new);
-        String emailResponsavel = responsavelLegalRepository.findByPacienteId(pacienteId)
+        String emailResponsavel = responsavelLegalRepository
+                .findByPacienteId(pacienteId)
                 .map(ResponsavelLegal::getEmail)
                 .orElse(null);
         return peloResponsavel && emailResponsavel != null
@@ -248,7 +276,8 @@ public class EntregaDocumentoService {
                 abertura
                         + link + "\n\n"
                         + "Por segurança, a página vai pedir o CPF do paciente (ou do responsável, se o paciente não "
-                        + "tiver CPF). O link vale por " + propriedades.validade().toDays() + " dias.\n"
+                        + "tiver CPF). O link vale por "
+                        + propriedades.validade().toDays() + " dias.\n"
                         + "Se você não reconhece este " + (procedimento ? "atendimento" : "cadastro")
                         + ", ignore esta mensagem e avise a clínica.\n");
     }
@@ -267,11 +296,12 @@ public class EntregaDocumentoService {
                 // link cancelado pela recepção/MASTER (D-141) responde igual a um link inválido
                 .filter(e -> !cancelamentoRepository.existsById(e.getId()))
                 .orElseThrow(LinkDocumentoInvalidoException::new);
-        Documento documento = documentoRepository.findById(entrega.getDocumentoId()).orElseThrow();
+        Documento documento =
+                documentoRepository.findById(entrega.getDocumentoId()).orElseThrow();
         if (!cpfConfere(documento.getPacienteId(), cpf)) {
             entrega.registrarCpfIncorreto();
-            auditoriaService.registrar(
-                    RegistroAuditoria.sobre(null, AcaoAuditoria.DOCUMENTO_CPF_INCORRETO, ENTIDADE, documento.getPacienteId()));
+            auditoriaService.registrar(RegistroAuditoria.sobre(
+                    null, AcaoAuditoria.DOCUMENTO_CPF_INCORRETO, ENTIDADE, documento.getPacienteId()));
             throw new CpfNaoConfereException();
         }
         byte[] pdf = armazenamentoService.ler(documento.getChaveArmazenamento());
@@ -280,7 +310,10 @@ public class EntregaDocumentoService {
         }
         entrega.registrarDownload(agora);
         auditoriaService.registrar(new RegistroAuditoria(
-                null, AcaoAuditoria.DOCUMENTO_BAIXADO, ENTIDADE, documento.getPacienteId().toString(),
+                null,
+                AcaoAuditoria.DOCUMENTO_BAIXADO,
+                ENTIDADE,
+                documento.getPacienteId().toString(),
                 "documento " + documento.getId() + " baixado pelo link"));
         return new DocumentoBaixadoDto(
                 documento.getTipo() == TipoDocumento.REGISTRO_PROCEDIMENTO

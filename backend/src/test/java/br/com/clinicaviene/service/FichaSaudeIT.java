@@ -112,7 +112,15 @@ class FichaSaudeIT {
                     AreaAtuacao.ODONTOLOGIA,
                     "Ficha de teste",
                     List.of(new PerguntaAnamneseDto(
-                            "alergia", "Saúde", "Tem alergia?", TipoPergunta.SIM_NAO_DETALHE, true, null, true, true, null)),
+                            "alergia",
+                            "Saúde",
+                            "Tem alergia?",
+                            TipoPergunta.SIM_NAO_DETALHE,
+                            true,
+                            null,
+                            true,
+                            true,
+                            null)),
                     master);
             modeloAnamneseService.publicar(m.getId(), master);
         }
@@ -162,7 +170,8 @@ class FichaSaudeIT {
     void revisaoComOPacienteFicaRegistradaSoNaFichaMaisRecente() {
         UUID paciente = pacienteComFichaAssinada();
         vinculoService.criarManual(paciente, profissional.id(), "Início do tratamento", recepcao);
-        UUID primeira = fichaAnamneseService.listar(paciente, profissional).getFirst().id();
+        UUID primeira =
+                fichaAnamneseService.listar(paciente, profissional).getFirst().id();
 
         assertThatThrownBy(() -> fichaAnamneseService.revisar(primeira, null, usuario(Perfil.PROFISSIONAL)))
                 .isInstanceOf(AccessDeniedException.class);
@@ -174,7 +183,8 @@ class FichaSaudeIT {
         assertThat(fichaAnamneseService.ler(primeira, profissional).revisoes()).hasSize(1);
         assertThat(auditoria("ANAMNESE_REVISADA", primeira)).isEqualTo(1);
         // somente inclusão: o banco recusa alterar
-        assertThatThrownBy(() -> jdbc.update("UPDATE revisao_anamnese SET revisada_em = now() WHERE ficha_id = ?", primeira))
+        assertThatThrownBy(() ->
+                        jdbc.update("UPDATE revisao_anamnese SET revisada_em = now() WHERE ficha_id = ?", primeira))
                 .isInstanceOf(DataAccessException.class);
 
         // o paciente assina uma ficha nova: a anterior vira histórico e não se revisa mais
@@ -192,7 +202,8 @@ class FichaSaudeIT {
         fichaAnamneseService.revisar(fichas.getFirst().id(), null, profissional);
         relogio.avancar(Duration.ofDays(400));
         assertThat(fichaAnamneseService.alertaParaProcedimento(paciente)).isEqualTo(AlertaFicha.FICHA_VENCIDA);
-        assertThat(fichaAnamneseService.alertaParaProcedimento(UUID.randomUUID())).isEqualTo(AlertaFicha.SEM_FICHA);
+        assertThat(fichaAnamneseService.alertaParaProcedimento(UUID.randomUUID()))
+                .isEqualTo(AlertaFicha.SEM_FICHA);
     }
 
     // --- apoio ---
@@ -201,8 +212,15 @@ class FichaSaudeIT {
         UUID paciente = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Paciente Ficha " + UUID.randomUUID(), CpfsFicticios.gerar(), LocalDate.of(1985, 3, 10),
-                                null, "77999990000", null, null, null, false),
+                                "Paciente Ficha " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                LocalDate.of(1985, 3, 10),
+                                null,
+                                "77999990000",
+                                null,
+                                null,
+                                null,
+                                false),
                         recepcao)
                 .getId();
         assinarFicha(paciente);
@@ -211,9 +229,12 @@ class FichaSaudeIT {
 
     /** Ficha pelo quiosque, com a primeira pergunta de alerta clínico respondida "Sim — Dipirona". */
     private FichaAssinadaResponse assinarFicha(UUID paciente) {
-        String link = conviteService.criar(paciente, ModoConvite.QUIOSQUE, AreaAtuacao.ODONTOLOGIA, false, true, recepcao).link();
+        String link = conviteService
+                .criar(paciente, ModoConvite.QUIOSQUE, AreaAtuacao.ODONTOLOGIA, false, true, recepcao)
+                .link();
         String convite = link.substring(link.lastIndexOf('#') + 1);
-        String sessao = cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
+        String sessao =
+                cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
         FormularioCadastroResponse formulario = cadastroPublicoService.formulario(convite, sessao);
         FichaCadastroRequest base = FichasDeTeste.completa(formulario, null);
         Map<String, RespostaAnamneseDto> respostas = new HashMap<>(base.respostas());
@@ -223,27 +244,39 @@ class FichaSaudeIT {
                 .findFirst()
                 .orElseThrow();
         respostas.put(alerta.codigo(), new RespostaAnamneseDto(RespostasAnamneseValidator.SIM, null, "Dipirona"));
-        FichaCadastroRequest ficha = new FichaCadastroRequest(
-                base.dados(), base.modeloAnamneseId(), respostas, base.termos(), null, null);
+        FichaCadastroRequest ficha =
+                new FichaCadastroRequest(base.dados(), base.modeloAnamneseId(), respostas, base.termos(), null, null);
         return cadastroPublicoService.assinar(
-                convite, sessao,
+                convite,
+                sessao,
                 new AssinarFichaRequest(
-                        ficha, new AssinaturaRequest(MetodoAssinatura.NOME_DIGITADO, null, formulario.dados().nomeCompleto()),
+                        ficha,
+                        new AssinaturaRequest(
+                                MetodoAssinatura.NOME_DIGITADO,
+                                null,
+                                formulario.dados().nomeCompleto()),
                         true),
-                IP, APARELHO);
+                IP,
+                APARELHO);
     }
 
     private int auditoria(String acao, UUID entidadeId) {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?", Integer.class, acao, entidadeId.toString());
+                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?",
+                Integer.class,
+                acao,
+                entidadeId.toString());
         return total == null ? 0 : total;
     }
 
     private UsuarioAutenticado usuario(Perfil perfil) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil + " " + UUID.randomUUID(), CpfsFicticios.gerar(), "fs." + UUID.randomUUID() + "@exemplo.com",
-                null, perfil,
+                "Usuário " + perfil + " " + UUID.randomUUID(),
+                CpfsFicticios.gerar(),
+                "fs." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? AreaAtuacao.ODONTOLOGIA : null,
                 prof ? ConselhoProfissional.CRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

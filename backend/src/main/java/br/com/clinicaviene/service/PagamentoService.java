@@ -78,17 +78,20 @@ public class PagamentoService {
     @Transactional
     public PagamentosOrcamentoResponse doOrcamento(UUID orcamentoId, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
-        Orcamento o = orcamentoRepository.findById(orcamentoId)
+        Orcamento o = orcamentoRepository
+                .findById(orcamentoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Orçamento não encontrado."));
-        auditoriaService.registrar(RegistroAuditoria.sobre(
-                ator.id(), AcaoAuditoria.PAGAMENTOS_CONSULTADOS, "Orcamento", orcamentoId));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PAGAMENTOS_CONSULTADOS, "Orcamento", orcamentoId));
         return resposta(o);
     }
 
     @Transactional
-    public PagamentosOrcamentoResponse registrar(UUID orcamentoId, NovoPagamentoRequest pedido, UsuarioAutenticado ator) {
+    public PagamentosOrcamentoResponse registrar(
+            UUID orcamentoId, NovoPagamentoRequest pedido, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
-        Orcamento o = orcamentoRepository.travar(orcamentoId)
+        Orcamento o = orcamentoRepository
+                .travar(orcamentoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Orçamento não encontrado."));
         if (o.getSituacao() != SituacaoOrcamento.FECHADO) {
             throw new RegraNegocioException("Só um orçamento fechado (aceito pelo paciente) recebe pagamentos.");
@@ -103,44 +106,57 @@ public class PagamentoService {
         }
         LocalDate hoje = hoje();
         if (forma == FormaPagamento.BOLETO
-                && (pedido.primeiroVencimento() == null || pedido.primeiroVencimento().isBefore(hoje))) {
+                && (pedido.primeiroVencimento() == null
+                        || pedido.primeiroVencimento().isBefore(hoje))) {
             throw new RegraNegocioException("Informe o primeiro vencimento do boleto (hoje ou depois).");
         }
-        BigDecimal semPagamento = o.totalFinal().subtract(totalComPagamento(pagamentoRepository
-                .findByOrcamentoIdOrderByRegistradoEmAsc(orcamentoId)));
+        BigDecimal semPagamento = o.totalFinal()
+                .subtract(totalComPagamento(pagamentoRepository.findByOrcamentoIdOrderByRegistradoEmAsc(orcamentoId)));
         if (pedido.valor().compareTo(semPagamento) > 0) {
             throw new RegraNegocioException("O valor passa do que falta pagar no orçamento (R$ " + semPagamento + ").");
         }
         boolean carne = forma == FormaPagamento.BOLETO && n > 1;
         // no carnê vale a taxa do boleto à vista, em cada boleto (D-129)
-        ConfiguracaoTaxa taxa = configuracaoFinanceira.taxaVigente(forma, carne ? 1 : n, hoje)
+        ConfiguracaoTaxa taxa = configuracaoFinanceira
+                .taxaVigente(forma, carne ? 1 : n, hoje)
                 .orElseThrow(() -> new RegraNegocioException(
                         "Não há taxa vigente para esta forma de pagamento (Configurações → Financeiro)."));
         ConfiguracaoFinanceiraResponse geral = configuracaoFinanceira.geralVigente();
         CalculadoraPagamento.Resultado calculo = carne
-                ? CalculadoraPagamento.carne(pedido.valor(), taxa.getPercentual(), taxa.getValorFixo(), n,
-                        geral.modoCalculo(), geral.jurosCarneMensal())
-                : CalculadoraPagamento.calcular(pedido.valor(), taxa.getPercentual(), taxa.getValorFixo(), n,
-                        geral.modoCalculo());
+                ? CalculadoraPagamento.carne(
+                        pedido.valor(),
+                        taxa.getPercentual(),
+                        taxa.getValorFixo(),
+                        n,
+                        geral.modoCalculo(),
+                        geral.jurosCarneMensal())
+                : CalculadoraPagamento.calcular(
+                        pedido.valor(), taxa.getPercentual(), taxa.getValorFixo(), n, geral.modoCalculo());
         Instant agora = agora();
         Pagamento p = pagamentoRepository.save(new Pagamento(
                 o.getId(),
                 new Pagamento.Snapshot(forma, n, calculo, taxa, geral.modoCalculo(), geral.jurosCarneMensal()),
-                forma == FormaPagamento.BOLETO ? pedido.primeiroVencimento() : null, ator.id(), agora));
+                forma == FormaPagamento.BOLETO ? pedido.primeiroVencimento() : null,
+                ator.id(),
+                agora));
         if (!p.temParcelas()) {
             lancamentoRepository.save(new LancamentoPagamento(
                     p.getId(), null, TipoLancamento.RECEBIMENTO, p.getValorCobrado(), null, ator.id(), agora));
         }
         repasseService.gerar(o, p, agora);
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.PAGAMENTO_REGISTRADO, ENTIDADE, p.getId().toString(),
+                ator.id(),
+                AcaoAuditoria.PAGAMENTO_REGISTRADO,
+                ENTIDADE,
+                p.getId().toString(),
                 forma + " " + n + "x, base " + p.getBase() + ", cobrado " + p.getValorCobrado()));
         return resposta(o);
     }
 
     /** Recebimento de boleto/carnê; valor maior que a parcela = adiantamento (abate as últimas — D-035). */
     @Transactional
-    public PagamentosOrcamentoResponse receber(UUID pagamentoId, BigDecimal valor, String observacao, UsuarioAutenticado ator) {
+    public PagamentosOrcamentoResponse receber(
+            UUID pagamentoId, BigDecimal valor, String observacao, UsuarioAutenticado ator) {
         exigirRecepcao(ator);
         Pagamento p = pagamento(pagamentoId);
         Instant agora = agora();
@@ -161,7 +177,9 @@ public class PagamentoService {
         exigirRecepcao(ator);
         Pagamento p = pagamento(pagamentoId);
         // estornar o que já foi recebido: o MASTER; a recepção só com a permissão ligada (D-131)
-        if (p.getValorRecebido().signum() > 0 && p.getSituacao().ativo() && !ator.eh(Perfil.MASTER)
+        if (p.getValorRecebido().signum() > 0
+                && p.getSituacao().ativo()
+                && !ator.eh(Perfil.MASTER)
                 && !configuracaoFinanceira.adminPodeEstornar()) {
             throw new AccessDeniedException("Só o MASTER estorna um pagamento já recebido");
         }
@@ -170,15 +188,17 @@ public class PagamentoService {
         BigDecimal estornado = p.cancelar(m, ator.id(), agora);
         repasseService.cancelar(p, agora);
         if (estornado.signum() > 0) {
-            lancamentoRepository.save(new LancamentoPagamento(
-                    p.getId(), null, TipoLancamento.ESTORNO, estornado, m, ator.id(), agora));
+            lancamentoRepository.save(
+                    new LancamentoPagamento(p.getId(), null, TipoLancamento.ESTORNO, estornado, m, ator.id(), agora));
         }
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(),
                 p.getSituacao() == SituacaoPagamento.ESTORNADO
                         ? AcaoAuditoria.PAGAMENTO_ESTORNADO
                         : AcaoAuditoria.PAGAMENTO_CANCELADO,
-                ENTIDADE, p.getId().toString(), m));
+                ENTIDADE,
+                p.getId().toString(),
+                m));
         return resposta(orcamento(p.getOrcamentoId()));
     }
 
@@ -187,10 +207,12 @@ public class PagamentoService {
     private PagamentosOrcamentoResponse resposta(Orcamento o) {
         LocalDate hoje = hoje();
         List<Pagamento> pagamentos = pagamentoRepository.findByOrcamentoIdOrderByRegistradoEmAsc(o.getId());
-        Map<UUID, List<LancamentoPagamento>> lancamentos = lancamentoRepository
-                .findByPagamentoIdInOrderByRegistradoEmAsc(pagamentos.stream().map(Pagamento::getId).toList())
-                .stream()
-                .collect(Collectors.groupingBy(LancamentoPagamento::getPagamentoId));
+        Map<UUID, List<LancamentoPagamento>> lancamentos =
+                lancamentoRepository
+                        .findByPagamentoIdInOrderByRegistradoEmAsc(
+                                pagamentos.stream().map(Pagamento::getId).toList())
+                        .stream()
+                        .collect(Collectors.groupingBy(LancamentoPagamento::getPagamentoId));
         Set<UUID> pessoas = new HashSet<>();
         pagamentos.forEach(p -> {
             pessoas.add(p.getRegistradoPor());
@@ -201,11 +223,16 @@ public class PagamentoService {
         Map<UUID, String> nomes = usuarioRepository.findAllById(pessoas).stream()
                 .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto, (a, b) -> a));
 
-        List<Pagamento> ativos = pagamentos.stream().filter(p -> p.getSituacao().ativo()).toList();
+        List<Pagamento> ativos =
+                pagamentos.stream().filter(p -> p.getSituacao().ativo()).toList();
         BigDecimal comPagamento = totalComPagamento(pagamentos);
         return new PagamentosOrcamentoResponse(
-                o.getId(), o.totalFinal(), comPagamento, o.totalFinal().subtract(comPagamento),
-                soma(ativos, Pagamento::getValorCobrado), soma(ativos, Pagamento::getValorRecebido),
+                o.getId(),
+                o.totalFinal(),
+                comPagamento,
+                o.totalFinal().subtract(comPagamento),
+                soma(ativos, Pagamento::getValorCobrado),
+                soma(ativos, Pagamento::getValorRecebido),
                 soma(ativos, Pagamento::emAberto),
                 pagamentos.stream()
                         .map(p -> item(p, lancamentos.getOrDefault(p.getId(), List.of()), nomes, hoje))
@@ -214,36 +241,68 @@ public class PagamentoService {
 
     private static PagamentosOrcamentoResponse.Pagamento item(
             Pagamento p, List<LancamentoPagamento> lancamentos, Map<UUID, String> nomes, LocalDate hoje) {
-        Map<UUID, Integer> numeros = p.getParcelas().stream()
-                .collect(Collectors.toMap(Parcela::getId, x -> (int) x.getNumero()));
+        Map<UUID, Integer> numeros =
+                p.getParcelas().stream().collect(Collectors.toMap(Parcela::getId, x -> (int) x.getNumero()));
         List<PagamentosOrcamentoResponse.Parcela> parcelas = p.getParcelas().stream()
                 .map(x -> new PagamentosOrcamentoResponse.Parcela(
-                        x.getId(), x.getNumero(), x.getValor(), x.getValorPago(), x.getVencimento(), x.situacaoEm(hoje),
+                        x.getId(),
+                        x.getNumero(),
+                        x.getValor(),
+                        x.getValorPago(),
+                        x.getVencimento(),
+                        x.situacaoEm(hoje),
                         x.getQuitadaEm()))
                 .toList();
-        List<Parcela> abertas = p.getParcelas().stream().filter(x -> x.getSituacao() == SituacaoParcela.PENDENTE).toList();
+        List<Parcela> abertas = p.getParcelas().stream()
+                .filter(x -> x.getSituacao() == SituacaoParcela.PENDENTE)
+                .toList();
         List<BigDecimal> valores = p.temParcelas()
                 ? p.getParcelas().stream().map(Parcela::getValor).toList()
                 : CalculadoraPagamento.dividir(p.getValorCobrado(), p.getNumeroParcelas());
         return new PagamentosOrcamentoResponse.Pagamento(
-                p.getId(), p.getForma(), p.getNumeroParcelas(), p.isCarne(), p.getBase(), p.getValorCobrado(),
-                p.getValorTaxa(), p.getValorJuros(), p.getTaxaPercentual(), p.getTaxaValorFixo(), p.getTaxaProvedor(),
-                p.getModoCalculo(), p.getJurosCarneMensal(), p.getSituacao(), p.getValorRecebido(), p.emAberto(),
+                p.getId(),
+                p.getForma(),
+                p.getNumeroParcelas(),
+                p.isCarne(),
+                p.getBase(),
+                p.getValorCobrado(),
+                p.getValorTaxa(),
+                p.getValorJuros(),
+                p.getTaxaPercentual(),
+                p.getTaxaValorFixo(),
+                p.getTaxaProvedor(),
+                p.getModoCalculo(),
+                p.getJurosCarneMensal(),
+                p.getSituacao(),
+                p.getValorRecebido(),
+                p.emAberto(),
                 p.temParcelas() ? p.parcelasPagas() : p.getNumeroParcelas(),
                 abertas.size(),
                 abertas.stream().filter(x -> x.getVencimento().isBefore(hoje)).count(),
-                abertas.stream().map(Parcela::getVencimento).min(LocalDate::compareTo).orElse(null),
-                valores, parcelas,
+                abertas.stream()
+                        .map(Parcela::getVencimento)
+                        .min(LocalDate::compareTo)
+                        .orElse(null),
+                valores,
+                parcelas,
                 lancamentos.stream()
                         // no mesmo instante (um recebimento em várias parcelas): pela ordem das parcelas
                         .sorted(Comparator.comparing(LancamentoPagamento::getRegistradoEm)
-                                .thenComparing(l -> l.getParcelaId() == null ? Integer.MAX_VALUE : numeros.get(l.getParcelaId())))
+                                .thenComparing(l ->
+                                        l.getParcelaId() == null ? Integer.MAX_VALUE : numeros.get(l.getParcelaId())))
                         .map(l -> new PagamentosOrcamentoResponse.Lancamento(
-                                l.getId(), l.getTipo(), l.getParcelaId() == null ? null : numeros.get(l.getParcelaId()),
-                                l.getValor(), l.getObservacao(), nomes.get(l.getRegistradoPor()), l.getRegistradoEm()))
+                                l.getId(),
+                                l.getTipo(),
+                                l.getParcelaId() == null ? null : numeros.get(l.getParcelaId()),
+                                l.getValor(),
+                                l.getObservacao(),
+                                nomes.get(l.getRegistradoPor()),
+                                l.getRegistradoEm()))
                         .toList(),
-                nomes.get(p.getRegistradoPor()), p.getRegistradoEm(),
-                p.getCanceladoPor() == null ? null : nomes.get(p.getCanceladoPor()), p.getCanceladoEm(),
+                nomes.get(p.getRegistradoPor()),
+                p.getRegistradoEm(),
+                p.getCanceladoPor() == null ? null : nomes.get(p.getCanceladoPor()),
+                p.getCanceladoEm(),
                 p.getMotivoCancelamento());
     }
 
@@ -252,17 +311,24 @@ public class PagamentoService {
     }
 
     private static BigDecimal soma(Collection<Pagamento> pagamentos, Function<Pagamento, BigDecimal> valor) {
-        return pagamentos.stream().map(valor).filter(Objects::nonNull).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+        return pagamentos.stream()
+                .map(valor)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
     }
 
     // --- apoio ---
 
     private Pagamento pagamento(UUID id) {
-        return pagamentoRepository.travar(id).orElseThrow(() -> new RecursoNaoEncontradoException("Pagamento não encontrado."));
+        return pagamentoRepository
+                .travar(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pagamento não encontrado."));
     }
 
     private Orcamento orcamento(UUID id) {
-        return orcamentoRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Orçamento não encontrado."));
+        return orcamentoRepository
+                .findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Orçamento não encontrado."));
     }
 
     private static void exigirRecepcao(UsuarioAutenticado ator) {

@@ -47,7 +47,8 @@ public class JwtConfig {
 
     /** Lê a chave privada (Base64 de PKCS#8 DER, ou PEM) e deriva a pública. */
     static RSAKey lerChave(String texto) {
-        String base64 = texto.replaceAll("-----(BEGIN|END) PRIVATE KEY-----", "").replaceAll("\\s", "");
+        String base64 =
+                texto.replaceAll("-----(BEGIN|END) PRIVATE KEY-----", "").replaceAll("\\s", "");
         try {
             byte[] der = Base64.getDecoder().decode(base64);
             KeyFactory fabrica = KeyFactory.getInstance("RSA");
@@ -57,10 +58,15 @@ public class JwtConfig {
             }
             RSAPublicKey publica = (RSAPublicKey)
                     fabrica.generatePublic(new RSAPublicKeySpec(privada.getModulus(), privada.getPublicExponent()));
-            return new RSAKey.Builder(publica).privateKey(privada).keyID(ID_CHAVE).build();
+            return new RSAKey.Builder(publica)
+                    .privateKey(privada)
+                    .keyID(ID_CHAVE)
+                    .build();
         } catch (GeneralSecurityException | IllegalArgumentException | ClassCastException e) {
             throw new IllegalArgumentException(
-                    "JWT_CHAVE_PRIVADA inválida (esperado RSA PKCS#8 em Base64): " + e.getClass().getSimpleName(), e);
+                    "JWT_CHAVE_PRIVADA inválida (esperado RSA PKCS#8 em Base64): "
+                            + e.getClass().getSimpleName(),
+                    e);
         }
     }
 }

@@ -17,5 +17,6 @@ public record PedidoOrcamentoResponse(
         UUID orcamentoId,
         List<Item> itens) {
 
-    public record Item(UUID id, int ordem, UUID categoriaId, String categoriaNome, String descricao, BigDecimal valorSugerido) {}
+    public record Item(
+            UUID id, int ordem, UUID categoriaId, String categoriaNome, String descricao, BigDecimal valorSugerido) {}
 }

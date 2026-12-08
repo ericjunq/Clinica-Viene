@@ -35,10 +35,13 @@ public class ProvedorAssinaturaInterno implements ProvedorAssinatura {
         if (pedido.metodo() == MetodoAssinatura.DESENHO) {
             return new AssinaturaColetada(MetodoAssinatura.DESENHO, conferirDesenho(pedido.imagem()), null, null);
         }
-        String digitado = pedido.nomeDigitado() == null ? "" : pedido.nomeDigitado().trim().replaceAll("\\s+", " ");
+        String digitado = pedido.nomeDigitado() == null
+                ? ""
+                : pedido.nomeDigitado().trim().replaceAll("\\s+", " ");
         if (!normalizar(digitado).equals(normalizar(nomeSignatario))) {
-            throw new RegraNegocioException("Para assinar digitando, escreva o nome completo exatamente como no cadastro: "
-                    + nomeSignatario + ".");
+            throw new RegraNegocioException(
+                    "Para assinar digitando, escreva o nome completo exatamente como no cadastro: " + nomeSignatario
+                            + ".");
         }
         return new AssinaturaColetada(MetodoAssinatura.NOME_DIGITADO, null, digitado, null);
     }

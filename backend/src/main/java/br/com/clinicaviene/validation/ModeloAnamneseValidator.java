@@ -5,10 +5,10 @@ import br.com.clinicaviene.dto.PerguntaAnamneseDto;
 import br.com.clinicaviene.enums.TipoPergunta;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Map;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Consistência das perguntas de um modelo de anamnese (D-089). */

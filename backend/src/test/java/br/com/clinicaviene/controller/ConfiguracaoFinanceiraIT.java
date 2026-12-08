@@ -67,8 +67,12 @@ class ConfiguracaoFinanceiraIT {
     @ParameterizedTest(name = "{0} cria taxa → {1}")
     @CsvSource({"MASTER, 201", "DEV, 201", "ADMIN, 403", "PROFISSIONAL, 403"})
     void soMasterEDevConfiguram(Perfil perfil, int status) {
-        como(perfil).contentType(ContentType.JSON).body(taxa("DINHEIRO", 1, "0", LocalDate.now(BAHIA).plusDays(30)))
-                .post(API + "/taxas").then().statusCode(status);
+        como(perfil)
+                .contentType(ContentType.JSON)
+                .body(taxa("DINHEIRO", 1, "0", LocalDate.now(BAHIA).plusDays(30)))
+                .post(API + "/taxas")
+                .then()
+                .statusCode(status);
     }
 
     @ParameterizedTest(name = "{0} lê taxas {1}, repasses {2}, geral {3}")
@@ -87,22 +91,45 @@ class ConfiguracaoFinanceiraIT {
         String correcao = criarTaxa("DEBITO", 1, "1.37", hoje);
         String futura = criarTaxa("DEBITO", 1, "1.9", hoje.plusDays(10));
 
-        JsonPath taxas = como(Perfil.MASTER).get(API + "/taxas").then().statusCode(200).extract().jsonPath();
+        JsonPath taxas = como(Perfil.MASTER)
+                .get(API + "/taxas")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath();
         assertThat(situacao(taxas, primeira)).isEqualTo("SUBSTITUIDA");
         assertThat(situacao(taxas, correcao)).isEqualTo("VIGENTE");
         assertThat(situacao(taxas, futura)).isEqualTo("AGENDADA");
 
-        como(Perfil.MASTER).contentType(ContentType.JSON).body(taxa("DEBITO", 1, "1", hoje.minusDays(1)))
-                .post(API + "/taxas").then().statusCode(422).body("detail", startsWith("A vigência começa hoje"));
-        como(Perfil.MASTER).contentType(ContentType.JSON).body(taxa("CREDITO", 13, "15", hoje))
-                .post(API + "/taxas").then().statusCode(422);
-        como(Perfil.MASTER).contentType(ContentType.JSON).body(taxa("PIX", 2, "0", hoje))
-                .post(API + "/taxas").then().statusCode(422);
-        como(Perfil.MASTER).contentType(ContentType.JSON).body(taxa("CREDITO", 1, "100", hoje))
-                .post(API + "/taxas").then().statusCode(400);
+        como(Perfil.MASTER)
+                .contentType(ContentType.JSON)
+                .body(taxa("DEBITO", 1, "1", hoje.minusDays(1)))
+                .post(API + "/taxas")
+                .then()
+                .statusCode(422)
+                .body("detail", startsWith("A vigência começa hoje"));
+        como(Perfil.MASTER)
+                .contentType(ContentType.JSON)
+                .body(taxa("CREDITO", 13, "15", hoje))
+                .post(API + "/taxas")
+                .then()
+                .statusCode(422);
+        como(Perfil.MASTER)
+                .contentType(ContentType.JSON)
+                .body(taxa("PIX", 2, "0", hoje))
+                .post(API + "/taxas")
+                .then()
+                .statusCode(422);
+        como(Perfil.MASTER)
+                .contentType(ContentType.JSON)
+                .body(taxa("CREDITO", 1, "100", hoje))
+                .post(API + "/taxas")
+                .then()
+                .statusCode(400);
 
         // somente inclusão: o banco recusa alterar uma taxa gravada
-        assertThatThrownBy(() -> jdbc.update("update configuracao_taxa set percentual = 0 where id = ?::uuid", primeira))
+        assertThatThrownBy(
+                        () -> jdbc.update("update configuracao_taxa set percentual = 0 where id = ?::uuid", primeira))
                 .isInstanceOf(Exception.class);
     }
 
@@ -110,39 +137,73 @@ class ConfiguracaoFinanceiraIT {
     void repassePorCategoriaPodeMudarDepoisComNovaVigencia() {
         String categoria = como(Perfil.MASTER)
                 .contentType(ContentType.JSON)
-                .body(Map.of("areaAtuacao", "PSICOLOGIA", "codigo", "FIN_" + System.nanoTime(), "nome", "Sessão " + System.nanoTime()))
+                .body(Map.of(
+                        "areaAtuacao",
+                        "PSICOLOGIA",
+                        "codigo",
+                        "FIN_" + System.nanoTime(),
+                        "nome",
+                        "Sessão " + System.nanoTime()))
                 .post("/api/v1/categorias-procedimento")
-                .then().statusCode(201).extract().path("id");
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
         LocalDate hoje = LocalDate.now(BAHIA);
         String atual = como(Perfil.DEV)
                 .contentType(ContentType.JSON)
-                .body(Map.of("categoriaId", categoria, "percentualProfissional", "40", "vigenciaInicio", hoje.toString()))
+                .body(Map.of(
+                        "categoriaId", categoria, "percentualProfissional", "40", "vigenciaInicio", hoje.toString()))
                 .post(API + "/repasses")
                 .then()
                 .statusCode(201)
                 .body("percentualClinica", equalTo(60.0f))
                 .body("areaAtuacao", equalTo("PSICOLOGIA"))
-                .extract().path("id");
+                .extract()
+                .path("id");
         String depois = como(Perfil.MASTER)
                 .contentType(ContentType.JSON)
-                .body(Map.of("categoriaId", categoria, "percentualProfissional", "45", "vigenciaInicio", hoje.plusMonths(1).toString()))
+                .body(Map.of(
+                        "categoriaId",
+                        categoria,
+                        "percentualProfissional",
+                        "45",
+                        "vigenciaInicio",
+                        hoje.plusMonths(1).toString()))
                 .post(API + "/repasses")
-                .then().statusCode(201).extract().path("id");
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
 
-        JsonPath repasses = como(Perfil.MASTER).get(API + "/repasses").then().extract().jsonPath();
+        JsonPath repasses =
+                como(Perfil.MASTER).get(API + "/repasses").then().extract().jsonPath();
         assertThat(situacao(repasses, atual)).isEqualTo("VIGENTE");
         assertThat(situacao(repasses, depois)).isEqualTo("AGENDADA");
-        como(Perfil.MASTER).contentType(ContentType.JSON)
-                .body(Map.of("categoriaId", categoria, "percentualProfissional", "101", "vigenciaInicio", hoje.toString()))
-                .post(API + "/repasses").then().statusCode(400);
+        como(Perfil.MASTER)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "categoriaId", categoria, "percentualProfissional", "101", "vigenciaInicio", hoje.toString()))
+                .post(API + "/repasses")
+                .then()
+                .statusCode(400);
     }
 
     @Test
     void exemploCarregaSoOQueFaltaEConfiguracaoGeral() {
-        como(Perfil.MASTER).post("/api/v1/categorias-procedimento/exemplos/odontologia").then().statusCode(200);
-        int taxasCriadas = como(Perfil.MASTER).post(API + "/exemplos").then().statusCode(200).extract().path("taxas");
+        como(Perfil.MASTER)
+                .post("/api/v1/categorias-procedimento/exemplos/odontologia")
+                .then()
+                .statusCode(200);
+        int taxasCriadas = como(Perfil.MASTER)
+                .post(API + "/exemplos")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("taxas");
         // de novo: nada a criar
-        como(Perfil.DEV).post(API + "/exemplos")
+        como(Perfil.DEV)
+                .post(API + "/exemplos")
                 .then()
                 .statusCode(200)
                 .body("taxas", equalTo(0))
@@ -153,10 +214,13 @@ class ConfiguracaoFinanceiraIT {
         // as taxas de referência só entram se ainda não havia nenhuma (outro teste desta classe pode ter criado antes)
         assertThat(taxasCriadas).isIn(0, 16);
         if (taxasCriadas == 16) {
-            JsonPath taxas = como(Perfil.ADMIN).get(API + "/taxas").then().extract().jsonPath();
-            assertThat(taxas.getList("findAll { it.forma == 'CREDITO' && it.parcelas == 12 }")).isNotEmpty();
+            JsonPath taxas =
+                    como(Perfil.ADMIN).get(API + "/taxas").then().extract().jsonPath();
+            assertThat(taxas.getList("findAll { it.forma == 'CREDITO' && it.parcelas == 12 }"))
+                    .isNotEmpty();
         }
-        JsonPath repasses = como(Perfil.MASTER).get(API + "/repasses").then().extract().jsonPath();
+        JsonPath repasses =
+                como(Perfil.MASTER).get(API + "/repasses").then().extract().jsonPath();
         assertThat(repasses.getList("findAll { it.categoriaNome == 'Ortodontia' }.percentualProfissional", Float.class))
                 .isNotEmpty();
         como(Perfil.ADMIN).get(API + "/geral").then().statusCode(200).body("configurada", equalTo(true));
@@ -165,9 +229,20 @@ class ConfiguracaoFinanceiraIT {
     @Test
     void configuracaoGeralSoMasterEDev() {
         Map<String, Object> corpo = Map.of(
-                "limiteDescontoPercentual", "15", "modoCalculo", "GARANTIR_LIQUIDO",
-                "momentoRepasseCarne", "NA_CONTRATACAO", "jurosCarneMensal", "0");
-        como(Perfil.ADMIN).contentType(ContentType.JSON).body(corpo).put(API + "/geral").then().statusCode(403);
+                "limiteDescontoPercentual",
+                "15",
+                "modoCalculo",
+                "GARANTIR_LIQUIDO",
+                "momentoRepasseCarne",
+                "NA_CONTRATACAO",
+                "jurosCarneMensal",
+                "0");
+        como(Perfil.ADMIN)
+                .contentType(ContentType.JSON)
+                .body(corpo)
+                .put(API + "/geral")
+                .then()
+                .statusCode(403);
         como(Perfil.MASTER)
                 .contentType(ContentType.JSON)
                 .body(corpo)
@@ -178,7 +253,8 @@ class ConfiguracaoFinanceiraIT {
                 .body("momentoRepasseCarne", equalTo("NA_CONTRATACAO"))
                 .body("configurada", equalTo(true));
         assertThat(jdbc.queryForObject(
-                        "select count(*) from audit_log where acao = 'CONFIGURACAO_FINANCEIRA_ALTERADA'", Integer.class))
+                        "select count(*) from audit_log where acao = 'CONFIGURACAO_FINANCEIRA_ALTERADA'",
+                        Integer.class))
                 .isGreaterThanOrEqualTo(1);
     }
 
@@ -186,7 +262,12 @@ class ConfiguracaoFinanceiraIT {
 
     private static String situacao(JsonPath lista, String id) {
         List<Map<String, Object>> linhas = lista.getList("");
-        return linhas.stream().filter(l -> id.equals(l.get("id"))).findFirst().orElseThrow().get("situacao").toString();
+        return linhas.stream()
+                .filter(l -> id.equals(l.get("id")))
+                .findFirst()
+                .orElseThrow()
+                .get("situacao")
+                .toString();
     }
 
     private static Map<String, Object> taxa(String forma, int parcelas, String percentual, LocalDate vigencia) {
@@ -199,14 +280,24 @@ class ConfiguracaoFinanceiraIT {
     }
 
     private String criarTaxa(String forma, int parcelas, String percentual, LocalDate vigencia) {
-        return como(Perfil.MASTER).contentType(ContentType.JSON).body(taxa(forma, parcelas, percentual, vigencia))
-                .post(API + "/taxas").then().statusCode(201).extract().path("id");
+        return como(Perfil.MASTER)
+                .contentType(ContentType.JSON)
+                .body(taxa(forma, parcelas, percentual, vigencia))
+                .post(API + "/taxas")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
     }
 
     private RequestSpecification como(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "fin." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "fin." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

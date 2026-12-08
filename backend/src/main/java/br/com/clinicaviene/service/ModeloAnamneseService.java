@@ -59,7 +59,12 @@ public class ModeloAnamneseService {
         TermoService.exigirMaster(ator);
         ModeloAnamneseValidator.validar(perguntas);
         ModeloAnamnese modelo = modeloAnamneseRepository.save(new ModeloAnamnese(
-                area, modeloAnamneseRepository.ultimaVersao(area) + 1, titulo.trim(), json(perguntas), ator.id(), agora()));
+                area,
+                modeloAnamneseRepository.ultimaVersao(area) + 1,
+                titulo.trim(),
+                json(perguntas),
+                ator.id(),
+                agora()));
         auditoriaService.registrar(
                 RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.MODELO_ANAMNESE_CRIADO, ENTIDADE, modelo.getId()));
         return modelo;
@@ -71,7 +76,8 @@ public class ModeloAnamneseService {
         ModeloAnamneseValidator.validar(perguntas);
         ModeloAnamnese modelo = buscar(id);
         modelo.editar(titulo.trim(), json(perguntas));
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.MODELO_ANAMNESE_ALTERADO, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.MODELO_ANAMNESE_ALTERADO, ENTIDADE, id));
         return modelo;
     }
 
@@ -81,7 +87,8 @@ public class ModeloAnamneseService {
         ModeloAnamnese modelo = buscar(id);
         ModeloAnamneseValidator.validar(perguntas(modelo));
         modelo.publicar(ator.id(), agora());
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.MODELO_ANAMNESE_PUBLICADO, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.MODELO_ANAMNESE_PUBLICADO, ENTIDADE, id));
         return modelo;
     }
 
@@ -104,7 +111,8 @@ public class ModeloAnamneseService {
     public ModeloAnamnese carregarExemploOdontologia(UsuarioAutenticado ator) {
         TermoService.exigirMaster(ator);
         if (modeloAnamneseRepository.ultimaVersao(AreaAtuacao.ODONTOLOGIA) > 0) {
-            throw new RegraNegocioException("A odontologia já tem modelo. Use \"duplicar\" para criar uma nova versão.");
+            throw new RegraNegocioException(
+                    "A odontologia já tem modelo. Use \"duplicar\" para criar uma nova versão.");
         }
         JsonNode exemplo = jsonMapper.readTree(TermoService.lerExemplo("exemplos/anamnese/odontologia.json"));
         List<PerguntaAnamneseDto> perguntas = jsonMapper.convertValue(exemplo.get("perguntas"), LISTA_PERGUNTAS);
@@ -117,7 +125,13 @@ public class ModeloAnamneseService {
 
     public ModeloAnamneseResponse resposta(ModeloAnamnese m) {
         return new ModeloAnamneseResponse(
-                m.getId(), m.getAreaAtuacao(), m.getVersao(), m.getTitulo(), m.getStatus(), perguntas(m), m.getCriadoEm(),
+                m.getId(),
+                m.getAreaAtuacao(),
+                m.getVersao(),
+                m.getTitulo(),
+                m.getStatus(),
+                perguntas(m),
+                m.getCriadoEm(),
                 m.getPublicadoEm());
     }
 

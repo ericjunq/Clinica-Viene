@@ -64,7 +64,13 @@ public class ConviteCadastro {
     private Instant canceladoEm;
 
     public ConviteCadastro(
-            UUID pacienteId, String tokenHash, ModoConvite modo, AreaAtuacao areaAtuacao, UUID criadoPor, UUID documentoConferidoPor, Instant agora,
+            UUID pacienteId,
+            String tokenHash,
+            ModoConvite modo,
+            AreaAtuacao areaAtuacao,
+            UUID criadoPor,
+            UUID documentoConferidoPor,
+            Instant agora,
             Instant expiraEm) {
         this.id = IdUtils.novoId();
         this.pacienteId = pacienteId;

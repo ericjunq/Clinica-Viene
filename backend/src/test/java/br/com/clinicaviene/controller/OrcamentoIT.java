@@ -72,29 +72,56 @@ class OrcamentoIT {
         master = usuario(Perfil.MASTER, null);
         profissional = usuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA);
         // limite de 10% (o banco é compartilhado: outro teste pode ter mudado)
-        como(master).contentType(ContentType.JSON)
-                .body(Map.of("limiteDescontoPercentual", "10", "modoCalculo", "GARANTIR_LIQUIDO",
-                        "momentoRepasseCarne", "CONFORME_PAGAMENTO", "jurosCarneMensal", "0"))
-                .put("/api/v1/financeiro/configuracao/geral").then().statusCode(200);
+        como(master)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "limiteDescontoPercentual",
+                        "10",
+                        "modoCalculo",
+                        "GARANTIR_LIQUIDO",
+                        "momentoRepasseCarne",
+                        "CONFORME_PAGAMENTO",
+                        "jurosCarneMensal",
+                        "0"))
+                .put("/api/v1/financeiro/configuracao/geral")
+                .then()
+                .statusCode(200);
         categoria = categoria(AreaAtuacao.ODONTOLOGIA, "60");
-        paciente = como(recepcao).contentType(ContentType.JSON)
-                .body(Map.of("nomeCompleto", "Paciente Orçamento " + UUID.randomUUID(), "cpf", CpfsFicticios.gerar(),
-                        "dataNascimento", "1990-05-20", "telefone", "77999990000"))
-                .post("/api/v1/pacientes").then().statusCode(201).extract().path("id");
+        paciente = como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "nomeCompleto",
+                        "Paciente Orçamento " + UUID.randomUUID(),
+                        "cpf",
+                        CpfsFicticios.gerar(),
+                        "dataNascimento",
+                        "1990-05-20",
+                        "telefone",
+                        "77999990000"))
+                .post("/api/v1/pacientes")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
     }
 
     @ParameterizedTest(name = "{0} cria orçamento → {1}")
     @CsvSource({"ADMIN, 201", "MASTER, 201", "PROFISSIONAL, 403", "DEV, 403"})
     void quemCuidaDoOrcamento(Perfil perfil, int status) {
         como(usuario(perfil, perfil == Perfil.PROFISSIONAL ? AreaAtuacao.ODONTOLOGIA : null))
-                .contentType(ContentType.JSON).body(Map.of("pacienteId", paciente))
-                .post("/api/v1/orcamentos").then().statusCode(status);
+                .contentType(ContentType.JSON)
+                .body(Map.of("pacienteId", paciente))
+                .post("/api/v1/orcamentos")
+                .then()
+                .statusCode(status);
     }
 
     @Test
     void itensDentroDoLimiteETotaisEDepoisDeFechadoNaoMuda() {
         String id = novoOrcamento();
-        item(recepcao, id, "1000", null, null, null).statusCode(201).body("itens[0].descontoSituacao", equalTo("SEM_DESCONTO"));
+        item(recepcao, id, "1000", null, null, null)
+                .statusCode(201)
+                .body("itens[0].descontoSituacao", equalTo("SEM_DESCONTO"));
         item(recepcao, id, "500", "PERCENTUAL", "10", "Paciente antigo")
                 .statusCode(201)
                 .body("itens[1].descontoSituacao", equalTo("DENTRO_DO_LIMITE"))
@@ -103,14 +130,29 @@ class OrcamentoIT {
                 .body("totalFinal", equalTo(1450.0f))
                 // a recepção não vê a divisão do repasse (configuração do MASTER)
                 .body("itens[1].parteProfissional", nullValue());
-        item(recepcao, id, "500", "PERCENTUAL", "5", null).statusCode(422).body("detail", equalTo("Informe o motivo do desconto."));
+        item(recepcao, id, "500", "PERCENTUAL", "5", null)
+                .statusCode(422)
+                .body("detail", equalTo("Informe o motivo do desconto."));
         String outraArea = categoria(AreaAtuacao.PSICOLOGIA, null);
-        como(recepcao).contentType(ContentType.JSON).body(corpo(outraArea, "100", null, null, null))
-                .post("/api/v1/orcamentos/" + id + "/itens").then().statusCode(422).body("detail", startsWith("A categoria"));
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(corpo(outraArea, "100", null, null, null))
+                .post("/api/v1/orcamentos/" + id + "/itens")
+                .then()
+                .statusCode(422)
+                .body("detail", startsWith("A categoria"));
 
-        como(recepcao).post("/api/v1/orcamentos/" + id + "/fechar").then().statusCode(200).body("situacao", equalTo("FECHADO"));
+        como(recepcao)
+                .post("/api/v1/orcamentos/" + id + "/fechar")
+                .then()
+                .statusCode(200)
+                .body("situacao", equalTo("FECHADO"));
         item(recepcao, id, "100", null, null, null).statusCode(422);
-        como(recepcao).get("/api/v1/pacientes/" + paciente + "/orcamentos").then().statusCode(200).body("id", hasItem(id));
+        como(recepcao)
+                .get("/api/v1/pacientes/" + paciente + "/orcamentos")
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(id));
     }
 
     @Test
@@ -120,24 +162,46 @@ class OrcamentoIT {
                 .statusCode(201)
                 .body("itens[0].descontoSituacao", equalTo("AGUARDANDO_APROVACAO"))
                 .body("aguardandoAprovacao", equalTo(true))
-                .extract().path("itens[0].id");
+                .extract()
+                .path("itens[0].id");
         como(recepcao).post("/api/v1/orcamentos/" + id + "/fechar").then().statusCode(422);
-        como(master).get("/api/v1/orcamentos/descontos-aguardando").then().statusCode(200).body("id", hasItem(id));
+        como(master)
+                .get("/api/v1/orcamentos/descontos-aguardando")
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(id));
         como(recepcao).get("/api/v1/orcamentos/descontos-aguardando").then().statusCode(403);
-        como(recepcao).contentType(ContentType.JSON).body(Map.of()).post(itemUrl(id, itemId) + "/desconto/aprovar").then().statusCode(403);
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(Map.of())
+                .post(itemUrl(id, itemId) + "/desconto/aprovar")
+                .then()
+                .statusCode(403);
 
-        como(master).contentType(ContentType.JSON).body(Map.of("resposta", "Máximo 12%"))
+        como(master)
+                .contentType(ContentType.JSON)
+                .body(Map.of("resposta", "Máximo 12%"))
                 .post(itemUrl(id, itemId) + "/desconto/recusar")
-                .then().statusCode(200)
+                .then()
+                .statusCode(200)
                 .body("itens[0].descontoSituacao", equalTo("RECUSADO"))
                 .body("itens[0].descontoResposta", equalTo("Máximo 12%"));
         como(recepcao).post("/api/v1/orcamentos/" + id + "/fechar").then().statusCode(422);
 
         // a recepção ajusta para 12%: volta a esperar; o MASTER aprova; aí fecha
-        como(recepcao).contentType(ContentType.JSON).body(corpo(categoria, "1000", "PERCENTUAL", "12", "Fidelidade"))
-                .put(itemUrl(id, itemId)).then().statusCode(200).body("itens[0].descontoSituacao", equalTo("AGUARDANDO_APROVACAO"));
-        como(master).contentType(ContentType.JSON).body(Map.of()).post(itemUrl(id, itemId) + "/desconto/aprovar")
-                .then().statusCode(200)
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(corpo(categoria, "1000", "PERCENTUAL", "12", "Fidelidade"))
+                .put(itemUrl(id, itemId))
+                .then()
+                .statusCode(200)
+                .body("itens[0].descontoSituacao", equalTo("AGUARDANDO_APROVACAO"));
+        como(master)
+                .contentType(ContentType.JSON)
+                .body(Map.of())
+                .post(itemUrl(id, itemId) + "/desconto/aprovar")
+                .then()
+                .statusCode(200)
                 .body("itens[0].descontoSituacao", equalTo("APROVADO"))
                 .body("itens[0].parteProfissional", equalTo(600.0f))
                 .body("itens[0].parteClinica", equalTo(280.0f));
@@ -147,42 +211,67 @@ class OrcamentoIT {
     @Test
     void descontoDadoPeloMasterJaNasceAprovadoEPrejuizoDaClinicaPedeAprovacao() {
         String id = novoOrcamento();
-        item(master, id, "1000", "PERCENTUAL", "30", "Cortesia da dona").statusCode(201)
+        item(master, id, "1000", "PERCENTUAL", "30", "Cortesia da dona")
+                .statusCode(201)
                 .body("itens[0].descontoSituacao", equalTo("APROVADO"));
         String carissima = categoria(AreaAtuacao.ODONTOLOGIA, "95");
-        como(recepcao).contentType(ContentType.JSON).body(corpo(carissima, "1000", "PERCENTUAL", "8", "Promoção"))
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(corpo(carissima, "1000", "PERCENTUAL", "8", "Promoção"))
                 .post("/api/v1/orcamentos/" + id + "/itens")
-                .then().statusCode(201)
+                .then()
+                .statusCode(201)
                 .body("itens[1].descontoSituacao", equalTo("AGUARDANDO_APROVACAO"));
     }
 
     @Test
     void removerItemECancelarComMotivo() {
         String id = novoOrcamento();
-        String itemId = item(recepcao, id, "300", null, null, null).statusCode(201).extract().path("itens[0].id");
+        String itemId = item(recepcao, id, "300", null, null, null)
+                .statusCode(201)
+                .extract()
+                .path("itens[0].id");
         como(recepcao).delete(itemUrl(id, itemId)).then().statusCode(200).body("itens", hasSize(0));
         como(recepcao).post("/api/v1/orcamentos/" + id + "/fechar").then().statusCode(422);
-        como(recepcao).contentType(ContentType.JSON).body(Map.of("motivo", "Paciente desistiu"))
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(Map.of("motivo", "Paciente desistiu"))
                 .post("/api/v1/orcamentos/" + id + "/cancelar")
-                .then().statusCode(200).body("situacao", equalTo("CANCELADO"));
-        como(recepcao).contentType(ContentType.JSON).body(Map.of("motivo", "De novo"))
-                .post("/api/v1/orcamentos/" + id + "/cancelar").then().statusCode(422);
+                .then()
+                .statusCode(200)
+                .body("situacao", equalTo("CANCELADO"));
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(Map.of("motivo", "De novo"))
+                .post("/api/v1/orcamentos/" + id + "/cancelar")
+                .then()
+                .statusCode(422);
     }
 
     // --- apoio ---
 
     private String novoOrcamento() {
-        return como(recepcao).contentType(ContentType.JSON).body(Map.of("pacienteId", paciente))
-                .post("/api/v1/orcamentos").then().statusCode(201).extract().path("id");
+        return como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(Map.of("pacienteId", paciente))
+                .post("/api/v1/orcamentos")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
     }
 
     private static String itemUrl(String orcamento, String item) {
         return "/api/v1/orcamentos/" + orcamento + "/itens/" + item;
     }
 
-    private ValidatableResponse item(Usuario quem, String orcamento, String valor, String tipo, String desconto, String motivo) {
-        return como(quem).contentType(ContentType.JSON).body(corpo(categoria, valor, tipo, desconto, motivo))
-                .post("/api/v1/orcamentos/" + orcamento + "/itens").then();
+    private ValidatableResponse item(
+            Usuario quem, String orcamento, String valor, String tipo, String desconto, String motivo) {
+        return como(quem)
+                .contentType(ContentType.JSON)
+                .body(corpo(categoria, valor, tipo, desconto, motivo))
+                .post("/api/v1/orcamentos/" + orcamento + "/itens")
+                .then();
     }
 
     private Map<String, Object> corpo(String cat, String valor, String tipo, String desconto, String motivo) {
@@ -203,14 +292,27 @@ class OrcamentoIT {
     /** Categoria nova (código único) e, se informado, o % de repasse vigente hoje. */
     private String categoria(AreaAtuacao area, String percentualProfissional) {
         String sufixo = String.valueOf(System.nanoTime());
-        String id = como(master).contentType(ContentType.JSON)
+        String id = como(master)
+                .contentType(ContentType.JSON)
                 .body(Map.of("areaAtuacao", area.name(), "codigo", "ORC_" + sufixo, "nome", "Orç " + sufixo))
-                .post("/api/v1/categorias-procedimento").then().statusCode(201).extract().path("id");
+                .post("/api/v1/categorias-procedimento")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
         if (percentualProfissional != null) {
-            como(master).contentType(ContentType.JSON)
-                    .body(Map.of("categoriaId", id, "percentualProfissional", percentualProfissional,
-                            "vigenciaInicio", LocalDate.now(BAHIA).toString()))
-                    .post("/api/v1/financeiro/configuracao/repasses").then().statusCode(201);
+            como(master)
+                    .contentType(ContentType.JSON)
+                    .body(Map.of(
+                            "categoriaId",
+                            id,
+                            "percentualProfissional",
+                            percentualProfissional,
+                            "vigenciaInicio",
+                            LocalDate.now(BAHIA).toString()))
+                    .post("/api/v1/financeiro/configuracao/repasses")
+                    .then()
+                    .statusCode(201);
         }
         return id;
     }
@@ -218,8 +320,11 @@ class OrcamentoIT {
     private Usuario usuario(Perfil perfil, AreaAtuacao area) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil + " " + UUID.randomUUID(), CpfsFicticios.gerar(), "orc." + UUID.randomUUID() + "@exemplo.com",
-                null, perfil,
+                "Pessoa " + perfil + " " + UUID.randomUUID(),
+                CpfsFicticios.gerar(),
+                "orc." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? area : null,
                 prof ? ConselhoProfissional.CRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

@@ -81,8 +81,14 @@ public class ConfiguracaoProntuario {
 
     public CamposProntuario campos() {
         return new CamposProntuario(
-                campoQueixa, campoEvolucao, campoConduta, campoProcedimentos, campoDenteRegiao, campoEncaminhamento,
-                sigiloReforcado, emergenciaPermitida);
+                campoQueixa,
+                campoEvolucao,
+                campoConduta,
+                campoProcedimentos,
+                campoDenteRegiao,
+                campoEncaminhamento,
+                sigiloReforcado,
+                emergenciaPermitida);
     }
 
     @Override

@@ -27,7 +27,8 @@ class RepasseTest {
     @Test
     void imediatoENaContratacaoJaNascemLiberados() {
         assertThat(repasse("400", MomentoRepasse.IMEDIATO).getValorLiberado()).isEqualTo(d("266.67"));
-        assertThat(repasse("500", MomentoRepasse.NA_CONTRATACAO).getValorLiberado()).isEqualTo(d("333.33"));
+        assertThat(repasse("500", MomentoRepasse.NA_CONTRATACAO).getValorLiberado())
+                .isEqualTo(d("333.33"));
     }
 
     @Test
@@ -55,8 +56,15 @@ class RepasseTest {
 
     private static Repasse repasse(String base, MomentoRepasse momento) {
         return new Repasse(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), d("1000"), new BigDecimal("60"), d(base),
-                d("900"), momento, AGORA);
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                d("1000"),
+                new BigDecimal("60"),
+                d(base),
+                d("900"),
+                momento,
+                AGORA);
     }
 
     private static BigDecimal d(String v) {

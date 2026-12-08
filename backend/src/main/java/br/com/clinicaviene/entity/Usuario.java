@@ -1,12 +1,12 @@
 package br.com.clinicaviene.entity;
 
-import br.com.clinicaviene.util.IdUtils;
 import br.com.clinicaviene.dto.NovoUsuarioDto;
 import br.com.clinicaviene.enums.AreaAtuacao;
 import br.com.clinicaviene.enums.ConselhoProfissional;
 import br.com.clinicaviene.enums.Perfil;
 import br.com.clinicaviene.enums.StatusUsuario;
 import br.com.clinicaviene.util.CampoCriptografadoConverter;
+import br.com.clinicaviene.util.IdUtils;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;

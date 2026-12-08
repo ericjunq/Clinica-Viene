@@ -57,7 +57,9 @@ public class SessaoService {
             throw new SessaoInvalidaException();
         }
         if (atual.usado()) {
-            if (atual.getUsadoEm().plus(propriedades.toleranciaRenovacaoConcorrente()).isAfter(agora)) {
+            if (atual.getUsadoEm()
+                    .plus(propriedades.toleranciaRenovacaoConcorrente())
+                    .isAfter(agora)) {
                 throw new RenovacaoConcorrenteException();
             }
             tokens.revogarCadeia(atual.getCadeiaId(), agora);
@@ -77,7 +79,8 @@ public class SessaoService {
     public void encerrar(String valorToken) {
         buscar(valorToken).ifPresent(token -> {
             tokens.revogarCadeia(token.getCadeiaId(), agora());
-            auditoria.registrar(RegistroAuditoria.sobre(token.getUsuarioId(), AcaoAuditoria.LOGOUT, "Sessao", token.getCadeiaId()));
+            auditoria.registrar(
+                    RegistroAuditoria.sobre(token.getUsuarioId(), AcaoAuditoria.LOGOUT, "Sessao", token.getCadeiaId()));
         });
     }
 

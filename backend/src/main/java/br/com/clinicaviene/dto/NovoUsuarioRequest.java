@@ -23,7 +23,15 @@ public record NovoUsuarioRequest(
 
     public NovoUsuarioDto toDto() {
         return new NovoUsuarioDto(
-                nomeCompleto, cpf, email, telefone, perfil, areaAtuacao, conselho, numeroRegistro, ufRegistro,
+                nomeCompleto,
+                cpf,
+                email,
+                telefone,
+                perfil,
+                areaAtuacao,
+                conselho,
+                numeroRegistro,
+                ufRegistro,
                 senhaProvisoria);
     }
 

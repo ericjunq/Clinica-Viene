@@ -7,12 +7,12 @@ import br.com.clinicaviene.CpfsFicticios;
 import br.com.clinicaviene.TestcontainersConfiguration;
 import br.com.clinicaviene.dto.AssinaturaRequest;
 import br.com.clinicaviene.dto.LinkAssinaturaResponse;
-import br.com.clinicaviene.dto.ResumoAssinaturaResponse;
 import br.com.clinicaviene.dto.NovoPacienteRequest;
 import br.com.clinicaviene.dto.NovoRegistroAtendimentoRequest;
 import br.com.clinicaviene.dto.NovoUsuarioDto;
 import br.com.clinicaviene.dto.ProntuarioResponse;
 import br.com.clinicaviene.dto.ResponsavelLegalDto;
+import br.com.clinicaviene.dto.ResumoAssinaturaResponse;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AreaAtuacao;
@@ -113,8 +113,8 @@ class AssinaturaProcedimentoIT {
         assertThatThrownBy(() -> assinaturaService.assinarNaHora(r.id(), digitado(nome), false, dentista, IP, APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("declaração");
-        assertThatThrownBy(() -> assinaturaService.assinarNaHora(
-                        r.id(), digitado("Outra Pessoa"), true, dentista, IP, APARELHO))
+        assertThatThrownBy(() ->
+                        assinaturaService.assinarNaHora(r.id(), digitado("Outra Pessoa"), true, dentista, IP, APARELHO))
                 .isInstanceOf(RegraNegocioException.class);
 
         ProntuarioResponse.AssinaturaPaciente a =
@@ -125,16 +125,18 @@ class AssinaturaProcedimentoIT {
                 .isInstanceOf(ConflitoException.class);
 
         // aparece no prontuário (o PDF fica com a recepção para entregar ao paciente — D-139)
-        ProntuarioResponse.Registro lido = prontuarioService.ler(paciente, dentista).registros().getFirst();
+        ProntuarioResponse.Registro lido =
+                prontuarioService.ler(paciente, dentista).registros().getFirst();
         assertThat(lido.assinaturaPaciente()).isNotNull();
         assertThat(lido.assinaturaPaciente().nomeSignatario()).isEqualTo(nome);
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM documento WHERE paciente_id = ? AND tipo = 'REGISTRO_PROCEDIMENTO'",
-                        Integer.class, paciente))
+                        Integer.class,
+                        paciente))
                 .isEqualTo(1);
         assertThat(auditoria("REGISTRO_ASSINADO_PACIENTE", r.id())).isEqualTo(1);
-        assertThatThrownBy(() -> jdbc.update(
-                        "DELETE FROM assinatura_registro_atendimento WHERE registro_id = ?", r.id()))
+        assertThatThrownBy(
+                        () -> jdbc.update("DELETE FROM assinatura_registro_atendimento WHERE registro_id = ?", r.id()))
                 .isInstanceOf(DataAccessException.class);
     }
 
@@ -142,7 +144,9 @@ class AssinaturaProcedimentoIT {
     void menorAssinaPeloResponsavelESemProcedimentoNaoPedeAssinatura() {
         // (menor sem responsável não chega aqui: o pré-cadastro já exige o responsável — LGPD art. 14)
         String mae = "Mãe Responsável " + UUID.randomUUID();
-        UUID menor = paciente("Menor Com Mãe " + UUID.randomUUID(), LocalDate.now().minusYears(9),
+        UUID menor = paciente(
+                "Menor Com Mãe " + UUID.randomUUID(),
+                LocalDate.now().minusYears(9),
                 new ResponsavelLegalDto(mae, CpfsFicticios.gerar(), Parentesco.MAE, "77999991234", null));
         ProntuarioResponse.Registro r2 = comProcedimento(menor);
         ProntuarioResponse.AssinaturaPaciente a =
@@ -151,11 +155,14 @@ class AssinaturaProcedimentoIT {
         assertThat(a.nomeSignatario()).isEqualTo(mae);
 
         ProntuarioResponse.Registro soEvolucao = prontuarioService.registrar(
-                menor, new NovoRegistroAtendimentoRequest(null, null, "Orientação de higiene", null, null, null, null),
-                dentista, IP, APARELHO);
+                menor,
+                new NovoRegistroAtendimentoRequest(null, null, "Orientação de higiene", null, null, null, null),
+                dentista,
+                IP,
+                APARELHO);
         assertThat(soEvolucao.pedeAssinaturaPaciente()).isFalse();
-        assertThatThrownBy(() -> assinaturaService.assinarNaHora(
-                        soEvolucao.id(), digitado(mae), true, dentista, IP, APARELHO))
+        assertThatThrownBy(() ->
+                        assinaturaService.assinarNaHora(soEvolucao.id(), digitado(mae), true, dentista, IP, APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("não tem procedimentos");
     }
@@ -166,14 +173,16 @@ class AssinaturaProcedimentoIT {
         String cpf = CpfsFicticios.gerar();
         UUID paciente = pacienteService
                 .preCadastrar(
-                        new NovoPacienteRequest(nome, cpf, LocalDate.of(1979, 3, 3), null, "77999990010", null, null, null, false),
+                        new NovoPacienteRequest(
+                                nome, cpf, LocalDate.of(1979, 3, 3), null, "77999990010", null, null, null, false),
                         recepcao)
                 .getId();
         ProntuarioResponse.Registro r = comProcedimento(paciente);
 
         UsuarioAutenticado colega = usuario(Perfil.PROFISSIONAL);
         vinculoService.criarManual(paciente, colega.id(), "Apoio", recepcao);
-        assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), false, colega)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), false, colega))
+                .isInstanceOf(AccessDeniedException.class);
         // sem e-mail cadastrado: pedir envio por e-mail é recusado (mostra o QR)
         assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), true, dentista))
                 .isInstanceOf(RegraNegocioException.class)
@@ -185,13 +194,16 @@ class AssinaturaProcedimentoIT {
         assertThat(segundo.link()).contains("/assinar#");
         String token = token(segundo);
         // gerar outro cancela o anterior
-        assertThatThrownBy(() -> assinaturaService.resumo(primeiro, cpf)).isInstanceOf(LinkAssinaturaInvalidoException.class);
+        assertThatThrownBy(() -> assinaturaService.resumo(primeiro, cpf))
+                .isInstanceOf(LinkAssinaturaInvalidoException.class);
 
         assertThatThrownBy(() -> assinaturaService.resumo(token, CpfsFicticios.gerar()))
                 .isInstanceOf(CpfNaoConfereException.class);
         ResumoAssinaturaResponse resumo = assinaturaService.resumo(token, cpf);
         assertThat(resumo.signatario()).isEqualTo(nome);
-        assertThat(resumo.procedimentos()).singleElement().satisfies(p -> assertThat(p.descricao()).isEqualTo("Restauração"));
+        assertThat(resumo.procedimentos())
+                .singleElement()
+                .satisfies(p -> assertThat(p.descricao()).isEqualTo("Restauração"));
         assertThat(auditoria("ASSINATURA_LINK_ABERTO", r.id())).isEqualTo(1);
 
         assertThatThrownBy(() -> assinaturaService.assinarPeloLink(token, cpf, digitado(nome), false, IP, APARELHO))
@@ -200,11 +212,15 @@ class AssinaturaProcedimentoIT {
                 assinaturaService.assinarPeloLink(token, cpf, digitado(nome), true, IP, APARELHO);
         assertThat(a.tipoSignatario()).isEqualTo(TipoSignatario.PACIENTE);
         // uso único; já assinado não gera outro link
-        assertThatThrownBy(() -> assinaturaService.resumo(token, cpf)).isInstanceOf(LinkAssinaturaInvalidoException.class);
-        assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), false, dentista)).isInstanceOf(ConflitoException.class);
+        assertThatThrownBy(() -> assinaturaService.resumo(token, cpf))
+                .isInstanceOf(LinkAssinaturaInvalidoException.class);
+        assertThatThrownBy(() -> assinaturaService.criarLink(r.id(), false, dentista))
+                .isInstanceOf(ConflitoException.class);
         String evidencias = jdbc.queryForObject(
                 "SELECT a.evidencias FROM assinatura a JOIN assinatura_registro_atendimento ar ON ar.documento_id = a.documento_id"
-                        + " WHERE ar.registro_id = ?", String.class, r.id());
+                        + " WHERE ar.registro_id = ?",
+                String.class,
+                r.id());
         assertThat(evidencias).isNotNull();
     }
 
@@ -213,16 +229,26 @@ class AssinaturaProcedimentoIT {
         String cpf = CpfsFicticios.gerar();
         UUID paciente = pacienteService
                 .preCadastrar(
-                        new NovoPacienteRequest("Paciente Bloqueio " + UUID.randomUUID(), cpf, LocalDate.of(1970, 1, 1),
-                                null, "77999990011", null, null, null, false),
+                        new NovoPacienteRequest(
+                                "Paciente Bloqueio " + UUID.randomUUID(),
+                                cpf,
+                                LocalDate.of(1970, 1, 1),
+                                null,
+                                "77999990011",
+                                null,
+                                null,
+                                null,
+                                false),
                         recepcao)
                 .getId();
-        String token = token(assinaturaService.criarLink(comProcedimento(paciente).id(), false, dentista));
+        String token =
+                token(assinaturaService.criarLink(comProcedimento(paciente).id(), false, dentista));
         for (int i = 0; i < 5; i++) {
             assertThatThrownBy(() -> assinaturaService.resumo(token, CpfsFicticios.gerar()))
                     .isInstanceOf(CpfNaoConfereException.class);
         }
-        assertThatThrownBy(() -> assinaturaService.resumo(token, cpf)).isInstanceOf(LinkAssinaturaInvalidoException.class);
+        assertThatThrownBy(() -> assinaturaService.resumo(token, cpf))
+                .isInstanceOf(LinkAssinaturaInvalidoException.class);
     }
 
     // --- apoio ---
@@ -238,10 +264,17 @@ class AssinaturaProcedimentoIT {
         return prontuarioService.registrar(
                 paciente,
                 new NovoRegistroAtendimentoRequest(
-                        null, null, "Restauração", null, null,
-                        List.of(new NovoRegistroAtendimentoRequest.Procedimento(categoria("CLINICA"), "Restauração", "36")),
+                        null,
+                        null,
+                        "Restauração",
+                        null,
+                        null,
+                        List.of(new NovoRegistroAtendimentoRequest.Procedimento(
+                                categoria("CLINICA"), "Restauração", "36")),
                         null),
-                dentista, IP, APARELHO);
+                dentista,
+                IP,
+                APARELHO);
     }
 
     private static AssinaturaRequest digitado(String nome) {
@@ -253,8 +286,15 @@ class AssinaturaProcedimentoIT {
         return pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                nome, menor ? null : CpfsFicticios.gerar(), nascimento, null, "77999990009", null,
-                                responsavel, null, false),
+                                nome,
+                                menor ? null : CpfsFicticios.gerar(),
+                                nascimento,
+                                null,
+                                "77999990009",
+                                null,
+                                responsavel,
+                                null,
+                                false),
                         recepcao)
                 .getId();
     }
@@ -269,7 +309,9 @@ class AssinaturaProcedimentoIT {
 
     private int auditoria(String acao, UUID entidadeId) {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?", Integer.class, acao,
+                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?",
+                Integer.class,
+                acao,
                 entidadeId.toString());
         return total == null ? 0 : total;
     }
@@ -277,8 +319,11 @@ class AssinaturaProcedimentoIT {
     private UsuarioAutenticado usuario(Perfil perfil) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil + " " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                "ap." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Usuário " + perfil + " " + UUID.randomUUID(),
+                CpfsFicticios.gerar(),
+                "ap." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? AreaAtuacao.ODONTOLOGIA : null,
                 prof ? ConselhoProfissional.CRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

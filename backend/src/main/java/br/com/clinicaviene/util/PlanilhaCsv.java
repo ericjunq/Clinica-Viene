@@ -33,7 +33,9 @@ public final class PlanilhaCsv {
 
     /** "1234,50" (sem separador de milhar, para a planilha reconhecer como número). */
     public static String numero(BigDecimal valor) {
-        return valor == null ? "" : valor.setScale(2, RoundingMode.HALF_EVEN).toPlainString().replace('.', ',');
+        return valor == null
+                ? ""
+                : valor.setScale(2, RoundingMode.HALF_EVEN).toPlainString().replace('.', ',');
     }
 
     static String campo(String valor) {

@@ -191,7 +191,8 @@ public class Pagamento {
         if (valor.signum() <= 0 || valor.compareTo(emAberto()) > 0) {
             throw new RegraNegocioException("O valor recebido deve ser maior que zero e no máximo o valor em aberto.");
         }
-        List<Parcela> abertas = parcelas.stream().filter(p -> p.saldo().signum() > 0).toList();
+        List<Parcela> abertas =
+                parcelas.stream().filter(p -> p.saldo().signum() > 0).toList();
         List<Parcela> ordem = new ArrayList<>();
         ordem.add(abertas.getFirst());
         ordem.addAll(abertas.subList(1, abertas.size()).reversed());
@@ -207,9 +208,11 @@ public class Pagamento {
             resta = resta.subtract(aqui);
         }
         this.valorRecebido = valorRecebido.add(valor);
-        this.situacao = valorRecebido.compareTo(valorCobrado) == 0 ? SituacaoPagamento.QUITADO : SituacaoPagamento.PARCIAL;
+        this.situacao =
+                valorRecebido.compareTo(valorCobrado) == 0 ? SituacaoPagamento.QUITADO : SituacaoPagamento.PARCIAL;
         return aplicacoes.stream()
-                .sorted((a, b) -> Integer.compare(a.parcela().getNumero(), b.parcela().getNumero()))
+                .sorted((a, b) ->
+                        Integer.compare(a.parcela().getNumero(), b.parcela().getNumero()))
                 .toList();
     }
 
@@ -231,7 +234,9 @@ public class Pagamento {
     }
 
     public long parcelasPagas() {
-        return parcelas.stream().filter(p -> p.getSituacao() == SituacaoParcela.PAGA).count();
+        return parcelas.stream()
+                .filter(p -> p.getSituacao() == SituacaoParcela.PAGA)
+                .count();
     }
 
     @Override

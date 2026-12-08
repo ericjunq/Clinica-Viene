@@ -101,7 +101,8 @@ class EnvioCodigoServiceIT {
         String novo = ultimoCodigo(usuario);
 
         if (!antigo.equals(novo)) {
-            assertThat(envioCodigoService.verificar(usuario, FINALIDADE, antigo)).isFalse();
+            assertThat(envioCodigoService.verificar(usuario, FINALIDADE, antigo))
+                    .isFalse();
         }
         assertThat(envioCodigoService.verificar(usuario, FINALIDADE, novo)).isTrue();
     }
@@ -114,7 +115,8 @@ class EnvioCodigoServiceIT {
         String errado = codigo.equals("000000") ? "111111" : "000000";
 
         for (int i = 0; i < 5; i++) {
-            assertThat(envioCodigoService.verificar(usuario, FINALIDADE, errado)).isFalse();
+            assertThat(envioCodigoService.verificar(usuario, FINALIDADE, errado))
+                    .isFalse();
         }
 
         assertThat(envioCodigoService.verificar(usuario, FINALIDADE, codigo)).isFalse();
@@ -148,7 +150,10 @@ class EnvioCodigoServiceIT {
         MimeMessage mensagem = ultimaMensagem(usuario);
         String corpo = GreenMailUtil.getBody(mensagem);
         assertThat(mensagem.getSubject()).contains("código de acesso");
-        assertThat(corpo).contains("10 minutos").doesNotContain(usuario.getCpf()).doesNotContain(usuario.getNomeCompleto());
+        assertThat(corpo)
+                .contains("10 minutos")
+                .doesNotContain(usuario.getCpf())
+                .doesNotContain(usuario.getNomeCompleto());
     }
 
     // --- apoio ---
@@ -176,7 +181,8 @@ class EnvioCodigoServiceIT {
 
     private MimeMessage ultimaMensagem(Usuario usuario) {
         return Arrays.stream(GREENMAIL.getReceivedMessages())
-                .filter(m -> Arrays.stream(recipients(m)).anyMatch(a -> a.toString().contains(usuario.getEmail())))
+                .filter(m ->
+                        Arrays.stream(recipients(m)).anyMatch(a -> a.toString().contains(usuario.getEmail())))
                 .reduce((primeira, segunda) -> segunda)
                 .orElseThrow(() -> new AssertionError("Nenhum e-mail para " + usuario.getEmail()));
     }

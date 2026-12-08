@@ -24,16 +24,25 @@ class DisponibilidadeCalculoTest {
     private static final UUID SALA_2 = UUID.randomUUID();
     /** Segunda-feira. */
     private static final LocalDate SEGUNDA = LocalDate.of(2026, 11, 30);
+
     private static final Instant AGORA = Instant.parse("2026-11-27T12:00:00Z");
 
     private static DisponibilidadeProfissional fixo(UUID sala, DayOfWeek dia, int de, int ate) {
         return new DisponibilidadeProfissional(
-                PROFISSIONAL, sala, dia, LocalTime.of(de, 0), LocalTime.of(ate, 0), LocalDate.of(2026, 1, 1), null,
-                UUID.randomUUID(), AGORA);
+                PROFISSIONAL,
+                sala,
+                dia,
+                LocalTime.of(de, 0),
+                LocalTime.of(ate, 0),
+                LocalDate.of(2026, 1, 1),
+                null,
+                UUID.randomUUID(),
+                AGORA);
     }
 
     private static ExcecaoAgenda excecao(TipoExcecaoAgenda tipo, UUID sala, LocalDate dia, int de, int ate) {
-        return new ExcecaoAgenda(PROFISSIONAL, sala, tipo, local(dia, de), local(dia, ate), null, UUID.randomUUID(), AGORA);
+        return new ExcecaoAgenda(
+                PROFISSIONAL, sala, tipo, local(dia, de), local(dia, ate), null, UUID.randomUUID(), AGORA);
     }
 
     private static Instant local(LocalDate dia, int hora) {
@@ -45,9 +54,11 @@ class DisponibilidadeCalculoTest {
         List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(
                 SEGUNDA, SEGUNDA.plusDays(13), BAHIA, List.of(fixo(SALA_1, DayOfWeek.MONDAY, 10, 15)), List.of());
 
-        assertThat(r).containsExactly(
-                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 15)),
-                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA.plusDays(7), 10), local(SEGUNDA.plusDays(7), 15)));
+        assertThat(r)
+                .containsExactly(
+                        new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 15)),
+                        new IntervaloDisponivelDto(
+                                SALA_1, local(SEGUNDA.plusDays(7), 10), local(SEGUNDA.plusDays(7), 15)));
         // 10h na Bahia (UTC-3) = 13h UTC
         assertThat(r.getFirst().inicio()).isEqualTo(Instant.parse("2026-11-30T13:00:00Z"));
     }
@@ -56,7 +67,9 @@ class DisponibilidadeCalculoTest {
     void consultorioBloqueadoDescontaSoNaquelaSala() {
         LocalDate quinta = SEGUNDA.plusDays(3);
         List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(
-                SEGUNDA, SEGUNDA.plusDays(6), BAHIA,
+                SEGUNDA,
+                SEGUNDA.plusDays(6),
+                BAHIA,
                 List.of(fixo(SALA_1, DayOfWeek.MONDAY, 8, 12)),
                 List.of(excecao(TipoExcecaoAgenda.HORARIO_EXTRA, SALA_2, quinta, 8, 12)),
                 List.of(
@@ -64,40 +77,50 @@ class DisponibilidadeCalculoTest {
                         // bloqueio da sala 1 na quinta não afeta o extra da sala 2
                         new DisponibilidadeCalculo.ConsultorioBloqueado(SALA_1, local(quinta, 8), local(quinta, 12))));
 
-        assertThat(r).containsExactly(
-                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 8), local(SEGUNDA, 9)),
-                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 12)),
-                new IntervaloDisponivelDto(SALA_2, local(quinta, 8), local(quinta, 12)));
+        assertThat(r)
+                .containsExactly(
+                        new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 8), local(SEGUNDA, 9)),
+                        new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 12)),
+                        new IntervaloDisponivelDto(SALA_2, local(quinta, 8), local(quinta, 12)));
     }
 
     @Test
     void horarioExtraSomaEAusenciaDesconta() {
         LocalDate quinta = SEGUNDA.plusDays(3);
         List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(
-                SEGUNDA, SEGUNDA.plusDays(6), BAHIA,
+                SEGUNDA,
+                SEGUNDA.plusDays(6),
+                BAHIA,
                 List.of(fixo(SALA_1, DayOfWeek.MONDAY, 10, 15)),
                 List.of(
                         excecao(TipoExcecaoAgenda.HORARIO_EXTRA, SALA_2, quinta, 8, 11),
                         excecao(TipoExcecaoAgenda.AUSENCIA, null, SEGUNDA, 12, 13)));
 
-        assertThat(r).containsExactly(
-                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 12)),
-                new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 13), local(SEGUNDA, 15)),
-                new IntervaloDisponivelDto(SALA_2, local(quinta, 8), local(quinta, 11)));
-        assertThat(DisponibilidadeCalculo.cabe(r, SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 12))).isTrue();
-        assertThat(DisponibilidadeCalculo.cabe(r, SALA_1, local(SEGUNDA, 11), local(SEGUNDA, 13))).isFalse();
-        assertThat(DisponibilidadeCalculo.cabe(r, SALA_2, local(SEGUNDA, 10), local(SEGUNDA, 11))).isFalse();
+        assertThat(r)
+                .containsExactly(
+                        new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 12)),
+                        new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 13), local(SEGUNDA, 15)),
+                        new IntervaloDisponivelDto(SALA_2, local(quinta, 8), local(quinta, 11)));
+        assertThat(DisponibilidadeCalculo.cabe(r, SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 12)))
+                .isTrue();
+        assertThat(DisponibilidadeCalculo.cabe(r, SALA_1, local(SEGUNDA, 11), local(SEGUNDA, 13)))
+                .isFalse();
+        assertThat(DisponibilidadeCalculo.cabe(r, SALA_2, local(SEGUNDA, 10), local(SEGUNDA, 11)))
+                .isFalse();
     }
 
     @Test
     void extraEncostadoNoFixoViraUmTrechoSo() {
         List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(
-                SEGUNDA, SEGUNDA, BAHIA,
+                SEGUNDA,
+                SEGUNDA,
+                BAHIA,
                 List.of(fixo(SALA_1, DayOfWeek.MONDAY, 10, 15)),
                 List.of(excecao(TipoExcecaoAgenda.HORARIO_EXTRA, SALA_1, SEGUNDA, 15, 17)));
 
         assertThat(r).containsExactly(new IntervaloDisponivelDto(SALA_1, local(SEGUNDA, 10), local(SEGUNDA, 17)));
-        assertThat(DisponibilidadeCalculo.cabe(r, SALA_1, local(SEGUNDA, 14), local(SEGUNDA, 16))).isTrue();
+        assertThat(DisponibilidadeCalculo.cabe(r, SALA_1, local(SEGUNDA, 14), local(SEGUNDA, 16)))
+                .isTrue();
     }
 
     @Test
@@ -108,7 +131,9 @@ class DisponibilidadeCalculoTest {
         cancelada.cancelar(UUID.randomUUID(), AGORA);
 
         List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(
-                SEGUNDA, SEGUNDA, BAHIA,
+                SEGUNDA,
+                SEGUNDA,
+                BAHIA,
                 List.of(fixo(SALA_1, DayOfWeek.MONDAY, 10, 15), encerrado),
                 List.of(excecao(TipoExcecaoAgenda.AUSENCIA, SALA_2, SEGUNDA, 10, 15), cancelada));
 
@@ -118,11 +143,19 @@ class DisponibilidadeCalculoTest {
     @Test
     void feriasInteirasZeramADisponibilidade() {
         List<IntervaloDisponivelDto> r = DisponibilidadeCalculo.calcular(
-                SEGUNDA, SEGUNDA.plusDays(6), BAHIA,
+                SEGUNDA,
+                SEGUNDA.plusDays(6),
+                BAHIA,
                 List.of(fixo(SALA_1, DayOfWeek.MONDAY, 10, 15), fixo(SALA_1, DayOfWeek.WEDNESDAY, 8, 12)),
                 List.of(new ExcecaoAgenda(
-                        PROFISSIONAL, null, TipoExcecaoAgenda.AUSENCIA, SEGUNDA.atStartOfDay(BAHIA).toInstant(),
-                        SEGUNDA.plusDays(7).atStartOfDay(BAHIA).toInstant(), "Férias", UUID.randomUUID(), AGORA)));
+                        PROFISSIONAL,
+                        null,
+                        TipoExcecaoAgenda.AUSENCIA,
+                        SEGUNDA.atStartOfDay(BAHIA).toInstant(),
+                        SEGUNDA.plusDays(7).atStartOfDay(BAHIA).toInstant(),
+                        "Férias",
+                        UUID.randomUUID(),
+                        AGORA)));
 
         assertThat(r).isEmpty();
     }

@@ -55,10 +55,11 @@ class PacienteServiceIT {
     void preCadastraAdultoComCpfCifradoVersaoEAuditoria() {
         UsuarioAutenticado recepcao = usuario(Perfil.ADMIN);
         String cpf = CpfsFicticios.gerar();
-        String cpfFormatado = cpf.substring(0, 3) + "." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-" + cpf.substring(9);
+        String cpfFormatado =
+                cpf.substring(0, 3) + "." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-" + cpf.substring(9);
 
-        Paciente paciente = servico.preCadastrar(
-                adulto(cpfFormatado, "  Maria   da Silva ", " Maria@Exemplo.com "), recepcao);
+        Paciente paciente =
+                servico.preCadastrar(adulto(cpfFormatado, "  Maria   da Silva ", " Maria@Exemplo.com "), recepcao);
 
         var linha = jdbc.queryForMap("SELECT * FROM paciente WHERE id = ?", paciente.getId());
         assertThat((String) linha.get("cpf")).startsWith("v2:").doesNotContain(cpf);
@@ -90,7 +91,8 @@ class PacienteServiceIT {
         UsuarioAutenticado recepcao = usuario(Perfil.ADMIN);
         LocalDate nascimento = servico.hoje().minusYears(8);
 
-        assertThatThrownBy(() -> servico.preCadastrar(menor(null, nascimento, null, "Criança Sem Responsável"), recepcao))
+        assertThatThrownBy(
+                        () -> servico.preCadastrar(menor(null, nascimento, null, "Criança Sem Responsável"), recepcao))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("responsável legal");
 
@@ -126,8 +128,15 @@ class PacienteServiceIT {
     @Test
     void adultoSemCpfSoComAprovacaoDoMasterEJustificativa() {
         NovoPacienteRequest semCpf = new NovoPacienteRequest(
-                "Adulto Sem Cpf " + UUID.randomUUID(), null, servico.hoje().minusYears(40), "a@exemplo.com", null, null,
-                null, "Estrangeiro sem CPF; apresentou passaporte.", false);
+                "Adulto Sem Cpf " + UUID.randomUUID(),
+                null,
+                servico.hoje().minusYears(40),
+                "a@exemplo.com",
+                null,
+                null,
+                null,
+                "Estrangeiro sem CPF; apresentou passaporte.",
+                false);
 
         assertThatThrownBy(() -> servico.preCadastrar(semCpf, usuario(Perfil.ADMIN)))
                 .isInstanceOf(AccessDeniedException.class);
@@ -142,18 +151,42 @@ class PacienteServiceIT {
                 .contains("passaporte");
 
         NovoPacienteRequest semJustificativa = new NovoPacienteRequest(
-                "Outro Adulto " + UUID.randomUUID(), null, servico.hoje().minusYears(40), "b@exemplo.com", null, null,
-                null, " ", false);
-        assertThatThrownBy(() -> servico.preCadastrar(semJustificativa, master)).isInstanceOf(RegraNegocioException.class);
+                "Outro Adulto " + UUID.randomUUID(),
+                null,
+                servico.hoje().minusYears(40),
+                "b@exemplo.com",
+                null,
+                null,
+                null,
+                " ",
+                false);
+        assertThatThrownBy(() -> servico.preCadastrar(semJustificativa, master))
+                .isInstanceOf(RegraNegocioException.class);
     }
 
     @Test
     void validaNascimentoEContato() {
         UsuarioAutenticado recepcao = usuario(Perfil.ADMIN);
         NovoPacienteRequest futuro = new NovoPacienteRequest(
-                "Futuro", CpfsFicticios.gerar(), servico.hoje().plusDays(1), "f@exemplo.com", null, null, null, null, false);
+                "Futuro",
+                CpfsFicticios.gerar(),
+                servico.hoje().plusDays(1),
+                "f@exemplo.com",
+                null,
+                null,
+                null,
+                null,
+                false);
         NovoPacienteRequest semContato = new NovoPacienteRequest(
-                "Sem Contato", CpfsFicticios.gerar(), servico.hoje().minusYears(30), null, " ", null, null, null, false);
+                "Sem Contato",
+                CpfsFicticios.gerar(),
+                servico.hoje().minusYears(30),
+                null,
+                " ",
+                null,
+                null,
+                null,
+                false);
 
         assertThatThrownBy(() -> servico.preCadastrar(futuro, recepcao)).hasMessageContaining("futuro");
         assertThatThrownBy(() -> servico.preCadastrar(semContato, recepcao)).hasMessageContaining("contato");
@@ -162,11 +195,15 @@ class PacienteServiceIT {
     @Test
     void atualizaContatoComVersaoAuditadaENaoMexeEmNomeCpfENascimento() {
         UsuarioAutenticado recepcao = usuario(Perfil.ADMIN);
-        Paciente paciente = servico.preCadastrar(adulto(CpfsFicticios.gerar(), "Contato Teste", "c@exemplo.com"), recepcao);
+        Paciente paciente =
+                servico.preCadastrar(adulto(CpfsFicticios.gerar(), "Contato Teste", "c@exemplo.com"), recepcao);
 
         Paciente alterado = servico.atualizarContato(
-                paciente.getId(), "novo@exemplo.com", "71988887777",
-                new EnderecoDto("40000-000", "Rua Nova", "10", null, "Centro", "Salvador", "ba"), recepcao);
+                paciente.getId(),
+                "novo@exemplo.com",
+                "71988887777",
+                new EnderecoDto("40000-000", "Rua Nova", "10", null, "Centro", "Salvador", "ba"),
+                recepcao);
 
         assertThat(alterado.getEmail()).isEqualTo("novo@exemplo.com");
         assertThat(alterado.getUf()).isEqualTo("BA");
@@ -183,9 +220,11 @@ class PacienteServiceIT {
 
     @Test
     void historicoESomenteInclusaoNoBanco() {
-        Paciente paciente = servico.preCadastrar(adulto(CpfsFicticios.gerar(), "Historico", null), usuario(Perfil.ADMIN));
+        Paciente paciente =
+                servico.preCadastrar(adulto(CpfsFicticios.gerar(), "Historico", null), usuario(Perfil.ADMIN));
 
-        assertThatThrownBy(() -> jdbc.update("UPDATE paciente_versao SET campos_alterados = 'x' WHERE paciente_id = ?", paciente.getId()))
+        assertThatThrownBy(() -> jdbc.update(
+                        "UPDATE paciente_versao SET campos_alterados = 'x' WHERE paciente_id = ?", paciente.getId()))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("somente inclusão");
         assertThatThrownBy(() -> jdbc.update("DELETE FROM paciente_versao WHERE paciente_id = ?", paciente.getId()))
@@ -200,13 +239,21 @@ class PacienteServiceIT {
         String nome = "Busca " + UUID.randomUUID().toString().substring(0, 8);
         LocalDate nascimento = LocalDate.of(1971, 3, 9);
         Paciente paciente = servico.preCadastrar(
-                new NovoPacienteRequest(nome, cpf, nascimento, "b@exemplo.com", null, null, null, null, false), recepcao);
+                new NovoPacienteRequest(nome, cpf, nascimento, "b@exemplo.com", null, null, null, null, false),
+                recepcao);
 
-        assertThat(servico.pesquisar(cpf.substring(0, 3) + "." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-" + cpf.substring(9), recepcao))
+        assertThat(servico.pesquisar(
+                        cpf.substring(0, 3) + "." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-"
+                                + cpf.substring(9),
+                        recepcao))
                 .extracting(Paciente::getId)
                 .containsExactly(paciente.getId());
-        assertThat(servico.pesquisar(nome.toLowerCase(), recepcao)).extracting(Paciente::getId).contains(paciente.getId());
-        assertThat(servico.pesquisar("09/03/1971", recepcao)).extracting(Paciente::getId).contains(paciente.getId());
+        assertThat(servico.pesquisar(nome.toLowerCase(), recepcao))
+                .extracting(Paciente::getId)
+                .contains(paciente.getId());
+        assertThat(servico.pesquisar("09/03/1971", recepcao))
+                .extracting(Paciente::getId)
+                .contains(paciente.getId());
         assertThat(servico.pesquisar("x", recepcao)).isEmpty();
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM audit_log WHERE acao = 'PACIENTE_PESQUISADO' AND usuario_id = ? AND justificativa IS NULL",
@@ -244,14 +291,22 @@ class PacienteServiceIT {
                 false);
     }
 
-    private static NovoPacienteRequest menor(String cpf, LocalDate nascimento, ResponsavelLegalDto responsavel, String nome) {
+    private static NovoPacienteRequest menor(
+            String cpf, LocalDate nascimento, ResponsavelLegalDto responsavel, String nome) {
         return new NovoPacienteRequest(nome, cpf, nascimento, null, "77999990000", null, responsavel, null, false);
     }
 
     private static NovoPacienteRequest comConfirmacao(NovoPacienteRequest r) {
         return new NovoPacienteRequest(
-                r.nomeCompleto(), r.cpf(), r.dataNascimento(), r.email(), r.telefone(), r.endereco(), r.responsavel(),
-                r.semCpfJustificativa(), true);
+                r.nomeCompleto(),
+                r.cpf(),
+                r.dataNascimento(),
+                r.email(),
+                r.telefone(),
+                r.endereco(),
+                r.responsavel(),
+                r.semCpfJustificativa(),
+                true);
     }
 
     private static ResponsavelLegalDto responsavel(String cpf) {
@@ -261,7 +316,11 @@ class PacienteServiceIT {
     private UsuarioAutenticado usuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil, CpfsFicticios.gerar(), "u." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Usuário " + perfil,
+                CpfsFicticios.gerar(),
+                "u." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,
@@ -274,7 +333,10 @@ class PacienteServiceIT {
 
     private int contarAuditoria(String acao, UUID entidadeId) {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?", Integer.class, acao, entidadeId.toString());
+                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?",
+                Integer.class,
+                acao,
+                entidadeId.toString());
         return total == null ? 0 : total;
     }
 }

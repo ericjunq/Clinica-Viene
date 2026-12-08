@@ -8,5 +8,7 @@ import java.math.BigDecimal;
 
 /** Valor recebido de um boleto/carnê (D-130): maior que a parcela = adiantamento (abate as últimas). */
 public record RecebimentoRequest(
-        @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal valor,
+        @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2)
+        BigDecimal valor,
+
         @Size(max = 300) String observacao) {}

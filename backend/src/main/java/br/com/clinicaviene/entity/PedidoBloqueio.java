@@ -71,7 +71,13 @@ public class PedidoBloqueio {
     private long versao;
 
     public PedidoBloqueio(
-            UUID profissionalId, UUID consultorioId, Instant inicio, Instant fim, String motivo, UUID pedidoPor, Instant agora) {
+            UUID profissionalId,
+            UUID consultorioId,
+            Instant inicio,
+            Instant fim,
+            String motivo,
+            UUID pedidoPor,
+            Instant agora) {
         this.id = IdUtils.novoId();
         this.profissionalId = profissionalId;
         this.consultorioId = consultorioId;

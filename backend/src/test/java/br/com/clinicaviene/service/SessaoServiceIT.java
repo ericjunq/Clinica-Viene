@@ -63,7 +63,9 @@ public class SessaoServiceIT {
         assertThat(jwt.getClaimAsString("iss")).isEqualTo("clinica-viene");
         assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofMinutes(15));
         assertThat(jdbc.queryForObject(
-                        "SELECT count(*) FROM token_renovacao WHERE token_hash = ?", Integer.class, sessao.tokenRenovacao()))
+                        "SELECT count(*) FROM token_renovacao WHERE token_hash = ?",
+                        Integer.class,
+                        sessao.tokenRenovacao()))
                 .isZero();
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM token_renovacao WHERE token_hash = ?",
@@ -106,8 +108,7 @@ public class SessaoServiceIT {
 
         assertThatThrownBy(() -> sessoes.renovar(primeira.tokenRenovacao()))
                 .isInstanceOf(SessaoInvalidaException.class);
-        assertThatThrownBy(() -> sessoes.renovar(segunda.tokenRenovacao()))
-                .isInstanceOf(SessaoInvalidaException.class);
+        assertThatThrownBy(() -> sessoes.renovar(segunda.tokenRenovacao())).isInstanceOf(SessaoInvalidaException.class);
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM audit_log WHERE acao = 'SESSAO_REUSO_DETECTADO' AND usuario_id = ?",
                         Integer.class,
@@ -134,8 +135,7 @@ public class SessaoServiceIT {
 
         sessoes.encerrar(sessao.tokenRenovacao());
 
-        assertThatThrownBy(() -> sessoes.renovar(sessao.tokenRenovacao()))
-                .isInstanceOf(SessaoInvalidaException.class);
+        assertThatThrownBy(() -> sessoes.renovar(sessao.tokenRenovacao())).isInstanceOf(SessaoInvalidaException.class);
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM audit_log WHERE acao = 'LOGOUT' AND usuario_id = ?",
                         Integer.class,
@@ -151,15 +151,12 @@ public class SessaoServiceIT {
 
         sessoes.revogarTodas(usuario.getId());
 
-        assertThatThrownBy(() -> sessoes.renovar(aba1.tokenRenovacao()))
-                .isInstanceOf(SessaoInvalidaException.class);
-        assertThatThrownBy(() -> sessoes.renovar(aba2.tokenRenovacao()))
-                .isInstanceOf(SessaoInvalidaException.class);
+        assertThatThrownBy(() -> sessoes.renovar(aba1.tokenRenovacao())).isInstanceOf(SessaoInvalidaException.class);
+        assertThatThrownBy(() -> sessoes.renovar(aba2.tokenRenovacao())).isInstanceOf(SessaoInvalidaException.class);
 
         SessaoDto nova = sessoes.iniciar(usuario);
         jdbc.update("UPDATE usuario SET status = 'INATIVO' WHERE id = ?", usuario.getId());
-        assertThatThrownBy(() -> sessoes.renovar(nova.tokenRenovacao()))
-                .isInstanceOf(SessaoInvalidaException.class);
+        assertThatThrownBy(() -> sessoes.renovar(nova.tokenRenovacao())).isInstanceOf(SessaoInvalidaException.class);
     }
 
     @Test

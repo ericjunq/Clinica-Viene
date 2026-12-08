@@ -98,9 +98,11 @@ class AgendamentoControllerIT {
     void marcaComItensEAvisoDeFichaPendente() {
         String outraCategoria = categoria(AreaAtuacao.ODONTOLOGIA);
         Map<String, Object> corpo = agendamento(paciente, profissional, sala, hora(9, 0), null);
-        corpo.put("itens", List.of(
-                Map.of("categoriaId", categoria, "descricao", "Manutenção do aparelho"),
-                Map.of("categoriaId", outraCategoria, "descricao", "Limpeza")));
+        corpo.put(
+                "itens",
+                List.of(
+                        Map.of("categoriaId", categoria, "descricao", "Manutenção do aparelho"),
+                        Map.of("categoriaId", outraCategoria, "descricao", "Limpeza")));
         corpo.put("observacao", "Prefere manhã");
 
         String id = como(recepcao)
@@ -129,17 +131,32 @@ class AgendamentoControllerIT {
                 .body("itens[0].descricao", equalTo("Só limpeza"))
                 .body("observacao", equalTo(null));
 
-        como(recepcao).get(API + "?de=" + dia + "&ate=" + dia + "&profissionalId=" + profissional.getId())
+        como(recepcao)
+                .get(API + "?de=" + dia + "&ate=" + dia + "&profissionalId=" + profissional.getId())
                 .then()
                 .statusCode(200)
                 .body("id", hasItem(id));
         // o profissional vê a própria agenda (mesmo sem filtro), mas não a de outro
-        como(profissional).get(API + "?de=" + dia + "&ate=" + dia).then().statusCode(200).body("id", hasItem(id));
+        como(profissional)
+                .get(API + "?de=" + dia + "&ate=" + dia)
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(id));
         Usuario outro = novoUsuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA);
-        como(outro).get(API + "?de=" + dia + "&ate=" + dia).then().statusCode(200).body("id", not(hasItem(id)));
+        como(outro)
+                .get(API + "?de=" + dia + "&ate=" + dia)
+                .then()
+                .statusCode(200)
+                .body("id", not(hasItem(id)));
         como(outro).get(API + "/" + id).then().statusCode(403);
-        como(outro).get(API + "?de=" + dia + "&ate=" + dia + "&profissionalId=" + profissional.getId()).then().statusCode(403);
-        como(novoUsuario(Perfil.DEV, null)).get(API + "?de=" + dia + "&ate=" + dia).then().statusCode(403);
+        como(outro)
+                .get(API + "?de=" + dia + "&ate=" + dia + "&profissionalId=" + profissional.getId())
+                .then()
+                .statusCode(403);
+        como(novoUsuario(Perfil.DEV, null))
+                .get(API + "?de=" + dia + "&ate=" + dia)
+                .then()
+                .statusCode(403);
         // profissional não marca consulta
         como(profissional)
                 .contentType(ContentType.JSON)
@@ -233,7 +250,12 @@ class AgendamentoControllerIT {
                 .body("detail", startsWith("A categoria"));
         Map<String, Object> semItens = agendamento(paciente, profissional, sala, hora(9, 0), null);
         semItens.put("itens", List.of());
-        como(recepcao).contentType(ContentType.JSON).body(semItens).post(API).then().statusCode(400);
+        como(recepcao)
+                .contentType(ContentType.JSON)
+                .body(semItens)
+                .post(API)
+                .then()
+                .statusCode(400);
     }
 
     @Test
@@ -244,7 +266,9 @@ class AgendamentoControllerIT {
         mudar(recepcao, id, "CONCLUIDO").then().statusCode(422);
         mudar(profissional, id, "FALTOU").then().statusCode(403);
         mudar(recepcao, id, "PACIENTE_CHEGOU").then().statusCode(200).body("chegadaEm", not(equalTo(null)));
-        mudar(novoUsuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA), id, "EM_ATENDIMENTO").then().statusCode(403);
+        mudar(novoUsuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA), id, "EM_ATENDIMENTO")
+                .then()
+                .statusCode(403);
         mudar(profissional, id, "EM_ATENDIMENTO").then().statusCode(200);
         mudar(profissional, id, "CONCLUIDO").then().statusCode(200).body("status", equalTo("CONCLUIDO"));
         como(recepcao)
@@ -266,7 +290,10 @@ class AgendamentoControllerIT {
 
         // só o profissional da consulta confirma: nem a recepção, nem outro profissional
         como(recepcao).post(ciente).then().statusCode(403);
-        como(novoUsuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA)).post(ciente).then().statusCode(403);
+        como(novoUsuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA))
+                .post(ciente)
+                .then()
+                .statusCode(403);
 
         String quando = como(profissional)
                 .post(ciente)
@@ -338,8 +365,14 @@ class AgendamentoControllerIT {
         como(novoUsuario(Perfil.MASTER, null))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "tipo", "AUSENCIA", "inicio", hora(15, 0).toString(), "fim", hora(17, 0).toString(),
-                        "motivo", "Reunião"))
+                        "tipo",
+                        "AUSENCIA",
+                        "inicio",
+                        hora(15, 0).toString(),
+                        "fim",
+                        hora(17, 0).toString(),
+                        "motivo",
+                        "Reunião"))
                 .post("/api/v1/profissionais/" + profissional.getId() + "/excecoes")
                 .then()
                 .statusCode(422)
@@ -365,10 +398,14 @@ class AgendamentoControllerIT {
     }
 
     private io.restassured.response.Response mudar(Usuario quem, String id, String status) {
-        return como(quem).contentType(ContentType.JSON).body(Map.of("status", status)).post(API + "/" + id + "/status");
+        return como(quem)
+                .contentType(ContentType.JSON)
+                .body(Map.of("status", status))
+                .post(API + "/" + id + "/status");
     }
 
-    private Map<String, Object> agendamento(String pacienteId, Usuario prof, String consultorio, Instant inicio, Integer minutos) {
+    private Map<String, Object> agendamento(
+            String pacienteId, Usuario prof, String consultorio, Instant inicio, Integer minutos) {
         Map<String, Object> corpo = new HashMap<>();
         corpo.put("pacienteId", pacienteId);
         corpo.put("profissionalId", prof.getId().toString());
@@ -396,9 +433,16 @@ class AgendamentoControllerIT {
         como(recepcao)
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "consultorioId", consultorio, "diaSemana", dia.getDayOfWeek().name(),
-                        "horaInicio", String.format("%02d:00", de), "horaFim", String.format("%02d:00", ate),
-                        "vigenciaInicio", LocalDate.now(BAHIA).toString()))
+                        "consultorioId",
+                        consultorio,
+                        "diaSemana",
+                        dia.getDayOfWeek().name(),
+                        "horaInicio",
+                        String.format("%02d:00", de),
+                        "horaFim",
+                        String.format("%02d:00", ate),
+                        "vigenciaInicio",
+                        LocalDate.now(BAHIA).toString()))
                 .post("/api/v1/profissionais/" + prof.getId() + "/horarios-fixos")
                 .then()
                 .statusCode(201);
@@ -431,10 +475,14 @@ class AgendamentoControllerIT {
         return como(recepcao)
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "nomeCompleto", "Paciente Agenda " + UUID.randomUUID(),
-                        "cpf", CpfsFicticios.gerar(),
-                        "dataNascimento", "1990-05-20",
-                        "telefone", "77999990000"))
+                        "nomeCompleto",
+                        "Paciente Agenda " + UUID.randomUUID(),
+                        "cpf",
+                        CpfsFicticios.gerar(),
+                        "dataNascimento",
+                        "1990-05-20",
+                        "telefone",
+                        "77999990000"))
                 .post("/api/v1/pacientes")
                 .then()
                 .statusCode(201)
@@ -445,8 +493,11 @@ class AgendamentoControllerIT {
     private Usuario novoUsuario(Perfil perfil, AreaAtuacao area) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil + " " + UUID.randomUUID(), CpfsFicticios.gerar(), "agd." + UUID.randomUUID() + "@exemplo.com",
-                null, perfil,
+                "Pessoa " + perfil + " " + UUID.randomUUID(),
+                CpfsFicticios.gerar(),
+                "agd." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? area : null,
                 prof ? ConselhoProfissional.CRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

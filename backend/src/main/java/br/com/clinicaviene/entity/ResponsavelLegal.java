@@ -78,7 +78,13 @@ public class ResponsavelLegal {
 
     /** Dados conferidos e assinados na ficha (D-091/D-092). */
     public void atualizarPelaFicha(
-            String nomeCompleto, String cpf, String cpfHash, Parentesco parentesco, String telefone, String email, Instant agora) {
+            String nomeCompleto,
+            String cpf,
+            String cpfHash,
+            Parentesco parentesco,
+            String telefone,
+            String email,
+            Instant agora) {
         this.nomeCompleto = nomeCompleto;
         this.cpf = cpf;
         this.cpfHash = cpfHash;

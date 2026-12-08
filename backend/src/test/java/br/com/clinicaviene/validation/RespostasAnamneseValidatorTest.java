@@ -18,35 +18,64 @@ class RespostasAnamneseValidatorTest {
     @Test
     void perguntaCondicionalSoValeQuandoACondicaoAcontece() {
         List<PerguntaAnamneseDto> perguntas = List.of(
-                new PerguntaAnamneseDto("dor_atual", "M", "Dor agora?", TipoPergunta.SIM_NAO, true, null, false, false, null),
                 new PerguntaAnamneseDto(
-                        "intensidade", "M", "Intensidade?", TipoPergunta.NUMERO, true, null, false, false, null,
+                        "dor_atual", "M", "Dor agora?", TipoPergunta.SIM_NAO, true, null, false, false, null),
+                new PerguntaAnamneseDto(
+                        "intensidade",
+                        "M",
+                        "Intensidade?",
+                        TipoPergunta.NUMERO,
+                        true,
+                        null,
+                        false,
+                        false,
+                        null,
                         new CondicaoPergunta("dor_atual", "SIM")));
 
         // sem dor: a intensidade não aparece, não é exigida e não aceita resposta
         assertThat(RespostasAnamneseValidator.validar(
                         perguntas, Map.of("dor_atual", new RespostaAnamneseDto("NAO", null, null))))
                 .isEmpty();
-        assertThatThrownBy(() -> RespostasAnamneseValidator.validar(perguntas, Map.of(
-                        "dor_atual", new RespostaAnamneseDto("NAO", null, null),
-                        "intensidade", new RespostaAnamneseDto("5", null, null))))
+        assertThatThrownBy(() -> RespostasAnamneseValidator.validar(
+                        perguntas,
+                        Map.of(
+                                "dor_atual", new RespostaAnamneseDto("NAO", null, null),
+                                "intensidade", new RespostaAnamneseDto("5", null, null))))
                 .hasMessageContaining("não se aplica");
         // com dor: passa a ser obrigatória
         assertThatThrownBy(() -> RespostasAnamneseValidator.validar(
                         perguntas, Map.of("dor_atual", new RespostaAnamneseDto("SIM", null, null))))
                 .hasMessageContaining("responda: Intensidade?");
-        assertThat(RespostasAnamneseValidator.validar(perguntas, Map.of(
-                        "dor_atual", new RespostaAnamneseDto("SIM", null, null),
-                        "intensidade", new RespostaAnamneseDto("7", null, null))))
+        assertThat(RespostasAnamneseValidator.validar(
+                        perguntas,
+                        Map.of(
+                                "dor_atual", new RespostaAnamneseDto("SIM", null, null),
+                                "intensidade", new RespostaAnamneseDto("7", null, null))))
                 .isEmpty();
     }
 
     @Test
     void condicaoEmEscolhaMultiplaOlhaAsOpcoesMarcadas() {
         PerguntaAnamneseDto habitos = new PerguntaAnamneseDto(
-                "habitos", "S", "Hábitos?", TipoPergunta.MULTIPLA_ESCOLHA, true, List.of("Nenhum", "Fuma"), false, false, null);
+                "habitos",
+                "S",
+                "Hábitos?",
+                TipoPergunta.MULTIPLA_ESCOLHA,
+                true,
+                List.of("Nenhum", "Fuma"),
+                false,
+                false,
+                null);
         PerguntaAnamneseDto cigarros = new PerguntaAnamneseDto(
-                "cigarros", "S", "Quantos por dia?", TipoPergunta.NUMERO, true, null, false, false, null,
+                "cigarros",
+                "S",
+                "Quantos por dia?",
+                TipoPergunta.NUMERO,
+                true,
+                null,
+                false,
+                false,
+                null,
                 new CondicaoPergunta("habitos", "Fuma"));
         assertThat(RespostasAnamneseValidator.visivel(
                         cigarros, Map.of("habitos", new RespostaAnamneseDto(null, List.of("Fuma"), null))))
@@ -58,13 +87,43 @@ class RespostasAnamneseValidatorTest {
     }
 
     private static final List<PerguntaAnamneseDto> PERGUNTAS = List.of(
-            new PerguntaAnamneseDto("alergia", "S", "Tem alergia?", TipoPergunta.SIM_NAO_DETALHE, true, null, true, true, null),
-            new PerguntaAnamneseDto("pressao", "S", "Pressão alta?", TipoPergunta.SIM_NAO, true, null, true, false, null),
-            new PerguntaAnamneseDto("gravidez", "S", "Grávida?", TipoPergunta.ESCOLHA_UNICA, false, List.of("Não", "Sim", "Não sei"), true, false, null),
-            new PerguntaAnamneseDto("habitos", "S", "Hábitos?", TipoPergunta.MULTIPLA_ESCOLHA, false, List.of("Nenhum", "Roer unhas", "Bruxismo"), false, false, null),
-            new PerguntaAnamneseDto("ultima_consulta", "S", "Data da última consulta", TipoPergunta.DATA, false, null, false, false, null),
+            new PerguntaAnamneseDto(
+                    "alergia", "S", "Tem alergia?", TipoPergunta.SIM_NAO_DETALHE, true, null, true, true, null),
+            new PerguntaAnamneseDto(
+                    "pressao", "S", "Pressão alta?", TipoPergunta.SIM_NAO, true, null, true, false, null),
+            new PerguntaAnamneseDto(
+                    "gravidez",
+                    "S",
+                    "Grávida?",
+                    TipoPergunta.ESCOLHA_UNICA,
+                    false,
+                    List.of("Não", "Sim", "Não sei"),
+                    true,
+                    false,
+                    null),
+            new PerguntaAnamneseDto(
+                    "habitos",
+                    "S",
+                    "Hábitos?",
+                    TipoPergunta.MULTIPLA_ESCOLHA,
+                    false,
+                    List.of("Nenhum", "Roer unhas", "Bruxismo"),
+                    false,
+                    false,
+                    null),
+            new PerguntaAnamneseDto(
+                    "ultima_consulta",
+                    "S",
+                    "Data da última consulta",
+                    TipoPergunta.DATA,
+                    false,
+                    null,
+                    false,
+                    false,
+                    null),
             new PerguntaAnamneseDto("dor", "S", "Dor de 0 a 10", TipoPergunta.NUMERO, false, null, false, false, null),
-            new PerguntaAnamneseDto("obs", "S", "Observações", TipoPergunta.TEXTO_LONGO, false, null, false, false, null));
+            new PerguntaAnamneseDto(
+                    "obs", "S", "Observações", TipoPergunta.TEXTO_LONGO, false, null, false, false, null));
 
     @Test
     void respostasValidasDevolvemOsAlertasPositivos() {
@@ -94,7 +153,8 @@ class RespostasAnamneseValidatorTest {
                 .hasMessageContaining("Pressão alta?");
         Map<String, RespostaAnamneseDto> semDetalhe = basicas();
         semDetalhe.put("alergia", new RespostaAnamneseDto("SIM", null, " "));
-        assertThatThrownBy(() -> RespostasAnamneseValidator.validar(PERGUNTAS, semDetalhe)).hasMessageContaining("informe qual");
+        assertThatThrownBy(() -> RespostasAnamneseValidator.validar(PERGUNTAS, semDetalhe))
+                .hasMessageContaining("informe qual");
     }
 
     @Test

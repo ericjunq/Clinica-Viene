@@ -51,7 +51,12 @@ public class AcessoEmergencia {
     private String dispositivo;
 
     public AcessoEmergencia(
-            UUID pacienteId, UUID profissionalId, String justificativa, Instant inicio, Instant fim, String ip,
+            UUID pacienteId,
+            UUID profissionalId,
+            String justificativa,
+            Instant inicio,
+            Instant fim,
+            String ip,
             String dispositivo) {
         this.id = IdUtils.novoId();
         this.pacienteId = pacienteId;

@@ -64,10 +64,20 @@ public record PagamentosOrcamentoResponse(
             String motivoCancelamento) {}
 
     public record Parcela(
-            UUID id, int numero, BigDecimal valor, BigDecimal valorPago, LocalDate vencimento, SituacaoParcela situacao,
+            UUID id,
+            int numero,
+            BigDecimal valor,
+            BigDecimal valorPago,
+            LocalDate vencimento,
+            SituacaoParcela situacao,
             Instant quitadaEm) {}
 
     public record Lancamento(
-            UUID id, TipoLancamento tipo, Integer parcela, BigDecimal valor, String observacao, String registradoPor,
+            UUID id,
+            TipoLancamento tipo,
+            Integer parcela,
+            BigDecimal valor,
+            String observacao,
+            String registradoPor,
             Instant registradoEm) {}
 }

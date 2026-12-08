@@ -19,7 +19,10 @@ public record ItemOrcamentoRequest(
         @NotNull UUID categoriaId,
         @Size(max = 300) String descricao,
         @NotNull UUID profissionalId,
-        @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal valorProcedimento,
+
+        @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2)
+        BigDecimal valorProcedimento,
+
         TipoDesconto descontoTipo,
         @DecimalMin("0") @Digits(integer = 10, fraction = 4) BigDecimal desconto,
         @Size(max = 300) String descontoMotivo) {}

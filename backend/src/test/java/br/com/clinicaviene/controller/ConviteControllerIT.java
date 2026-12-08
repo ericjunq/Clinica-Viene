@@ -80,8 +80,7 @@ class ConviteControllerIT {
         String paciente = novoPaciente();
         RequestSpecification recepcao = comoUsuario(Perfil.ADMIN);
 
-        String conviteId = recepcao
-                .contentType(ContentType.JSON)
+        String conviteId = recepcao.contentType(ContentType.JSON)
                 .body(Map.of("modo", "LINK"))
                 .post(convites(paciente))
                 .then()
@@ -99,7 +98,10 @@ class ConviteControllerIT {
                 .body("[0]", not(hasKey("link")))
                 .body("[0]", not(hasKey("tokenHash")));
 
-        comoUsuario(Perfil.ADMIN).post(convites(paciente) + "/" + conviteId + "/cancelar").then().statusCode(204);
+        comoUsuario(Perfil.ADMIN)
+                .post(convites(paciente) + "/" + conviteId + "/cancelar")
+                .then()
+                .statusCode(204);
         comoUsuario(Perfil.ADMIN).get(convites(paciente)).then().body("[0].situacao", equalTo("CANCELADO"));
     }
 
@@ -136,10 +138,14 @@ class ConviteControllerIT {
         return comoUsuario(Perfil.ADMIN)
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "nomeCompleto", "Maria Convite " + UUID.randomUUID(),
-                        "cpf", CpfsFicticios.gerar(),
-                        "dataNascimento", "1990-05-20",
-                        "email", "maria." + UUID.randomUUID() + "@exemplo.com"))
+                        "nomeCompleto",
+                        "Maria Convite " + UUID.randomUUID(),
+                        "cpf",
+                        CpfsFicticios.gerar(),
+                        "dataNascimento",
+                        "1990-05-20",
+                        "email",
+                        "maria." + UUID.randomUUID() + "@exemplo.com"))
                 .post("/api/v1/pacientes")
                 .then()
                 .statusCode(201)
@@ -150,7 +156,11 @@ class ConviteControllerIT {
     private RequestSpecification comoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "cv." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "cv." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

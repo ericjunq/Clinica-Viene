@@ -20,7 +20,12 @@ public record ExcecaoAgendaResponse(
 
     public static ExcecaoAgendaResponse from(ExcecaoAgenda e) {
         return new ExcecaoAgendaResponse(
-                e.getId(), e.getConsultorioId(), e.getTipo(), e.getInicio(), e.getFim(), e.getMotivo(),
+                e.getId(),
+                e.getConsultorioId(),
+                e.getTipo(),
+                e.getInicio(),
+                e.getFim(),
+                e.getMotivo(),
                 e.getCriadoPor().equals(e.getProfissionalId()));
     }
 }

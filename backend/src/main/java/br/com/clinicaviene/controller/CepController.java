@@ -35,6 +35,9 @@ public class CepController {
     }
 
     private ResponseEntity<EnderecoCepResponse> resposta(String cep) {
-        return cepService.consultar(cep).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
+        return cepService
+                .consultar(cep)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 }

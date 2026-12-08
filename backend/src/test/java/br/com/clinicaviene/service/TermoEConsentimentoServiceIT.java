@@ -76,14 +76,22 @@ class TermoEConsentimentoServiceIT {
     void rascunhoEditavelPublicadoImutavelInclusiveNoBanco() {
         TermoVersao rascunho = termoService.criarRascunho(TipoTermo.CONSENTIMENTO_PESQUISA, "Pesquisa", "v1", master);
         assertThat(rascunho.getStatus()).isEqualTo(StatusVersao.RASCUNHO);
-        assertThat(termoService.editar(rascunho.getId(), "Pesquisa", "texto revisado", master).getTexto())
+        assertThat(termoService
+                        .editar(rascunho.getId(), "Pesquisa", "texto revisado", master)
+                        .getTexto())
                 .isEqualTo("texto revisado");
 
         TermoVersao publicado = termoService.publicar(rascunho.getId(), master);
-        assertThat(termoService.vigente(TipoTermo.CONSENTIMENTO_PESQUISA).orElseThrow().getId()).isEqualTo(publicado.getId());
+        assertThat(termoService
+                        .vigente(TipoTermo.CONSENTIMENTO_PESQUISA)
+                        .orElseThrow()
+                        .getId())
+                .isEqualTo(publicado.getId());
 
-        assertThatThrownBy(() -> termoService.editar(publicado.getId(), "x", "y", master)).isInstanceOf(RegraNegocioException.class);
-        assertThatThrownBy(() -> jdbc.update("UPDATE termo_versao SET texto = 'alterado' WHERE id = ?", publicado.getId()))
+        assertThatThrownBy(() -> termoService.editar(publicado.getId(), "x", "y", master))
+                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(
+                        () -> jdbc.update("UPDATE termo_versao SET texto = 'alterado' WHERE id = ?", publicado.getId()))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("publicado não pode ser alterado");
         assertThatThrownBy(() -> jdbc.update("DELETE FROM termo_versao WHERE id = ?", publicado.getId()))
@@ -92,7 +100,8 @@ class TermoEConsentimentoServiceIT {
 
     @Test
     void soOMasterConfiguraTermos() {
-        assertThatThrownBy(() -> termoService.criarRascunho(TipoTermo.CONSENTIMENTO_PESQUISA, "x", "y", usuario(Perfil.ADMIN)))
+        assertThatThrownBy(() ->
+                        termoService.criarRascunho(TipoTermo.CONSENTIMENTO_PESQUISA, "x", "y", usuario(Perfil.ADMIN)))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> termoService.listar(usuario(Perfil.DEV))).isInstanceOf(AccessDeniedException.class);
     }
@@ -107,22 +116,29 @@ class TermoEConsentimentoServiceIT {
     @Test
     void registraAceitesERecusasComEvidenciasEExigeAPolitica() {
         Paciente paciente = paciente();
-        EvidenciaAceiteDto evidencia = new EvidenciaAceiteDto(OrigemAlteracao.PACIENTE_LINK, false, "200.1.2.3", "Firefox/120", null);
+        EvidenciaAceiteDto evidencia =
+                new EvidenciaAceiteDto(OrigemAlteracao.PACIENTE_LINK, false, "200.1.2.3", "Firefox/120", null);
 
         assertThatThrownBy(() -> consentimentoService.registrarDecisoes(
-                        paciente.getId(), List.of(new DecisaoConsentimentoDto(TipoTermo.CONSENTIMENTO_LEMBRETES, true)), evidencia))
+                        paciente.getId(),
+                        List.of(new DecisaoConsentimentoDto(TipoTermo.CONSENTIMENTO_LEMBRETES, true)),
+                        evidencia))
                 .hasMessageContaining("política de privacidade");
 
         consentimentoService.registrarDecisoes(
                 paciente.getId(),
-                List.of(new DecisaoConsentimentoDto(TipoTermo.POLITICA_PRIVACIDADE, true),
+                List.of(
+                        new DecisaoConsentimentoDto(TipoTermo.POLITICA_PRIVACIDADE, true),
                         new DecisaoConsentimentoDto(TipoTermo.CONSENTIMENTO_LEMBRETES, true)),
                 evidencia);
 
-        assertThat(consentimentoService.temConsentimentoAtivo(paciente.getId(), TipoTermo.CONSENTIMENTO_LEMBRETES)).isTrue();
-        assertThat(consentimentoService.temConsentimentoAtivo(paciente.getId(), TipoTermo.CONSENTIMENTO_PROMOCOES)).isFalse();
+        assertThat(consentimentoService.temConsentimentoAtivo(paciente.getId(), TipoTermo.CONSENTIMENTO_LEMBRETES))
+                .isTrue();
+        assertThat(consentimentoService.temConsentimentoAtivo(paciente.getId(), TipoTermo.CONSENTIMENTO_PROMOCOES))
+                .isFalse();
         List<ConsentimentoResponse> situacao = consentimentoService.situacao(paciente.getId(), usuario(Perfil.ADMIN));
-        assertThat(situacao).filteredOn(c -> c.tipo() == TipoTermo.CONSENTIMENTO_PROMOCOES)
+        assertThat(situacao)
+                .filteredOn(c -> c.tipo() == TipoTermo.CONSENTIMENTO_PROMOCOES)
                 .singleElement()
                 .extracting(ConsentimentoResponse::situacao)
                 .isEqualTo(DecisaoTermo.RECUSADO); // oferecido desmarcado: fica a prova
@@ -138,19 +154,24 @@ class TermoEConsentimentoServiceIT {
         Paciente paciente = paciente();
         consentimentoService.registrarDecisoes(
                 paciente.getId(),
-                List.of(new DecisaoConsentimentoDto(TipoTermo.POLITICA_PRIVACIDADE, true),
+                List.of(
+                        new DecisaoConsentimentoDto(TipoTermo.POLITICA_PRIVACIDADE, true),
                         new DecisaoConsentimentoDto(TipoTermo.CONSENTIMENTO_IMAGEM, true)),
                 new EvidenciaAceiteDto(OrigemAlteracao.PACIENTE_QUIOSQUE, false, "10.0.0.1", "Tablet", null));
         UsuarioAutenticado recepcao = usuario(Perfil.ADMIN);
 
-        assertThatThrownBy(() -> consentimentoService.revogar(paciente.getId(), TipoTermo.POLITICA_PRIVACIDADE, null, "1.1.1.1", recepcao))
+        assertThatThrownBy(() -> consentimentoService.revogar(
+                        paciente.getId(), TipoTermo.POLITICA_PRIVACIDADE, null, "1.1.1.1", recepcao))
                 .hasMessageContaining("não se revoga");
-        assertThatThrownBy(() -> consentimentoService.revogar(paciente.getId(), TipoTermo.CONSENTIMENTO_PROMOCOES, null, "1.1.1.1", recepcao))
+        assertThatThrownBy(() -> consentimentoService.revogar(
+                        paciente.getId(), TipoTermo.CONSENTIMENTO_PROMOCOES, null, "1.1.1.1", recepcao))
                 .hasMessageContaining("Não há consentimento ativo");
 
-        consentimentoService.revogar(paciente.getId(), TipoTermo.CONSENTIMENTO_IMAGEM, "Pediu na recepção", "1.1.1.1", recepcao);
+        consentimentoService.revogar(
+                paciente.getId(), TipoTermo.CONSENTIMENTO_IMAGEM, "Pediu na recepção", "1.1.1.1", recepcao);
 
-        assertThat(consentimentoService.temConsentimentoAtivo(paciente.getId(), TipoTermo.CONSENTIMENTO_IMAGEM)).isFalse();
+        assertThat(consentimentoService.temConsentimentoAtivo(paciente.getId(), TipoTermo.CONSENTIMENTO_IMAGEM))
+                .isFalse();
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM audit_log WHERE acao = 'CONSENTIMENTO_REVOGADO' AND entidade_id = ?",
                         Integer.class,
@@ -167,21 +188,34 @@ class TermoEConsentimentoServiceIT {
 
     private Paciente paciente() {
         return pacienteService.preCadastrar(
-                new NovoPacienteRequest("Paciente Termo", CpfsFicticios.gerar(), pacienteService.hoje().minusYears(30),
-                        "t." + UUID.randomUUID() + "@exemplo.com", null, null, null, null, false),
+                new NovoPacienteRequest(
+                        "Paciente Termo",
+                        CpfsFicticios.gerar(),
+                        pacienteService.hoje().minusYears(30),
+                        "t." + UUID.randomUUID() + "@exemplo.com",
+                        null,
+                        null,
+                        null,
+                        null,
+                        false),
                 usuario(Perfil.ADMIN));
     }
 
     private UsuarioAutenticado usuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil, CpfsFicticios.gerar(), "u." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Usuário " + perfil,
+                CpfsFicticios.gerar(),
+                "u." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? br.com.clinicaviene.enums.AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? br.com.clinicaviene.enums.ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,
                 profissional ? "BA" : null,
                 "Senha#Provisoria1");
-        Usuario u = usuarioRepository.saveAndFlush(new Usuario(dados, cpfHasher.calcular(dados.cpf()), "hash", null, Instant.now()));
+        Usuario u = usuarioRepository.saveAndFlush(
+                new Usuario(dados, cpfHasher.calcular(dados.cpf()), "hash", null, Instant.now()));
         return new UsuarioAutenticado(u.getId(), u.getPerfil());
     }
 }

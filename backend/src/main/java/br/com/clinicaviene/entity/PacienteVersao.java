@@ -53,7 +53,12 @@ public class PacienteVersao {
     private Instant criadoEm;
 
     public PacienteVersao(
-            UUID pacienteId, String dadosJson, String camposAlterados, OrigemAlteracao origem, UUID alteradoPor, Instant agora) {
+            UUID pacienteId,
+            String dadosJson,
+            String camposAlterados,
+            OrigemAlteracao origem,
+            UUID alteradoPor,
+            Instant agora) {
         this.id = IdUtils.novoId();
         this.pacienteId = pacienteId;
         this.dados = dadosJson;

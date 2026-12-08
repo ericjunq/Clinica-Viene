@@ -27,8 +27,13 @@ class PagamentoTest {
         Pagamento p = carne("1000", 4, LocalDate.of(2027, 1, 31));
         assertThat(p.isCarne()).isTrue();
         assertThat(p.getSituacao()).isEqualTo(SituacaoPagamento.PENDENTE);
-        assertThat(p.getParcelas()).extracting(Parcela::getVencimento).containsExactly(
-                LocalDate.of(2027, 1, 31), LocalDate.of(2027, 2, 28), LocalDate.of(2027, 3, 31), LocalDate.of(2027, 4, 30));
+        assertThat(p.getParcelas())
+                .extracting(Parcela::getVencimento)
+                .containsExactly(
+                        LocalDate.of(2027, 1, 31),
+                        LocalDate.of(2027, 2, 28),
+                        LocalDate.of(2027, 3, 31),
+                        LocalDate.of(2027, 4, 30));
         assertThat(p.getParcelas()).extracting(Parcela::getValor).containsOnly(d("250.00"));
     }
 
@@ -66,7 +71,8 @@ class PagamentoTest {
     void cartaoNasceQuitadoECancelarViraEstorno() {
         CalculadoraPagamento.Resultado r = CalculadoraPagamento.calcular(
                 d("1000"), new BigDecimal("6.1200"), d("0"), 3, ModoCalculo.GARANTIR_LIQUIDO);
-        Pagamento p = new Pagamento(UUID.randomUUID(), snapshot(FormaPagamento.CREDITO, 3, r, "6.12"), null, USUARIO, AGORA);
+        Pagamento p =
+                new Pagamento(UUID.randomUUID(), snapshot(FormaPagamento.CREDITO, 3, r, "6.12"), null, USUARIO, AGORA);
         assertThat(p.getSituacao()).isEqualTo(SituacaoPagamento.QUITADO);
         assertThat(p.getValorRecebido()).isEqualTo(d("1065.19"));
         assertThat(p.getParcelas()).isEmpty();
@@ -94,10 +100,17 @@ class PagamentoTest {
         return new Pagamento(UUID.randomUUID(), snapshot(FormaPagamento.BOLETO, n, r, "0"), primeiro, USUARIO, AGORA);
     }
 
-    private static Pagamento.Snapshot snapshot(FormaPagamento forma, int n, CalculadoraPagamento.Resultado r, String pct) {
+    private static Pagamento.Snapshot snapshot(
+            FormaPagamento forma, int n, CalculadoraPagamento.Resultado r, String pct) {
         ConfiguracaoTaxa taxa = new ConfiguracaoTaxa(
-                forma, forma == FormaPagamento.CREDITO ? n : 1, new BigDecimal(pct), d("0"), "Teste",
-                LocalDate.of(2027, 1, 1), USUARIO, AGORA);
+                forma,
+                forma == FormaPagamento.CREDITO ? n : 1,
+                new BigDecimal(pct),
+                d("0"),
+                "Teste",
+                LocalDate.of(2027, 1, 1),
+                USUARIO,
+                AGORA);
         return new Pagamento.Snapshot(forma, n, r, taxa, ModoCalculo.GARANTIR_LIQUIDO, BigDecimal.ZERO);
     }
 

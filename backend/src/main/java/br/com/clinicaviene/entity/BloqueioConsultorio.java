@@ -48,7 +48,8 @@ public class BloqueioConsultorio {
     @Column(name = "cancelado_em")
     private Instant canceladoEm;
 
-    public BloqueioConsultorio(UUID consultorioId, Instant inicio, Instant fim, String motivo, UUID criadoPor, Instant agora) {
+    public BloqueioConsultorio(
+            UUID consultorioId, Instant inicio, Instant fim, String motivo, UUID criadoPor, Instant agora) {
         this.id = IdUtils.novoId();
         this.consultorioId = consultorioId;
         this.inicio = inicio;

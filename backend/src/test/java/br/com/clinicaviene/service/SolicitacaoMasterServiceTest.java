@@ -44,7 +44,12 @@ class SolicitacaoMasterServiceTest {
         // ...mas o índice único "um pedido pendente por CPF" recusa a gravação
         when(solicitacoes.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicada"));
         SolicitacaoMasterService servico = new SolicitacaoMasterService(
-                solicitacoes, usuarios, mock(UsuarioService.class), hasher, auditoria, eventos,
+                solicitacoes,
+                usuarios,
+                mock(UsuarioService.class),
+                hasher,
+                auditoria,
+                eventos,
                 Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneOffset.UTC));
         UsuarioAutenticado master = new UsuarioAutenticado(UUID.randomUUID(), Perfil.MASTER);
 

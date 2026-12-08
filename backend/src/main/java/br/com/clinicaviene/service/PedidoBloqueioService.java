@@ -53,7 +53,8 @@ public class PedidoBloqueioService {
     private final Clock clock;
 
     @Transactional
-    public PedidoBloqueioResponse pedir(UUID profissionalId, NovoPedidoBloqueioRequest pedido, UsuarioAutenticado ator) {
+    public PedidoBloqueioResponse pedir(
+            UUID profissionalId, NovoPedidoBloqueioRequest pedido, UsuarioAutenticado ator) {
         if (!AgendaPermissoes.gerenciaAgenda(ator.perfil())) {
             throw new AccessDeniedException("Só a recepção e o MASTER pedem bloqueio de horário");
         }
@@ -72,9 +73,15 @@ public class PedidoBloqueioService {
         disponibilidadeService.exigirSemConsultasNoPeriodo(
                 profissionalId, pedido.consultorioId(), pedido.inicio(), pedido.fim());
         PedidoBloqueio p = pedidoRepository.save(new PedidoBloqueio(
-                profissionalId, pedido.consultorioId(), pedido.inicio(), pedido.fim(), pedido.motivo().trim(), ator.id(),
+                profissionalId,
+                pedido.consultorioId(),
+                pedido.inicio(),
+                pedido.fim(),
+                pedido.motivo().trim(),
+                ator.id(),
                 agora()));
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_CRIADO, ENTIDADE, p.getId()));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_CRIADO, ENTIDADE, p.getId()));
         eventos.publishEvent(new AvisosAgendaService.PedidoBloqueioAlterado(p.getId()));
         return respostas(List.of(p)).getFirst();
     }
@@ -89,10 +96,15 @@ public class PedidoBloqueioService {
         if (!AgendaPermissoes.gerenciaAgenda(ator.perfil()) && !proprio) {
             throw new AccessDeniedException("Sem acesso aos pedidos deste profissional");
         }
-        List<PedidoBloqueio> lista = pedidoRepository.findByProfissionalIdAndSituacaoInAndFimGreaterThanOrderByInicioAsc(
-                profissionalId, EnumSet.allOf(SituacaoPedidoBloqueio.class), agora());
+        List<PedidoBloqueio> lista =
+                pedidoRepository.findByProfissionalIdAndSituacaoInAndFimGreaterThanOrderByInicioAsc(
+                        profissionalId, EnumSet.allOf(SituacaoPedidoBloqueio.class), agora());
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.PEDIDOS_BLOQUEIO_CONSULTADOS, "Profissional", profissionalId.toString(), null));
+                ator.id(),
+                AcaoAuditoria.PEDIDOS_BLOQUEIO_CONSULTADOS,
+                "Profissional",
+                profissionalId.toString(),
+                null));
         return respostas(lista);
     }
 
@@ -108,7 +120,8 @@ public class PedidoBloqueioService {
                 p.getProfissionalId(), p.getConsultorioId(), p.getInicio(), p.getFim(), p.getMotivo(), ator.id());
         p.aprovar(ator.id(), ausencia.getId(), agora());
         pedidoRepository.flush();
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_APROVADO, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_APROVADO, ENTIDADE, id));
         eventos.publishEvent(new AvisosAgendaService.PedidoBloqueioAlterado(id));
         return respostas(List.of(p)).getFirst();
     }
@@ -119,7 +132,8 @@ public class PedidoBloqueioService {
         exigirPendente(p);
         p.recusar(ator.id(), motivo == null || motivo.isBlank() ? null : motivo.trim(), agora());
         pedidoRepository.flush();
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_RECUSADO, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_RECUSADO, ENTIDADE, id));
         eventos.publishEvent(new AvisosAgendaService.PedidoBloqueioAlterado(id));
         return respostas(List.of(p)).getFirst();
     }
@@ -134,7 +148,8 @@ public class PedidoBloqueioService {
         exigirPendente(p);
         p.cancelar(ator.id(), agora());
         pedidoRepository.flush();
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_CANCELADO, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.PEDIDO_BLOQUEIO_CANCELADO, ENTIDADE, id));
         eventos.publishEvent(new AvisosAgendaService.PedidoBloqueioAlterado(id));
         return respostas(List.of(p)).getFirst();
     }
@@ -148,7 +163,8 @@ public class PedidoBloqueioService {
     }
 
     private PedidoBloqueio pedido(UUID id) {
-        return pedidoRepository.findById(id)
+        return pedidoRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido de bloqueio não encontrado."));
     }
 
@@ -168,9 +184,18 @@ public class PedidoBloqueioService {
         Function<UUID, String> nome = u -> u == null ? null : nomes.get(u);
         return lista.stream()
                 .map(p -> new PedidoBloqueioResponse(
-                        p.getId(), p.getProfissionalId(), p.getConsultorioId(), p.getInicio(), p.getFim(), p.getMotivo(),
-                        p.getSituacao(), nome.apply(p.getPedidoPor()), p.getPedidoEm(), nome.apply(p.getRespondidoPor()),
-                        p.getRespondidoEm(), p.getRespostaMotivo()))
+                        p.getId(),
+                        p.getProfissionalId(),
+                        p.getConsultorioId(),
+                        p.getInicio(),
+                        p.getFim(),
+                        p.getMotivo(),
+                        p.getSituacao(),
+                        nome.apply(p.getPedidoPor()),
+                        p.getPedidoEm(),
+                        nome.apply(p.getRespondidoPor()),
+                        p.getRespondidoEm(),
+                        p.getRespostaMotivo()))
                 .toList();
     }
 

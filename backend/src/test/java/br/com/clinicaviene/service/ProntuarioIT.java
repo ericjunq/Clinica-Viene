@@ -41,7 +41,8 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 class ProntuarioIT {
 
-    private static final java.util.concurrent.atomic.AtomicInteger HORAS = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicInteger HORAS =
+            new java.util.concurrent.atomic.AtomicInteger();
     private static final String IP = "203.0.113.40";
     private static final String APARELHO = "Navegador de teste";
 
@@ -88,8 +89,15 @@ class ProntuarioIT {
         paciente = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Paciente Prontuário " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                                LocalDate.of(1990, 5, 20), null, "77999990001", null, null, null, false),
+                                "Paciente Prontuário " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                LocalDate.of(1990, 5, 20),
+                                null,
+                                "77999990001",
+                                null,
+                                null,
+                                null,
+                                false),
                         recepcao)
                 .getId();
     }
@@ -113,10 +121,17 @@ class ProntuarioIT {
         ProntuarioResponse.Registro r = prontuarioService.registrar(
                 paciente,
                 new NovoRegistroAtendimentoRequest(
-                        null, "Dor ao mastigar", "Restauração realizada", "Retorno em 6 meses", null,
-                        List.of(new NovoRegistroAtendimentoRequest.Procedimento(categoria("CLINICA"), "Restauração", "36")),
+                        null,
+                        "Dor ao mastigar",
+                        "Restauração realizada",
+                        "Retorno em 6 meses",
+                        null,
+                        List.of(new NovoRegistroAtendimentoRequest.Procedimento(
+                                categoria("CLINICA"), "Restauração", "36")),
                         null),
-                dentista, IP, APARELHO);
+                dentista,
+                IP,
+                APARELHO);
         assertThat(r.integro()).isTrue();
         assertThat(r.meu()).isTrue();
         assertThat(r.alertaFicha()).isNull(); // não é cirurgia/implante
@@ -131,8 +146,8 @@ class ProntuarioIT {
         assertThat(auditoria("REGISTRO_ATENDIMENTO_CRIADO", r.id())).isEqualTo(1);
 
         // cifrado no banco; somente inclusão
-        String noBanco = jdbc.queryForObject(
-                "SELECT conteudo FROM registro_atendimento WHERE id = ?", String.class, r.id());
+        String noBanco =
+                jdbc.queryForObject("SELECT conteudo FROM registro_atendimento WHERE id = ?", String.class, r.id());
         assertThat(noBanco).doesNotContain("Restauração");
         assertThatThrownBy(() -> jdbc.update("UPDATE registro_atendimento SET ip = 'x' WHERE id = ?", r.id()))
                 .isInstanceOf(DataAccessException.class);
@@ -147,27 +162,40 @@ class ProntuarioIT {
         assertThatThrownBy(() -> prontuarioService.registrar(
                         paciente,
                         new NovoRegistroAtendimentoRequest(null, null, "ok", null, "Psicologia", null, null),
-                        dentista, IP, APARELHO))
+                        dentista,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("Encaminhamento");
         assertThatThrownBy(() -> prontuarioService.registrar(
-                        paciente, new NovoRegistroAtendimentoRequest(null, " ", null, null, null, List.of(), null),
-                        dentista, IP, APARELHO))
+                        paciente,
+                        new NovoRegistroAtendimentoRequest(null, " ", null, null, null, List.of(), null),
+                        dentista,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("Preencha");
         assertThatThrownBy(() -> prontuarioService.registrar(
                         paciente,
                         new NovoRegistroAtendimentoRequest(
-                                null, null, null, null, null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
                                 List.of(new NovoRegistroAtendimentoRequest.Procedimento(UUID.randomUUID(), "x", null)),
                                 null),
-                        dentista, IP, APARELHO))
+                        dentista,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("Categoria");
         assertThatThrownBy(() -> prontuarioService.registrar(
                         paciente,
                         new NovoRegistroAtendimentoRequest(UUID.randomUUID(), null, "ok", null, null, null, null),
-                        dentista, IP, APARELHO))
+                        dentista,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("Consulta");
     }
@@ -175,37 +203,54 @@ class ProntuarioIT {
     @Test
     void cirurgiaComFichaPendentePedeCienciaQueFicaNoRegistro() {
         vinculoService.criarManual(paciente, dentista.id(), "Início", recepcao);
-        List<NovoRegistroAtendimentoRequest.Procedimento> implante =
-                List.of(new NovoRegistroAtendimentoRequest.Procedimento(categoria("IMPLANTE"), "Implante unitário", "46"));
+        List<NovoRegistroAtendimentoRequest.Procedimento> implante = List.of(
+                new NovoRegistroAtendimentoRequest.Procedimento(categoria("IMPLANTE"), "Implante unitário", "46"));
         assertThatThrownBy(() -> prontuarioService.registrar(
-                        paciente, new NovoRegistroAtendimentoRequest(null, null, "ok", null, null, implante, false),
-                        dentista, IP, APARELHO))
+                        paciente,
+                        new NovoRegistroAtendimentoRequest(null, null, "ok", null, null, implante, false),
+                        dentista,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("não tem ficha de saúde")
                 .hasMessageContaining("ciente");
         ProntuarioResponse.Registro r = prontuarioService.registrar(
-                paciente, new NovoRegistroAtendimentoRequest(null, null, "ok", null, null, implante, true),
-                dentista, IP, APARELHO);
+                paciente,
+                new NovoRegistroAtendimentoRequest(null, null, "ok", null, null, implante, true),
+                dentista,
+                IP,
+                APARELHO);
         assertThat(r.alertaFicha()).isEqualTo(AlertaFicha.SEM_FICHA);
     }
 
     @Test
     void adendoSoDoAutorEOutraAreaVeSoQueHouveAtendimento() {
         vinculoService.criarManual(paciente, dentista.id(), "Início", recepcao);
-        ProntuarioResponse.Registro r = prontuarioService.registrar(paciente, evolucao("Profilaxia"), dentista, IP, APARELHO);
+        ProntuarioResponse.Registro r =
+                prontuarioService.registrar(paciente, evolucao("Profilaxia"), dentista, IP, APARELHO);
 
         UsuarioAutenticado colega = usuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA);
         vinculoService.criarManual(paciente, colega.id(), "Segunda opinião", recepcao);
         assertThatThrownBy(() -> prontuarioService.adicionarAdendo(r.id(), "Correção", colega, IP, APARELHO))
                 .isInstanceOf(AccessDeniedException.class);
         // colega da mesma área lê o conteúdo
-        assertThat(prontuarioService.ler(paciente, colega).registros().getFirst().conteudo().evolucao())
+        assertThat(prontuarioService
+                        .ler(paciente, colega)
+                        .registros()
+                        .getFirst()
+                        .conteudo()
+                        .evolucao())
                 .isEqualTo("Profilaxia");
 
-        ProntuarioResponse.Adendo a = prontuarioService.adicionarAdendo(r.id(), "  Faltou: flúor tópico.  ", dentista, IP, APARELHO);
+        ProntuarioResponse.Adendo a =
+                prontuarioService.adicionarAdendo(r.id(), "  Faltou: flúor tópico.  ", dentista, IP, APARELHO);
         assertThat(a.texto()).isEqualTo("Faltou: flúor tópico.");
         assertThat(a.integro()).isTrue();
-        assertThat(prontuarioService.ler(paciente, dentista).registros().getFirst().adendos())
+        assertThat(prontuarioService
+                        .ler(paciente, dentista)
+                        .registros()
+                        .getFirst()
+                        .adendos())
                 .singleElement()
                 .satisfies(x -> assertThat(x.texto()).isEqualTo("Faltou: flúor tópico."));
         assertThat(auditoria("ADENDO_REGISTRO_CRIADO", r.id())).isEqualTo(1);
@@ -213,14 +258,17 @@ class ProntuarioIT {
         // fonoaudióloga vinculada: vê que houve atendimento da odontologia, sem o conteúdo
         UsuarioAutenticado fono = usuario(Perfil.PROFISSIONAL, AreaAtuacao.FONOAUDIOLOGIA);
         vinculoService.criarManual(paciente, fono.id(), "Avaliação", recepcao);
-        ProntuarioResponse.Registro visto = prontuarioService.ler(paciente, fono).registros().getFirst();
+        ProntuarioResponse.Registro visto =
+                prontuarioService.ler(paciente, fono).registros().getFirst();
         assertThat(visto.restrito()).isTrue();
         assertThat(visto.conteudo()).isNull();
         assertThat(visto.adendos()).isEmpty();
         assertThat(visto.area()).isEqualTo(AreaAtuacao.ODONTOLOGIA);
         // área não configurada: vale o padrão (só evolução)
         assertThat(prontuarioService.ler(paciente, fono).configuracao().campos())
-                .isIn(CamposProntuario.PADRAO, configuracaoService.vigente(AreaAtuacao.FONOAUDIOLOGIA).campos());
+                .isIn(
+                        CamposProntuario.PADRAO,
+                        configuracaoService.vigente(AreaAtuacao.FONOAUDIOLOGIA).campos());
     }
 
     @Test
@@ -231,27 +279,39 @@ class ProntuarioIT {
         UUID atendida = agendamento("PACIENTE_CHEGOU", chegada);
 
         assertThatThrownBy(() -> prontuarioService.registrar(
-                        paciente, new NovoRegistroAtendimentoRequest(marcada, null, "ok", null, null, null, null),
-                        dentista, IP, APARELHO))
+                        paciente,
+                        new NovoRegistroAtendimentoRequest(marcada, null, "ok", null, null, null, null),
+                        dentista,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("chegada");
         // consulta de outro profissional não serve
         UsuarioAutenticado colega = usuario(Perfil.PROFISSIONAL, AreaAtuacao.ODONTOLOGIA);
         vinculoService.criarManual(paciente, colega.id(), "Início", recepcao);
         assertThatThrownBy(() -> prontuarioService.registrar(
-                        paciente, new NovoRegistroAtendimentoRequest(atendida, null, "ok", null, null, null, null),
-                        colega, IP, APARELHO))
+                        paciente,
+                        new NovoRegistroAtendimentoRequest(atendida, null, "ok", null, null, null, null),
+                        colega,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("Consulta não encontrada");
 
         ProntuarioResponse.Registro r = prontuarioService.registrar(
-                paciente, new NovoRegistroAtendimentoRequest(atendida, null, "ok", null, null, null, null),
-                dentista, IP, APARELHO);
+                paciente,
+                new NovoRegistroAtendimentoRequest(atendida, null, "ok", null, null, null, null),
+                dentista,
+                IP,
+                APARELHO);
         assertThat(r.atendidoEm()).isEqualTo(chegada);
         assertThat(r.agendamentoId()).isEqualTo(atendida);
         assertThatThrownBy(() -> prontuarioService.registrar(
-                        paciente, new NovoRegistroAtendimentoRequest(atendida, null, "de novo", null, null, null, null),
-                        dentista, IP, APARELHO))
+                        paciente,
+                        new NovoRegistroAtendimentoRequest(atendida, null, "de novo", null, null, null, null),
+                        dentista,
+                        IP,
+                        APARELHO))
                 .isInstanceOf(ConflitoException.class)
                 .hasMessageContaining("adendo");
     }
@@ -267,15 +327,22 @@ class ProntuarioIT {
         UUID consultorio = UUID.randomUUID();
         jdbc.update(
                 "INSERT INTO consultorio (id, nome, ativo, criado_em, atualizado_em) VALUES (?, ?, true, now(), now())",
-                consultorio, "Sala " + consultorio);
+                consultorio,
+                "Sala " + consultorio);
         UUID id = UUID.randomUUID();
         Instant inicio = Instant.parse("2026-11-10T12:00:00Z").plusSeconds(3600L * HORAS.getAndIncrement());
         jdbc.update(
                 "INSERT INTO agendamento (id, paciente_id, profissional_id, consultorio_id, inicio, fim, status, chegada_em,"
                         + " criado_por, criado_em, atualizado_em, versao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now(), 0)",
-                id, paciente, dentista.id(), consultorio, java.sql.Timestamp.from(inicio),
-                java.sql.Timestamp.from(inicio.plusSeconds(1800)), status,
-                chegada == null ? null : java.sql.Timestamp.from(chegada), recepcao.id());
+                id,
+                paciente,
+                dentista.id(),
+                consultorio,
+                java.sql.Timestamp.from(inicio),
+                java.sql.Timestamp.from(inicio.plusSeconds(1800)),
+                status,
+                chegada == null ? null : java.sql.Timestamp.from(chegada),
+                recepcao.id());
         return id;
     }
 
@@ -289,7 +356,9 @@ class ProntuarioIT {
 
     private int auditoria(String acao, UUID entidadeId) {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?", Integer.class, acao,
+                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?",
+                Integer.class,
+                acao,
                 entidadeId.toString());
         return total == null ? 0 : total;
     }
@@ -297,8 +366,11 @@ class ProntuarioIT {
     private UsuarioAutenticado usuario(Perfil perfil, AreaAtuacao area) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil + " " + UUID.randomUUID(), CpfsFicticios.gerar(),
-                "pr." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Usuário " + perfil + " " + UUID.randomUUID(),
+                CpfsFicticios.gerar(),
+                "pr." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? area : null,
                 prof ? ConselhoProfissional.OUTRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

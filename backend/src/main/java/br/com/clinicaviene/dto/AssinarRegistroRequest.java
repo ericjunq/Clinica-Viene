@@ -8,4 +8,6 @@ import jakarta.validation.constraints.NotNull;
  *
  * @param declaracao o signatário confirma a declaração mostrada na tela (obrigatório)
  */
-public record AssinarRegistroRequest(@NotNull @Valid AssinaturaRequest assinatura, @NotNull Boolean declaracao) {}
+public record AssinarRegistroRequest(
+        @NotNull @Valid AssinaturaRequest assinatura,
+        @NotNull Boolean declaracao) {}

@@ -56,7 +56,8 @@ public class VinculoService {
 
     private static final String ENTIDADE = "Vinculo";
     static final String MOTIVO_CHECKIN = "Chegada do paciente à consulta (check-in).";
-    static final String MOTIVO_INATIVIDADE = "Encerrado automaticamente: sem atendimento no período e sem consulta marcada.";
+    static final String MOTIVO_INATIVIDADE =
+            "Encerrado automaticamente: sem atendimento no período e sem consulta marcada.";
 
     private final VinculoProfissionalPacienteRepository vinculoRepository;
     private final AgendamentoRepository agendamentoRepository;
@@ -102,9 +103,10 @@ public class VinculoService {
             throw new AccessDeniedException("Sem acesso aos vínculos do paciente");
         }
         exigirPaciente(pacienteId);
-        List<VinculoProfissionalPaciente> lista = vinculoRepository.findByPacienteIdOrderByInicioDesc(pacienteId).stream()
-                .filter(v -> gestao || v.getProfissionalId().equals(ator.id()))
-                .toList();
+        List<VinculoProfissionalPaciente> lista =
+                vinculoRepository.findByPacienteIdOrderByInicioDesc(pacienteId).stream()
+                        .filter(v -> gestao || v.getProfissionalId().equals(ator.id()))
+                        .toList();
         auditoriaService.registrar(
                 RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.VINCULOS_CONSULTADOS, "Paciente", pacienteId));
         return respostas(lista);
@@ -116,7 +118,8 @@ public class VinculoService {
         exigirPaciente(pacienteId);
         disponibilidadeService.profissional(profissionalId);
         exigirSemAtivo(pacienteId, profissionalId);
-        return respostas(List.of(criar(pacienteId, profissionalId, OrigemVinculo.MANUAL, motivo.trim(), null, ator.id())))
+        return respostas(List.of(
+                        criar(pacienteId, profissionalId, OrigemVinculo.MANUAL, motivo.trim(), null, ator.id())))
                 .getFirst();
     }
 
@@ -127,7 +130,11 @@ public class VinculoService {
         v.encerrar(ator.id(), motivo.trim(), agora());
         vinculoRepository.flush();
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.VINCULO_ENCERRADO, ENTIDADE, id.toString(), "profissional " + v.getProfissionalId()));
+                ator.id(),
+                AcaoAuditoria.VINCULO_ENCERRADO,
+                ENTIDADE,
+                id.toString(),
+                "profissional " + v.getProfissionalId()));
         return respostas(List.of(v)).getFirst();
     }
 
@@ -148,7 +155,12 @@ public class VinculoService {
         anterior.encerrar(ator.id(), "Transferido: " + texto, agora());
         vinculoRepository.flush();
         VinculoProfissionalPaciente novo = criar(
-                anterior.getPacienteId(), novoProfissionalId, OrigemVinculo.TRANSFERENCIA, texto, anterior.getId(), ator.id());
+                anterior.getPacienteId(),
+                novoProfissionalId,
+                OrigemVinculo.TRANSFERENCIA,
+                texto,
+                anterior.getId(),
+                ator.id());
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(), AcaoAuditoria.VINCULO_TRANSFERIDO, ENTIDADE, id.toString(), "novo vínculo " + novo.getId()));
         return respostas(List.of(novo)).getFirst();
@@ -170,7 +182,9 @@ public class VinculoService {
      */
     @Transactional
     public int encerrarInativos(Instant agora) {
-        Instant limite = ZonedDateTime.ofInstant(agora, clock.getZone()).minus(prontuario.inatividadeVinculo()).toInstant();
+        Instant limite = ZonedDateTime.ofInstant(agora, clock.getZone())
+                .minus(prontuario.inatividadeVinculo())
+                .toInstant();
         int encerrados = 0;
         for (VinculoProfissionalPaciente v : vinculoRepository.ativosIniciadosAntesDe(limite)) {
             Instant referencia = agendamentoRepository
@@ -178,10 +192,15 @@ public class VinculoService {
                     .filter(ultimo -> ultimo.isAfter(v.getInicio()))
                     .orElse(v.getInicio());
             if (referencia.isBefore(limite)
-                    && !agendamentoRepository.temConsultaFuturaEmAberto(v.getPacienteId(), v.getProfissionalId(), agora)) {
+                    && !agendamentoRepository.temConsultaFuturaEmAberto(
+                            v.getPacienteId(), v.getProfissionalId(), agora)) {
                 v.encerrar(null, MOTIVO_INATIVIDADE, agora);
                 auditoriaService.registrar(new RegistroAuditoria(
-                        null, AcaoAuditoria.VINCULO_ENCERRADO, ENTIDADE, v.getId().toString(), "inatividade"));
+                        null,
+                        AcaoAuditoria.VINCULO_ENCERRADO,
+                        ENTIDADE,
+                        v.getId().toString(),
+                        "inatividade"));
                 encerrados++;
             }
         }
@@ -194,7 +213,11 @@ public class VinculoService {
         VinculoProfissionalPaciente v = vinculoRepository.saveAndFlush(
                 new VinculoProfissionalPaciente(pacienteId, profissionalId, origem, motivo, anterior, autor, agora()));
         auditoriaService.registrar(new RegistroAuditoria(
-                autor, AcaoAuditoria.VINCULO_CRIADO, ENTIDADE, v.getId().toString(), origem + " profissional " + profissionalId));
+                autor,
+                AcaoAuditoria.VINCULO_CRIADO,
+                ENTIDADE,
+                v.getId().toString(),
+                origem + " profissional " + profissionalId));
         return v;
     }
 
@@ -211,7 +234,9 @@ public class VinculoService {
     }
 
     private VinculoProfissionalPaciente vinculo(UUID id) {
-        return vinculoRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Vínculo não encontrado."));
+        return vinculoRepository
+                .findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Vínculo não encontrado."));
     }
 
     private static void exigirGestao(UsuarioAutenticado ator) {
@@ -227,15 +252,26 @@ public class VinculoService {
                 .collect(Collectors.toSet());
         Map<UUID, Usuario> usuarios = usuarioRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Usuario::getId, Function.identity()));
-        Function<UUID, String> nome = u -> u == null || !usuarios.containsKey(u) ? null : usuarios.get(u).getNomeCompleto();
+        Function<UUID, String> nome = u ->
+                u == null || !usuarios.containsKey(u) ? null : usuarios.get(u).getNomeCompleto();
         return lista.stream()
                 .map(v -> {
                     Usuario prof = usuarios.get(v.getProfissionalId());
                     return new VinculoResponse(
-                            v.getId(), v.getPacienteId(), v.getProfissionalId(), nome.apply(v.getProfissionalId()),
-                            prof == null ? null : prof.getAreaAtuacao(), v.getOrigem(), v.getInicio(),
-                            nome.apply(v.getCriadoPor()), v.getMotivo(), v.getVinculoAnteriorId(), v.getFim(),
-                            nome.apply(v.getEncerradoPor()), v.getMotivoEncerramento(), v.ativo());
+                            v.getId(),
+                            v.getPacienteId(),
+                            v.getProfissionalId(),
+                            nome.apply(v.getProfissionalId()),
+                            prof == null ? null : prof.getAreaAtuacao(),
+                            v.getOrigem(),
+                            v.getInicio(),
+                            nome.apply(v.getCriadoPor()),
+                            v.getMotivo(),
+                            v.getVinculoAnteriorId(),
+                            v.getFim(),
+                            nome.apply(v.getEncerradoPor()),
+                            v.getMotivoEncerramento(),
+                            v.ativo());
                 })
                 .toList();
     }

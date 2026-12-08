@@ -36,14 +36,16 @@ public class CadastroPublicoController {
     private final CadastroPublicoService cadastroPublicoService;
 
     @GetMapping
-    public ConviteAbertoResponse abrir(@RequestHeader(name = CONVITE, required = false) String convite, HttpServletRequest http) {
+    public ConviteAbertoResponse abrir(
+            @RequestHeader(name = CONVITE, required = false) String convite, HttpServletRequest http) {
         return cadastroPublicoService.abrir(convite, http.getRemoteAddr());
     }
 
     @PostMapping("/codigo")
     public CodigoCadastroEnviadoResponse enviarCodigo(
             @RequestHeader(name = CONVITE, required = false) String convite, HttpServletRequest http) {
-        return cadastroPublicoService.enviarCodigo(convite, http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
+        return cadastroPublicoService.enviarCodigo(
+                convite, http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
     }
 
     @PostMapping("/codigo/confirmar")
@@ -58,7 +60,8 @@ public class CadastroPublicoController {
     @PostMapping("/quiosque")
     public SessaoCadastroResponse iniciarQuiosque(
             @RequestHeader(name = CONVITE, required = false) String convite, HttpServletRequest http) {
-        return cadastroPublicoService.iniciarQuiosque(convite, http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
+        return cadastroPublicoService.iniciarQuiosque(
+                convite, http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
     }
 
     @GetMapping("/formulario")

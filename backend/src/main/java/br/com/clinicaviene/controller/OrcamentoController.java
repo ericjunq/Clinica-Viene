@@ -55,7 +55,8 @@ public class OrcamentoController {
     }
 
     @PutMapping("/orcamentos/{id}/observacao")
-    public OrcamentoResponse alterarObservacao(@PathVariable UUID id, @Valid @RequestBody ObservacaoOrcamentoRequest request) {
+    public OrcamentoResponse alterarObservacao(
+            @PathVariable UUID id, @Valid @RequestBody ObservacaoOrcamentoRequest request) {
         return orcamentoService.alterarObservacao(id, request.observacao(), usuarioAutenticadoProvider.obter());
     }
 
@@ -79,14 +80,18 @@ public class OrcamentoController {
 
     @PostMapping("/orcamentos/{id}/itens/{itemId}/desconto/aprovar")
     public OrcamentoResponse aprovarDesconto(
-            @PathVariable UUID id, @PathVariable UUID itemId, @Valid @RequestBody(required = false) DecisaoDescontoRequest request) {
+            @PathVariable UUID id,
+            @PathVariable UUID itemId,
+            @Valid @RequestBody(required = false) DecisaoDescontoRequest request) {
         return orcamentoService.decidirDesconto(
                 id, itemId, true, request == null ? null : request.resposta(), usuarioAutenticadoProvider.obter());
     }
 
     @PostMapping("/orcamentos/{id}/itens/{itemId}/desconto/recusar")
     public OrcamentoResponse recusarDesconto(
-            @PathVariable UUID id, @PathVariable UUID itemId, @Valid @RequestBody(required = false) DecisaoDescontoRequest request) {
+            @PathVariable UUID id,
+            @PathVariable UUID itemId,
+            @Valid @RequestBody(required = false) DecisaoDescontoRequest request) {
         return orcamentoService.decidirDesconto(
                 id, itemId, false, request == null ? null : request.resposta(), usuarioAutenticadoProvider.obter());
     }

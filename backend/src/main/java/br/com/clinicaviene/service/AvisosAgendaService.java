@@ -69,18 +69,26 @@ public class AvisosAgendaService {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void horarioBloqueado(HorarioBloqueado evento) {
-        excecaoRepository.findById(evento.excecaoId()).ifPresent(e -> avisar(
-                e.getProfissionalId(), AvisoAgendaDto.HORARIO_BLOQUEADO, e.getId(),
-                nome(e.getCriadoPor()) + " bloqueou seu horário de " + periodo(e.getInicio(), e.getFim())
-                        + consultorio(e.getConsultorioId()) + ". Motivo: " + e.getMotivo()));
+        excecaoRepository
+                .findById(evento.excecaoId())
+                .ifPresent(e -> avisar(
+                        e.getProfissionalId(),
+                        AvisoAgendaDto.HORARIO_BLOQUEADO,
+                        e.getId(),
+                        nome(e.getCriadoPor()) + " bloqueou seu horário de " + periodo(e.getInicio(), e.getFim())
+                                + consultorio(e.getConsultorioId()) + ". Motivo: " + e.getMotivo()));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void bloqueioDesfeito(BloqueioDesfeito evento) {
-        excecaoRepository.findById(evento.excecaoId()).ifPresent(e -> avisar(
-                e.getProfissionalId(), AvisoAgendaDto.BLOQUEIO_DESFEITO, e.getId(),
-                nome(e.getCanceladaPor()) + " desfez o bloqueio do seu horário de " + periodo(e.getInicio(), e.getFim())
-                        + consultorio(e.getConsultorioId()) + "."));
+        excecaoRepository
+                .findById(evento.excecaoId())
+                .ifPresent(e -> avisar(
+                        e.getProfissionalId(),
+                        AvisoAgendaDto.BLOQUEIO_DESFEITO,
+                        e.getId(),
+                        nome(e.getCanceladaPor()) + " desfez o bloqueio do seu horário de "
+                                + periodo(e.getInicio(), e.getFim()) + consultorio(e.getConsultorioId()) + "."));
     }
 
     /** Pedido novo ou cancelado → avisa o profissional; respondido → avisa quem pediu. */
@@ -89,36 +97,53 @@ public class AvisosAgendaService {
         pedidoRepository.findById(evento.pedidoId()).ifPresent(p -> {
             String quando = periodo(p.getInicio(), p.getFim()) + consultorio(p.getConsultorioId());
             switch (p.getSituacao()) {
-                case PENDENTE -> avisar(
-                        p.getProfissionalId(), AvisoAgendaDto.PEDIDO_BLOQUEIO, p.getId(),
-                        nome(p.getPedidoPor()) + " pediu para bloquear seu horário de " + quando + ". Motivo: "
-                                + p.getMotivo() + ". Aprove ou recuse em Meus horários.");
-                case CANCELADO -> avisar(
-                        p.getProfissionalId(), AvisoAgendaDto.PEDIDO_BLOQUEIO_CANCELADO, p.getId(),
-                        "O pedido de bloqueio do seu horário de " + quando + " foi cancelado.");
-                case APROVADO, RECUSADO -> avisar(
-                        p.getPedidoPor(), AvisoAgendaDto.PEDIDO_BLOQUEIO_RESPONDIDO, p.getId(),
-                        nome(p.getProfissionalId()) + (p.getSituacao() == SituacaoPedidoBloqueio.APROVADO
-                                        ? " aprovou"
-                                        : " recusou")
-                                + " o bloqueio de " + quando
-                                + (p.getRespostaMotivo() == null ? "." : ". Motivo: " + p.getRespostaMotivo()));
+                case PENDENTE ->
+                    avisar(
+                            p.getProfissionalId(),
+                            AvisoAgendaDto.PEDIDO_BLOQUEIO,
+                            p.getId(),
+                            nome(p.getPedidoPor()) + " pediu para bloquear seu horário de " + quando + ". Motivo: "
+                                    + p.getMotivo() + ". Aprove ou recuse em Meus horários.");
+                case CANCELADO ->
+                    avisar(
+                            p.getProfissionalId(),
+                            AvisoAgendaDto.PEDIDO_BLOQUEIO_CANCELADO,
+                            p.getId(),
+                            "O pedido de bloqueio do seu horário de " + quando + " foi cancelado.");
+                case APROVADO, RECUSADO ->
+                    avisar(
+                            p.getPedidoPor(),
+                            AvisoAgendaDto.PEDIDO_BLOQUEIO_RESPONDIDO,
+                            p.getId(),
+                            nome(p.getProfissionalId())
+                                    + (p.getSituacao() == SituacaoPedidoBloqueio.APROVADO ? " aprovou" : " recusou")
+                                    + " o bloqueio de " + quando
+                                    + (p.getRespostaMotivo() == null ? "." : ". Motivo: " + p.getRespostaMotivo()));
             }
         });
     }
 
     private void avisar(UUID usuarioId, String tipo, UUID referencia, String texto) {
-        mensagens.convertAndSendToUser(usuarioId.toString(), "/queue/avisos", new AvisoAgendaDto(tipo, referencia, texto));
+        mensagens.convertAndSendToUser(
+                usuarioId.toString(), "/queue/avisos", new AvisoAgendaDto(tipo, referencia, texto));
     }
 
     private String nome(UUID usuarioId) {
-        return usuarioId == null ? "Alguém" : usuarioRepository.findById(usuarioId).map(u -> u.getNomeCompleto()).orElse("Alguém");
+        return usuarioId == null
+                ? "Alguém"
+                : usuarioRepository
+                        .findById(usuarioId)
+                        .map(u -> u.getNomeCompleto())
+                        .orElse("Alguém");
     }
 
     private String consultorio(UUID consultorioId) {
         return consultorioId == null
                 ? ""
-                : consultorioRepository.findById(consultorioId).map(c -> " (" + c.getNome() + ")").orElse("");
+                : consultorioRepository
+                        .findById(consultorioId)
+                        .map(c -> " (" + c.getNome() + ")")
+                        .orElse("");
     }
 
     /** "02/12 09:00–12:00" no mesmo dia; "02/12 09:00 a 04/12 18:00" em dias diferentes (hora da clínica). */
@@ -131,12 +156,23 @@ public class AvisosAgendaService {
     }
 
     private void avisarProfissional(Agendamento a) {
-        String paciente = pacienteRepository.findById(a.getPacienteId()).map(p -> p.getNomeCompleto()).orElse("");
-        String consultorio = consultorioRepository.findById(a.getConsultorioId()).map(c -> c.getNome()).orElse("");
+        String paciente = pacienteRepository
+                .findById(a.getPacienteId())
+                .map(p -> p.getNomeCompleto())
+                .orElse("");
+        String consultorio = consultorioRepository
+                .findById(a.getConsultorioId())
+                .map(c -> c.getNome())
+                .orElse("");
         mensagens.convertAndSendToUser(
                 a.getProfissionalId().toString(),
                 "/queue/avisos",
                 new AvisoChegadaDto(
-                        AvisoChegadaDto.PACIENTE_CHEGOU, a.getId(), paciente, consultorio, a.getInicio(), a.getChegadaEm()));
+                        AvisoChegadaDto.PACIENTE_CHEGOU,
+                        a.getId(),
+                        paciente,
+                        consultorio,
+                        a.getInicio(),
+                        a.getChegadaEm()));
     }
 }

@@ -56,14 +56,21 @@ public class UsuarioServiceIT {
     void criaProfissionalComCpfCifradoHashESenhaArgon2() {
         UsuarioAutenticado master = existente(Perfil.MASTER);
         String cpf = CpfsFicticios.gerar();
-        String cpfFormatado = cpf.substring(0, 3) + "." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-"
-                + cpf.substring(9);
+        String cpfFormatado =
+                cpf.substring(0, 3) + "." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-" + cpf.substring(9);
 
         String sufixo = UUID.randomUUID().toString();
         Usuario criado = servico.criar(
                 new NovoUsuarioDto(
-                        "  Ana   Psicóloga ", cpfFormatado, " Ana." + sufixo + "@Exemplo.com ", null,
-                        Perfil.PROFISSIONAL, AreaAtuacao.PSICOLOGIA, ConselhoProfissional.CRP, numeroUnico(), "ba",
+                        "  Ana   Psicóloga ",
+                        cpfFormatado,
+                        " Ana." + sufixo + "@Exemplo.com ",
+                        null,
+                        Perfil.PROFISSIONAL,
+                        AreaAtuacao.PSICOLOGIA,
+                        ConselhoProfissional.CRP,
+                        numeroUnico(),
+                        "ba",
                         SENHA),
                 master);
 
@@ -77,7 +84,11 @@ public class UsuarioServiceIT {
         assertThat(linha.get("status")).isEqualTo("ATIVO");
         assertThat(linha.get("trocar_senha")).isEqualTo(true);
         assertThat(linha.get("criado_por")).isEqualTo(master.id());
-        assertThat(repositorio.findByCpfHash(hashCpf.calcular(cpf)).orElseThrow().getCpf()).isEqualTo(cpf);
+        assertThat(repositorio
+                        .findByCpfHash(hashCpf.calcular(cpf))
+                        .orElseThrow()
+                        .getCpf())
+                .isEqualTo(cpf);
         assertThat(contarAuditoria("USUARIO_CRIADO", criado.getId())).isEqualTo(1);
     }
 
@@ -120,7 +131,8 @@ public class UsuarioServiceIT {
                 .hasMessage("CPF inválido.");
         assertThatThrownBy(() -> servico.criar(com(dados(Perfil.ADMIN), "cpf", base.cpf()), master))
                 .hasMessage("Já existe um usuário com este CPF.");
-        assertThatThrownBy(() -> servico.criar(com(dados(Perfil.ADMIN), "email", base.email().toUpperCase()), master))
+        assertThatThrownBy(() -> servico.criar(
+                        com(dados(Perfil.ADMIN), "email", base.email().toUpperCase()), master))
                 .hasMessage("Já existe um usuário com este e-mail.");
         assertThatThrownBy(() -> servico.criar(com(dados(Perfil.ADMIN), "senha", "fraca"), master))
                 .isInstanceOf(RegraNegocioException.class)
@@ -131,16 +143,41 @@ public class UsuarioServiceIT {
     void registroProfissionalObrigatorioSoParaProfissional() {
         UsuarioAutenticado master = existente(Perfil.MASTER);
         NovoUsuarioDto profissionalSemRegistro = new NovoUsuarioDto(
-                "Pro Sem Registro", CpfsFicticios.gerar(), emailUnico(), null, Perfil.PROFISSIONAL, null, null, null,
-                null, SENHA);
+                "Pro Sem Registro",
+                CpfsFicticios.gerar(),
+                emailUnico(),
+                null,
+                Perfil.PROFISSIONAL,
+                null,
+                null,
+                null,
+                null,
+                SENHA);
         NovoUsuarioDto adminComRegistro = new NovoUsuarioDto(
-                "Admin Com Registro", CpfsFicticios.gerar(), emailUnico(), null, Perfil.ADMIN,
-                AreaAtuacao.ODONTOLOGIA, ConselhoProfissional.CRO, numeroUnico(), "BA", SENHA);
+                "Admin Com Registro",
+                CpfsFicticios.gerar(),
+                emailUnico(),
+                null,
+                Perfil.ADMIN,
+                AreaAtuacao.ODONTOLOGIA,
+                ConselhoProfissional.CRO,
+                numeroUnico(),
+                "BA",
+                SENHA);
         NovoUsuarioDto ufInvalida = new NovoUsuarioDto(
-                "Pro UF Errada", CpfsFicticios.gerar(), emailUnico(), null, Perfil.PROFISSIONAL,
-                AreaAtuacao.ODONTOLOGIA, ConselhoProfissional.CRO, numeroUnico(), "XX", SENHA);
+                "Pro UF Errada",
+                CpfsFicticios.gerar(),
+                emailUnico(),
+                null,
+                Perfil.PROFISSIONAL,
+                AreaAtuacao.ODONTOLOGIA,
+                ConselhoProfissional.CRO,
+                numeroUnico(),
+                "XX",
+                SENHA);
 
-        assertThatThrownBy(() -> servico.criar(profissionalSemRegistro, master)).isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> servico.criar(profissionalSemRegistro, master))
+                .isInstanceOf(RegraNegocioException.class);
         assertThatThrownBy(() -> servico.criar(adminComRegistro, master)).isInstanceOf(RegraNegocioException.class);
         assertThatThrownBy(() -> servico.criar(ufInvalida, master)).hasMessage("UF do registro profissional inválida.");
     }
@@ -227,14 +264,19 @@ public class UsuarioServiceIT {
         String numero = numeroUnico();
 
         Usuario editado = servico.atualizarDados(
-                profissional.id(), "  Nome   Novo ", " Novo." + numero + "@Exemplo.com", "71999990000",
-                new RegistroProfissionalDto(AreaAtuacao.PSICOLOGIA, ConselhoProfissional.CRP, numero, "ba"), master);
+                profissional.id(),
+                "  Nome   Novo ",
+                " Novo." + numero + "@Exemplo.com",
+                "71999990000",
+                new RegistroProfissionalDto(AreaAtuacao.PSICOLOGIA, ConselhoProfissional.CRP, numero, "ba"),
+                master);
 
         assertThat(editado.getNomeCompleto()).isEqualTo("Nome Novo");
         assertThat(editado.getEmail()).isEqualTo("novo." + numero + "@exemplo.com");
         assertThat(editado.getConselho()).isEqualTo(ConselhoProfissional.CRP);
         assertThat(editado.getUfRegistro()).isEqualTo("BA");
-        assertThat(repositorio.findById(profissional.id()).orElseThrow().getCpf()).isEqualTo(cpfAntes);
+        assertThat(repositorio.findById(profissional.id()).orElseThrow().getCpf())
+                .isEqualTo(cpfAntes);
         assertThat(contarAuditoria("USUARIO_ALTERADO", profissional.id())).isEqualTo(1);
 
         // DEV não edita MASTER; MASTER não enxerga DEV; o gestor edita os próprios dados
@@ -247,8 +289,12 @@ public class UsuarioServiceIT {
                 .isEqualTo("Dona");
         // registro só para PROFISSIONAL; e-mail não pode repetir
         assertThatThrownBy(() -> servico.atualizarDados(
-                        master.id(), "Dona", emailUnico(), null,
-                        new RegistroProfissionalDto(AreaAtuacao.ODONTOLOGIA, ConselhoProfissional.CRO, "1", "BA"), master))
+                        master.id(),
+                        "Dona",
+                        emailUnico(),
+                        null,
+                        new RegistroProfissionalDto(AreaAtuacao.ODONTOLOGIA, ConselhoProfissional.CRO, "1", "BA"),
+                        master))
                 .isInstanceOf(RegraNegocioException.class);
         String emailDoDev = repositorio.findById(dev.id()).orElseThrow().getEmail();
         assertThatThrownBy(() -> servico.atualizarDados(master.id(), "Dona", emailDoDev, null, semRegistro(), master))
@@ -262,8 +308,10 @@ public class UsuarioServiceIT {
         String numero = numeroUnico();
 
         Usuario promovido = servico.alterarPerfil(
-                admin.id(), Perfil.PROFISSIONAL,
-                new RegistroProfissionalDto(AreaAtuacao.NUTRICAO, ConselhoProfissional.CRN, numero, "BA"), master);
+                admin.id(),
+                Perfil.PROFISSIONAL,
+                new RegistroProfissionalDto(AreaAtuacao.NUTRICAO, ConselhoProfissional.CRN, numero, "BA"),
+                master);
         assertThat(promovido.getPerfil()).isEqualTo(Perfil.PROFISSIONAL);
         assertThat(promovido.getConselho()).isEqualTo(ConselhoProfissional.CRN);
         assertThat(contarAuditoria("USUARIO_PERFIL_ALTERADO", admin.id())).isEqualTo(1);
@@ -293,7 +341,8 @@ public class UsuarioServiceIT {
                 .isInstanceOf(RegraNegocioException.class); // PROFISSIONAL sem registro
         assertThatThrownBy(() -> servico.alterarPerfil(admin.id(), Perfil.MASTER, null, existente(Perfil.ADMIN)))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThat(servico.alterarPerfil(admin.id(), Perfil.MASTER, null, dev).getPerfil()).isEqualTo(Perfil.MASTER);
+        assertThat(servico.alterarPerfil(admin.id(), Perfil.MASTER, null, dev).getPerfil())
+                .isEqualTo(Perfil.MASTER);
     }
 
     private static RegistroProfissionalDto semRegistro() {
@@ -311,8 +360,8 @@ public class UsuarioServiceIT {
     /** Grava direto no banco um usuário do perfil pedido (ator dos testes). */
     private UsuarioAutenticado existente(Perfil perfil) {
         NovoUsuarioDto dados = perfil == Perfil.PROFISSIONAL ? profissional(numeroUnico()) : dados(perfil);
-        Usuario usuario = new Usuario(
-                dados, hashCpf.calcular(dados.cpf()), codificador.encode(SENHA), null, Instant.now());
+        Usuario usuario =
+                new Usuario(dados, hashCpf.calcular(dados.cpf()), codificador.encode(SENHA), null, Instant.now());
         repositorio.saveAndFlush(usuario);
         return autenticado(usuario);
     }
@@ -328,8 +377,16 @@ public class UsuarioServiceIT {
 
     private static NovoUsuarioDto profissional(String numero) {
         return new NovoUsuarioDto(
-                "Profissional " + numero, CpfsFicticios.gerar(), emailUnico(), null, Perfil.PROFISSIONAL,
-                AreaAtuacao.ODONTOLOGIA, ConselhoProfissional.CRO, numero, "BA", SENHA);
+                "Profissional " + numero,
+                CpfsFicticios.gerar(),
+                emailUnico(),
+                null,
+                Perfil.PROFISSIONAL,
+                AreaAtuacao.ODONTOLOGIA,
+                ConselhoProfissional.CRO,
+                numero,
+                "BA",
+                SENHA);
     }
 
     private static NovoUsuarioDto com(NovoUsuarioDto d, String campo, String valor) {

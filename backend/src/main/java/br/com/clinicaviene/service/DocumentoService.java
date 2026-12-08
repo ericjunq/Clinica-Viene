@@ -5,15 +5,15 @@ import br.com.clinicaviene.dto.DocumentoResponse;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.Assinatura;
 import br.com.clinicaviene.entity.Documento;
+import br.com.clinicaviene.enums.TipoDocumento;
 import br.com.clinicaviene.exceptions.PacienteNaoEncontradoException;
 import br.com.clinicaviene.repository.AssinaturaRepository;
 import br.com.clinicaviene.repository.DocumentoRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
-import br.com.clinicaviene.enums.TipoDocumento;
 import java.util.Collection;
 import java.util.List;
-import java.util.Set;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -40,10 +40,12 @@ public class DocumentoService {
             throw new PacienteNaoEncontradoException();
         }
         List<Documento> documentos = documentoRepository.findByPacienteIdOrderByCriadoEmDesc(pacienteId);
-        Map<UUID, Assinatura> assinaturas = assinaturaRepository
-                .findByDocumentoIdIn(documentos.stream().map(Documento::getId).toList())
-                .stream()
-                .collect(Collectors.toMap(Assinatura::getDocumentoId, Function.identity(), (a, b) -> a));
+        Map<UUID, Assinatura> assinaturas =
+                assinaturaRepository
+                        .findByDocumentoIdIn(
+                                documentos.stream().map(Documento::getId).toList())
+                        .stream()
+                        .collect(Collectors.toMap(Assinatura::getDocumentoId, Function.identity(), (a, b) -> a));
         return documentos.stream()
                 .map(d -> {
                     Assinatura a = assinaturas.get(d.getId());

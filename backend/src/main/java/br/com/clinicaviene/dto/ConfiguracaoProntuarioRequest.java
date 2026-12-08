@@ -15,7 +15,13 @@ public record ConfiguracaoProntuarioRequest(
 
     public CamposProntuario campos() {
         return new CamposProntuario(
-                queixa, evolucao, conduta, procedimentos, denteRegiao, encaminhamento, sigiloReforcado,
+                queixa,
+                evolucao,
+                conduta,
+                procedimentos,
+                denteRegiao,
+                encaminhamento,
+                sigiloReforcado,
                 emergenciaPermitida);
     }
 }

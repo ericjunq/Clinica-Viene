@@ -3,8 +3,8 @@ package br.com.clinicaviene.controller;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
-import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
 
 import br.com.clinicaviene.CpfsFicticios;
 import br.com.clinicaviene.TestcontainersConfiguration;
@@ -69,10 +69,20 @@ class ConfiguracaoControllerIT {
     void masterCriaEditaEPublicaModeloPelaApi() {
         RequestSpecification master = comoUsuario(Perfil.MASTER);
         Map<String, Object> pergunta = Map.of(
-                "codigo", "queixa", "secao", "Geral", "texto", "Qual a queixa?", "tipo", "TEXTO_LONGO", "obrigatoria", true);
+                "codigo",
+                "queixa",
+                "secao",
+                "Geral",
+                "texto",
+                "Qual a queixa?",
+                "tipo",
+                "TEXTO_LONGO",
+                "obrigatoria",
+                true);
 
         String id = master.contentType(ContentType.JSON)
-                .body(Map.of("areaAtuacao", "NUTRICAO", "titulo", "Anamnese nutricional", "perguntas", List.of(pergunta)))
+                .body(Map.of(
+                        "areaAtuacao", "NUTRICAO", "titulo", "Anamnese nutricional", "perguntas", List.of(pergunta)))
                 .post("/api/v1/modelos-anamnese")
                 .then()
                 .statusCode(201)
@@ -81,7 +91,11 @@ class ConfiguracaoControllerIT {
                 .extract()
                 .path("id");
 
-        comoUsuario(Perfil.MASTER).post("/api/v1/modelos-anamnese/" + id + "/publicar").then().statusCode(200).body("status", equalTo("PUBLICADO"));
+        comoUsuario(Perfil.MASTER)
+                .post("/api/v1/modelos-anamnese/" + id + "/publicar")
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("PUBLICADO"));
         comoUsuario(Perfil.MASTER)
                 .contentType(ContentType.JSON)
                 .body(Map.of("titulo", "Outro", "perguntas", List.of(pergunta)))
@@ -95,7 +109,9 @@ class ConfiguracaoControllerIT {
         comoUsuario(Perfil.MASTER).post("/api/v1/termos/exemplos").then().statusCode(200);
         comoUsuario(Perfil.MASTER).get("/api/v1/termos").then().statusCode(200).body("size()", greaterThanOrEqualTo(5));
         // O banco é compartilhado entre as classes de teste: outra pode ter criado a ficha de odontologia antes.
-        var resposta = comoUsuario(Perfil.MASTER).post("/api/v1/modelos-anamnese/exemplos/odontologia").then();
+        var resposta = comoUsuario(Perfil.MASTER)
+                .post("/api/v1/modelos-anamnese/exemplos/odontologia")
+                .then();
         if (resposta.extract().statusCode() == 201) {
             resposta.body("perguntas.size()", greaterThanOrEqualTo(40));
         } else {
@@ -118,7 +134,11 @@ class ConfiguracaoControllerIT {
     private RequestSpecification comoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "cfg." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "cfg." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

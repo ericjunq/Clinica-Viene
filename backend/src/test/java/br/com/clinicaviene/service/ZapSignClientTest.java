@@ -46,10 +46,12 @@ class ZapSignClientTest {
         servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         servidor.createContext("/api/v1/", troca -> {
             chamadas.incrementAndGet();
-            caminhoRecebido.set(troca.getRequestMethod() + " " + troca.getRequestURI().getPath());
+            caminhoRecebido.set(
+                    troca.getRequestMethod() + " " + troca.getRequestURI().getPath());
             autorizacaoRecebida.set(troca.getRequestHeaders().getFirst("Authorization"));
             corpoRecebido.set(new String(troca.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            byte[] resposta = (statusResposta == 200 ? RESPOSTA : "{\"detail\":\"erro\"}").getBytes(StandardCharsets.UTF_8);
+            byte[] resposta =
+                    (statusResposta == 200 ? RESPOSTA : "{\"detail\":\"erro\"}").getBytes(StandardCharsets.UTF_8);
             troca.getResponseHeaders().add("Content-Type", "application/json");
             troca.sendResponseHeaders(statusResposta, resposta.length);
             troca.getResponseBody().write(resposta);
@@ -73,14 +75,18 @@ class ZapSignClientTest {
         byte[] pdf = "%PDF-1.7 conteudo".getBytes(StandardCharsets.US_ASCII);
 
         ZapSignDocumentoResponse documento = cliente(true, "token-teste", DataSize.ofMegabytes(10))
-                .criarDocumento("Ficha de cadastro", pdf, "id-local",
+                .criarDocumento(
+                        "Ficha de cadastro",
+                        pdf,
+                        "id-local",
                         List.of(ZapSignSignatarioRequest.assinaturaNaTela("Fulano de Tal", "pac-1")));
 
         assertThat(caminhoRecebido.get()).isEqualTo("POST /api/v1/docs/");
         assertThat(autorizacaoRecebida.get()).isEqualTo("Bearer token-teste");
         JsonNode corpo = JsonMapper.builder().build().readTree(corpoRecebido.get());
         assertThat(corpo.get("name").asString()).isEqualTo("Ficha de cadastro");
-        assertThat(Base64.getDecoder().decode(corpo.get("base64_pdf").asString())).isEqualTo(pdf);
+        assertThat(Base64.getDecoder().decode(corpo.get("base64_pdf").asString()))
+                .isEqualTo(pdf);
         assertThat(corpo.get("lang").asString()).isEqualTo("pt-br");
         assertThat(corpo.get("external_id").asString()).isEqualTo("id-local");
         assertThat(corpo.get("disable_signer_emails").asBoolean()).isTrue();
@@ -112,8 +118,8 @@ class ZapSignClientTest {
         byte[] pdf = {1, 2, 3};
         var signatarios = List.of(ZapSignSignatarioRequest.assinaturaNaTela("Fulano", "p"));
 
-        assertThatThrownBy(() -> cliente(false, "token", DataSize.ofMegabytes(10))
-                        .criarDocumento("Doc", pdf, "id", signatarios))
+        assertThatThrownBy(() ->
+                        cliente(false, "token", DataSize.ofMegabytes(10)).criarDocumento("Doc", pdf, "id", signatarios))
                 .isInstanceOf(ZapSignException.class)
                 .hasMessageContaining("desligada");
         assertThatThrownBy(() -> cliente(true, " ", DataSize.ofMegabytes(10)).detalharDocumento("doc"))
@@ -127,8 +133,8 @@ class ZapSignClientTest {
         byte[] pdf = new byte[2048];
 
         assertThatThrownBy(() -> cliente(true, "token", DataSize.ofKilobytes(1))
-                        .criarDocumento("Doc", pdf, "id",
-                                List.of(ZapSignSignatarioRequest.assinaturaNaTela("Fulano", "p"))))
+                        .criarDocumento(
+                                "Doc", pdf, "id", List.of(ZapSignSignatarioRequest.assinaturaNaTela("Fulano", "p"))))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("limite");
         assertThat(chamadas).hasValue(0);
@@ -138,7 +144,8 @@ class ZapSignClientTest {
     void erroDaZapSignViraZapSignException() {
         statusResposta = 401;
 
-        assertThatThrownBy(() -> cliente(true, "token-errado", DataSize.ofMegabytes(10)).detalharDocumento("doc"))
+        assertThatThrownBy(() ->
+                        cliente(true, "token-errado", DataSize.ofMegabytes(10)).detalharDocumento("doc"))
                 .isInstanceOf(ZapSignException.class)
                 .hasMessageContaining("Falha na comunicação");
     }

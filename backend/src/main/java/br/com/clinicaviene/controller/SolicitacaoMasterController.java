@@ -49,12 +49,14 @@ public class SolicitacaoMasterController {
     }
 
     @PostMapping("/{id}/atender")
-    public SolicitacaoMasterResponse atender(@PathVariable UUID id, @Valid @RequestBody AtenderSolicitacaoMasterRequest request) {
+    public SolicitacaoMasterResponse atender(
+            @PathVariable UUID id, @Valid @RequestBody AtenderSolicitacaoMasterRequest request) {
         return solicitacaoService.atender(id, request.senhaProvisoria(), usuarioAutenticadoProvider.obter());
     }
 
     @PostMapping("/{id}/recusar")
-    public SolicitacaoMasterResponse recusar(@PathVariable UUID id, @Valid @RequestBody RecusarSolicitacaoMasterRequest request) {
+    public SolicitacaoMasterResponse recusar(
+            @PathVariable UUID id, @Valid @RequestBody RecusarSolicitacaoMasterRequest request) {
         return solicitacaoService.recusar(id, request.motivo(), usuarioAutenticadoProvider.obter());
     }
 

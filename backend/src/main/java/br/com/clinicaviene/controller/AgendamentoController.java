@@ -55,13 +55,16 @@ public class AgendamentoController {
     }
 
     @PutMapping("/{id}/itens")
-    public AgendamentoResponse alterarItens(@PathVariable UUID id, @Valid @RequestBody AlterarItensAgendamentoRequest request) {
-        return agendamentoService.alterarItens(id, request.itens(), request.observacao(), usuarioAutenticadoProvider.obter());
+    public AgendamentoResponse alterarItens(
+            @PathVariable UUID id, @Valid @RequestBody AlterarItensAgendamentoRequest request) {
+        return agendamentoService.alterarItens(
+                id, request.itens(), request.observacao(), usuarioAutenticadoProvider.obter());
     }
 
     /** Confirmar, check-in (PACIENTE_CHEGOU), início/fim do atendimento ou falta. */
     @PostMapping("/{id}/status")
-    public AgendamentoResponse mudarStatus(@PathVariable UUID id, @Valid @RequestBody AlterarStatusAgendamentoRequest request) {
+    public AgendamentoResponse mudarStatus(
+            @PathVariable UUID id, @Valid @RequestBody AlterarStatusAgendamentoRequest request) {
         return agendamentoService.mudarStatus(id, request.status(), usuarioAutenticadoProvider.obter());
     }
 

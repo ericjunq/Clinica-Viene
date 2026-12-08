@@ -141,17 +141,27 @@ class AuthControllerIT {
         Cadastro cadastro = cadastrar2fa(cpf);
 
         // acesso seguinte → etapa de verificação
-        String desafio = login(cpf, SENHA).then().statusCode(200).body("etapa", equalTo("VERIFICAR_2FA")).extract().path("desafio");
+        String desafio = login(cpf, SENHA)
+                .then()
+                .statusCode(200)
+                .body("etapa", equalTo("VERIFICAR_2FA"))
+                .extract()
+                .path("desafio");
 
         // o mesmo código usado no cadastro não vale de novo (anti-replay)
         verificar(desafio, "TOTP", codigoAtual(cadastro.segredo())).then().statusCode(401);
         relogio.avancar(Duration.ofSeconds(30));
-        verificar(desafio, "TOTP", codigoAtual(cadastro.segredo())).then().statusCode(200).body("tokenAcesso", notNullValue());
+        verificar(desafio, "TOTP", codigoAtual(cadastro.segredo()))
+                .then()
+                .statusCode(200)
+                .body("tokenAcesso", notNullValue());
 
         // código de recuperação: vale uma vez, digitado de qualquer jeito
         String recuperacao = cadastro.codigosRecuperacao().get(0);
         String desafio2 = login(cpf, SENHA).path("desafio");
-        verificar(desafio2, "RECUPERACAO", recuperacao.toLowerCase().replace("-", " ")).then().statusCode(200);
+        verificar(desafio2, "RECUPERACAO", recuperacao.toLowerCase().replace("-", " "))
+                .then()
+                .statusCode(200);
         String desafio3 = login(cpf, SENHA).path("desafio");
         verificar(desafio3, "RECUPERACAO", recuperacao).then().statusCode(401);
     }
@@ -218,7 +228,9 @@ class AuthControllerIT {
 
         // primeiro acesso: o e-mail não substitui o cadastro do app
         String desafioCadastro = login(cpf, SENHA).path("desafio");
-        post("/api/v1/auth/2fa/email", Map.of("desafio", desafioCadastro)).then().statusCode(422);
+        post("/api/v1/auth/2fa/email", Map.of("desafio", desafioCadastro))
+                .then()
+                .statusCode(422);
 
         cadastrar2fa(cpf);
         String desafio = login(cpf, SENHA).path("desafio");
@@ -293,12 +305,16 @@ class AuthControllerIT {
     /** Faz o primeiro acesso completo (cadastro do 2FA) e devolve o segredo, o token e os códigos. */
     private Cadastro cadastrar2fa(String cpf) {
         String desafio = login(cpf, SENHA).path("desafio");
-        String segredo = post("/api/v1/auth/2fa/cadastro", Map.of("desafio", desafio)).path("segredo");
+        String segredo =
+                post("/api/v1/auth/2fa/cadastro", Map.of("desafio", desafio)).path("segredo");
         Response sessao =
                 post("/api/v1/auth/2fa/confirmar", Map.of("desafio", desafio, "codigo", codigoAtual(segredo)));
         sessao.then().statusCode(200);
         return new Cadastro(
-                segredo, sessao.path("tokenAcesso"), sessao.path("codigosRecuperacao"), sessao.getCookie("cv_renovacao"));
+                segredo,
+                sessao.path("tokenAcesso"),
+                sessao.path("codigosRecuperacao"),
+                sessao.getCookie("cv_renovacao"));
     }
 
     private String criarUsuario(Perfil perfil) {
@@ -320,7 +336,10 @@ class AuthControllerIT {
     }
 
     private String emailDe(String cpf) {
-        return usuarioRepository.findByCpfHash(cpfHasher.calcular(cpf)).orElseThrow().getEmail();
+        return usuarioRepository
+                .findByCpfHash(cpfHasher.calcular(cpf))
+                .orElseThrow()
+                .getEmail();
     }
 
     /** Código de 6 dígitos do último e-mail recebido pelo endereço. */
@@ -328,7 +347,8 @@ class AuthControllerIT {
         MimeMessage mensagem = Arrays.stream(GREENMAIL.getReceivedMessages())
                 .filter(m -> {
                     try {
-                        return Arrays.stream(m.getAllRecipients()).anyMatch(a -> a.toString().contains(email));
+                        return Arrays.stream(m.getAllRecipients())
+                                .anyMatch(a -> a.toString().contains(email));
                     } catch (MessagingException e) {
                         return false;
                     }
@@ -348,7 +368,9 @@ class AuthControllerIT {
     private String codigoErrado(String segredo) {
         long passo = TotpUtils.passo(relogio.instant());
         List<String> validos = List.of(
-                TotpUtils.codigo(segredo, passo - 1), TotpUtils.codigo(segredo, passo), TotpUtils.codigo(segredo, passo + 1));
+                TotpUtils.codigo(segredo, passo - 1),
+                TotpUtils.codigo(segredo, passo),
+                TotpUtils.codigo(segredo, passo + 1));
         for (int candidato = 0; ; candidato++) {
             String codigo = String.format("%06d", candidato);
             if (!validos.contains(codigo)) {

@@ -100,7 +100,12 @@ class UsuarioControllerIT {
     void mudancaDePerfilValeNaHoraMesmoComTokenAntigo() {
         Usuario master = criar(Perfil.MASTER);
         String tokenAntigo = sessaoService.iniciar(master).tokenAcesso();
-        given().port(porta).auth().oauth2(tokenAntigo).get("/api/v1/usuarios").then().statusCode(200);
+        given().port(porta)
+                .auth()
+                .oauth2(tokenAntigo)
+                .get("/api/v1/usuarios")
+                .then()
+                .statusCode(200);
 
         // outro MASTER rebaixa (DEV não gerencia MASTER — D-067)
         comoUsuario(Perfil.MASTER)
@@ -112,16 +117,29 @@ class UsuarioControllerIT {
                 .body("perfil", equalTo("ADMIN"));
 
         // o JWT ainda diz MASTER, mas o perfil vem do banco: já não lista usuários
-        given().port(porta).auth().oauth2(tokenAntigo).get("/api/v1/usuarios").then().statusCode(403);
+        given().port(porta)
+                .auth()
+                .oauth2(tokenAntigo)
+                .get("/api/v1/usuarios")
+                .then()
+                .statusCode(403);
     }
 
     @Test
     void anonimoNaoAcessaNada() {
         given().port(porta).get("/api/v1/usuarios").then().statusCode(401);
-        given().port(porta).contentType(ContentType.JSON).body(novoUsuario("ADMIN")).post("/api/v1/usuarios")
+        given().port(porta)
+                .contentType(ContentType.JSON)
+                .body(novoUsuario("ADMIN"))
+                .post("/api/v1/usuarios")
                 .then()
                 .statusCode(401);
-        given().port(porta).auth().oauth2("token-falso").get("/api/v1/usuarios").then().statusCode(401);
+        given().port(porta)
+                .auth()
+                .oauth2("token-falso")
+                .get("/api/v1/usuarios")
+                .then()
+                .statusCode(401);
     }
 
     @Test

@@ -8,4 +8,5 @@ import br.com.clinicaviene.enums.ModoConvite;
  * @param precisaCodigo LINK: é preciso confirmar o código enviado ao e-mail; QUIOSQUE: não
  * @param emailMascarado para onde o código vai (LINK)
  */
-public record ConviteAbertoResponse(ModoConvite modo, String primeiroNome, boolean precisaCodigo, String emailMascarado) {}
+public record ConviteAbertoResponse(
+        ModoConvite modo, String primeiroNome, boolean precisaCodigo, String emailMascarado) {}

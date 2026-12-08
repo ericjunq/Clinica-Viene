@@ -54,7 +54,8 @@ public class UsuarioController {
     @PostMapping("/eu/senha")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void trocarPropriaSenha(@Valid @RequestBody TrocarSenhaRequest request) {
-        usuarioService.trocarPropriaSenha(usuarioAutenticadoProvider.obter(), request.senhaAtual(), request.novaSenha());
+        usuarioService.trocarPropriaSenha(
+                usuarioAutenticadoProvider.obter(), request.senhaAtual(), request.novaSenha());
     }
 
     /** Edita nome, e-mail, telefone e registro profissional (CPF e perfil não mudam aqui — D-086). */

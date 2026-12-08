@@ -69,8 +69,8 @@ public class RecuperacaoSenhaService {
         Usuario usuario = encontrado.get();
         usuario.definirSenha(passwordEncoder.encode(novaSenha), false, Instant.now(clock));
         sessaoService.revogarTodas(usuario.getId());
-        auditoriaService.registrar(RegistroAuditoria.sobre(
-                usuario.getId(), AcaoAuditoria.SENHA_REDEFINIDA, "Usuario", usuario.getId()));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(usuario.getId(), AcaoAuditoria.SENHA_REDEFINIDA, "Usuario", usuario.getId()));
     }
 
     private Optional<Usuario> buscarAtivo(String cpf) {

@@ -47,7 +47,8 @@ public class PagamentoController {
 
     /** Cancela (nada recebido) ou estorna (já recebido — só o MASTER). */
     @PostMapping("/pagamentos/{id}/cancelar")
-    public PagamentosOrcamentoResponse cancelar(@PathVariable UUID id, @Valid @RequestBody CancelarPagamentoRequest request) {
+    public PagamentosOrcamentoResponse cancelar(
+            @PathVariable UUID id, @Valid @RequestBody CancelarPagamentoRequest request) {
         return pagamentoService.cancelar(id, request.motivo(), usuarioAutenticadoProvider.obter());
     }
 }

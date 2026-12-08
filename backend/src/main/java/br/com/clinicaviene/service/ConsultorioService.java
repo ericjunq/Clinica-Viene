@@ -45,28 +45,32 @@ public class ConsultorioService {
             throw new RegraNegocioException("Já existe um consultório com este nome.");
         }
         Consultorio c = consultorioRepository.save(new Consultorio(limpo, agora()));
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONSULTORIO_CRIADO, ENTIDADE, c.getId()));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONSULTORIO_CRIADO, ENTIDADE, c.getId()));
         return c;
     }
 
     @Transactional
     public Consultorio atualizar(UUID id, String nome, boolean ativo, UsuarioAutenticado ator) {
         exigirConfiguracao(ator);
-        Consultorio c = consultorioRepository.findById(id)
+        Consultorio c = consultorioRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Consultório não encontrado."));
         String limpo = nome.trim();
         if (consultorioRepository.existsByNomeIgnoreCaseAndIdNot(limpo, id)) {
             throw new RegraNegocioException("Já existe um consultório com este nome.");
         }
         c.atualizar(limpo, ativo, agora());
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONSULTORIO_ALTERADO, ENTIDADE, id));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONSULTORIO_ALTERADO, ENTIDADE, id));
         return c;
     }
 
     /** Consultório que pode receber horários e agendamentos. */
     @Transactional(readOnly = true)
     public Consultorio ativo(UUID id) {
-        return consultorioRepository.findById(id)
+        return consultorioRepository
+                .findById(id)
                 .filter(Consultorio::isAtivo)
                 .orElseThrow(() -> new RegraNegocioException("Consultório não encontrado ou desativado."));
     }

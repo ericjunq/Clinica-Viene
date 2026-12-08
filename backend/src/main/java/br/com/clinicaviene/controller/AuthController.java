@@ -98,7 +98,8 @@ public class AuthController {
     }
 
     @PostMapping("/2fa/verificar")
-    public ResponseEntity<SessaoResponse> verificarDoisFatores(@Valid @RequestBody VerificarDoisFatoresRequest request) {
+    public ResponseEntity<SessaoResponse> verificarDoisFatores(
+            @Valid @RequestBody VerificarDoisFatoresRequest request) {
         return comCookie(doisFatoresService.verificar(request.desafio(), request.metodo(), request.codigo()), null);
     }
 
@@ -141,7 +142,9 @@ public class AuthController {
     private ResponseEntity<SessaoResponse> comCookie(SessaoDto sessao, List<String> codigosRecuperacao) {
         Duration validade = Duration.between(Instant.now(clock), sessao.sessaoExpiraEm());
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie(sessao.tokenRenovacao(), validade).toString())
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        cookie(sessao.tokenRenovacao(), validade).toString())
                 .body(SessaoResponse.from(sessao, codigosRecuperacao));
     }
 

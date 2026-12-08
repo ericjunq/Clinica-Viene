@@ -47,18 +47,36 @@ public class AvisosUsuariosService {
             String quem = nome(s.getSolicitadoPor());
             boolean promocao = s.getTipo() == TipoSolicitacaoMaster.PROMOCAO;
             switch (s.getSituacao()) {
-                case PENDENTE -> avisarDevs(s.getId(), AvisoAgendaDto.SOLICITACAO_MASTER, quem
-                        + (promocao ? " pediu a promoção a MASTER de " : " pediu a criação de um novo MASTER: ")
-                        + s.getNomeCompleto() + ". Veja em Usuários.");
-                case CANCELADA -> avisarDevs(s.getId(), AvisoAgendaDto.SOLICITACAO_MASTER,
-                        quem + " cancelou o pedido de novo MASTER (" + s.getNomeCompleto() + ").");
-                case ATENDIDA -> avisar(s.getSolicitadoPor(), s.getId(), AvisoAgendaDto.SOLICITACAO_MASTER_RESPONDIDA,
-                        promocao
-                                ? s.getNomeCompleto() + " agora é MASTER (entra de novo para usar o novo perfil)."
-                                : "O novo MASTER " + s.getNomeCompleto() + " foi criado. O DEV repassa a senha provisória.");
-                case RECUSADA -> avisar(s.getSolicitadoPor(), s.getId(), AvisoAgendaDto.SOLICITACAO_MASTER_RESPONDIDA,
-                        "O pedido de novo MASTER (" + s.getNomeCompleto() + ") foi recusado"
-                                + (s.getRespostaMotivo() == null ? "." : ". Motivo: " + s.getRespostaMotivo()));
+                case PENDENTE ->
+                    avisarDevs(
+                            s.getId(),
+                            AvisoAgendaDto.SOLICITACAO_MASTER,
+                            quem
+                                    + (promocao
+                                            ? " pediu a promoção a MASTER de "
+                                            : " pediu a criação de um novo MASTER: ")
+                                    + s.getNomeCompleto() + ". Veja em Usuários.");
+                case CANCELADA ->
+                    avisarDevs(
+                            s.getId(),
+                            AvisoAgendaDto.SOLICITACAO_MASTER,
+                            quem + " cancelou o pedido de novo MASTER (" + s.getNomeCompleto() + ").");
+                case ATENDIDA ->
+                    avisar(
+                            s.getSolicitadoPor(),
+                            s.getId(),
+                            AvisoAgendaDto.SOLICITACAO_MASTER_RESPONDIDA,
+                            promocao
+                                    ? s.getNomeCompleto() + " agora é MASTER (entra de novo para usar o novo perfil)."
+                                    : "O novo MASTER " + s.getNomeCompleto()
+                                            + " foi criado. O DEV repassa a senha provisória.");
+                case RECUSADA ->
+                    avisar(
+                            s.getSolicitadoPor(),
+                            s.getId(),
+                            AvisoAgendaDto.SOLICITACAO_MASTER_RESPONDIDA,
+                            "O pedido de novo MASTER (" + s.getNomeCompleto() + ") foi recusado"
+                                    + (s.getRespostaMotivo() == null ? "." : ". Motivo: " + s.getRespostaMotivo()));
             }
         });
     }
@@ -67,8 +85,13 @@ public class AvisosUsuariosService {
     public void acessoEmergenciaAberto(AcessoProntuarioService.AcessoEmergenciaAberto evento) {
         acessoEmergenciaRepository.findById(evento.acessoId()).ifPresent(a -> {
             String profissional = nome(a.getProfissionalId());
-            String paciente = pacienteRepository.findById(a.getPacienteId()).map(p -> p.getNomeCompleto()).orElse("um paciente");
-            String ate = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm").withZone(FUSO_CLINICA).format(a.getFim());
+            String paciente = pacienteRepository
+                    .findById(a.getPacienteId())
+                    .map(p -> p.getNomeCompleto())
+                    .orElse("um paciente");
+            String ate = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm")
+                    .withZone(FUSO_CLINICA)
+                    .format(a.getFim());
             String motivo = " Motivo: " + a.getJustificativa();
             // o(s) profissional(is) responsável(is) pelo paciente também ficam sabendo (D-125)
             vinculoService.profissionaisComVinculoAtivo(a.getPacienteId()).stream()
@@ -76,16 +99,27 @@ public class AvisosUsuariosService {
                     .flatMap(java.util.Optional::stream)
                     .filter(u -> u.getStatus() == StatusUsuario.ATIVO)
                     .forEach(responsavel -> {
-                        avisar(responsavel.getId(), a.getId(), AvisoAgendaDto.ACESSO_EMERGENCIA_PACIENTE, profissional
-                                + " abriu acesso de emergência ao prontuário de " + paciente + ", seu paciente (vale até "
-                                + ate + ")." + motivo);
+                        avisar(
+                                responsavel.getId(),
+                                a.getId(),
+                                AvisoAgendaDto.ACESSO_EMERGENCIA_PACIENTE,
+                                profissional
+                                        + " abriu acesso de emergência ao prontuário de " + paciente
+                                        + ", seu paciente (vale até "
+                                        + ate + ")." + motivo);
                         enviarEmail(responsavel, profissional, ate, "de um paciente seu");
                     });
-            usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.MASTER, StatusUsuario.ATIVO)
+            usuarioRepository
+                    .findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.MASTER, StatusUsuario.ATIVO)
                     .forEach(master -> {
-                        avisar(master.getId(), a.getId(), AvisoAgendaDto.ACESSO_EMERGENCIA, profissional
-                                + " abriu acesso de emergência ao prontuário de " + paciente + " (vale até " + ate
-                                + ")." + motivo + " Confira em Configurações > Prontuário.");
+                        avisar(
+                                master.getId(),
+                                a.getId(),
+                                AvisoAgendaDto.ACESSO_EMERGENCIA,
+                                profissional
+                                        + " abriu acesso de emergência ao prontuário de " + paciente + " (vale até "
+                                        + ate
+                                        + ")." + motivo + " Confira em Configurações > Prontuário.");
                         enviarEmail(master, profissional, ate, "de um paciente");
                     });
         });
@@ -96,7 +130,9 @@ public class AvisosUsuariosService {
         if (destino.getEmail() == null) {
             return;
         }
-        emailService.enviar(destino.getEmail(), "ClinicaViene — acesso de emergência ao prontuário",
+        emailService.enviar(
+                destino.getEmail(),
+                "ClinicaViene — acesso de emergência ao prontuário",
                 profissional + " abriu um acesso de emergência ao prontuário " + dePaciente + ", válido até " + ate
                         + " (hora da clínica).\n\nPor segurança, este e-mail não traz dados do paciente. Veja os"
                         + " detalhes no sistema.\n\nSe não reconhecer este acesso, avise a clínica.");
@@ -106,25 +142,34 @@ public class AvisosUsuariosService {
     public void pedidoOrcamentoEnviado(PedidoOrcamentoService.PedidoOrcamentoEnviado evento) {
         pedidoOrcamentoRepository.findById(evento.pedidoId()).ifPresent(p -> {
             String profissional = nome(p.getProfissionalId());
-            String paciente = pacienteRepository.findById(p.getPacienteId()).map(x -> x.getNomeCompleto()).orElse("um paciente");
+            String paciente = pacienteRepository
+                    .findById(p.getPacienteId())
+                    .map(x -> x.getNomeCompleto())
+                    .orElse("um paciente");
             String texto = profissional + " enviou os procedimentos de " + paciente + " para orçamento.";
             for (Perfil perfil : List.of(Perfil.ADMIN, Perfil.MASTER)) {
-                usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(perfil, StatusUsuario.ATIVO)
+                usuarioRepository
+                        .findAllByPerfilAndStatusOrderByNomeCompletoAsc(perfil, StatusUsuario.ATIVO)
                         .forEach(u -> avisar(u.getId(), p.getPacienteId(), AvisoAgendaDto.PEDIDO_ORCAMENTO, texto));
             }
         });
     }
 
     private void avisarDevs(UUID referencia, String tipo, String texto) {
-        usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.DEV, StatusUsuario.ATIVO)
+        usuarioRepository
+                .findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.DEV, StatusUsuario.ATIVO)
                 .forEach(dev -> avisar(dev.getId(), referencia, tipo, texto));
     }
 
     private void avisar(UUID usuarioId, UUID referencia, String tipo, String texto) {
-        mensagens.convertAndSendToUser(usuarioId.toString(), "/queue/avisos", new AvisoAgendaDto(tipo, referencia, texto));
+        mensagens.convertAndSendToUser(
+                usuarioId.toString(), "/queue/avisos", new AvisoAgendaDto(tipo, referencia, texto));
     }
 
     private String nome(UUID usuarioId) {
-        return usuarioRepository.findById(usuarioId).map(u -> u.getNomeCompleto()).orElse("Um MASTER");
+        return usuarioRepository
+                .findById(usuarioId)
+                .map(u -> u.getNomeCompleto())
+                .orElse("Um MASTER");
     }
 }

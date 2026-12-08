@@ -97,7 +97,8 @@ public class ConfiguracaoProntuarioService {
     /** Para o registro de atendimento e o acesso de emergência (4C, 4D): o que vale agora na área. */
     @Transactional(readOnly = true)
     public ConfiguracaoProntuarioResponse vigente(AreaAtuacao area) {
-        return configuracaoRepository.findFirstByAreaAtuacaoOrderByCriadoEmDesc(area)
+        return configuracaoRepository
+                .findFirstByAreaAtuacaoOrderByCriadoEmDesc(area)
                 .map(ConfiguracaoProntuarioService::resposta)
                 .orElseGet(() -> new ConfiguracaoProntuarioResponse(
                         null, area, false, CamposProntuario.PADRAO, TEXTO_SIGILO, null));
@@ -109,7 +110,10 @@ public class ConfiguracaoProntuarioService {
     }
 
     private AreaAtuacao areaDoProfissional(UsuarioAutenticado ator) {
-        return usuarioRepository.findById(ator.id()).map(u -> u.getAreaAtuacao()).orElse(null);
+        return usuarioRepository
+                .findById(ator.id())
+                .map(u -> u.getAreaAtuacao())
+                .orElse(null);
     }
 
     private static void exigirMaster(UsuarioAutenticado ator) {

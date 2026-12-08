@@ -51,8 +51,13 @@ public class LancamentoPagamento {
     private Instant registradoEm;
 
     public LancamentoPagamento(
-            UUID pagamentoId, UUID parcelaId, TipoLancamento tipo, BigDecimal valor, String observacao,
-            UUID registradoPor, Instant registradoEm) {
+            UUID pagamentoId,
+            UUID parcelaId,
+            TipoLancamento tipo,
+            BigDecimal valor,
+            String observacao,
+            UUID registradoPor,
+            Instant registradoEm) {
         this.id = IdUtils.novoId();
         this.pagamentoId = pagamentoId;
         this.parcelaId = parcelaId;

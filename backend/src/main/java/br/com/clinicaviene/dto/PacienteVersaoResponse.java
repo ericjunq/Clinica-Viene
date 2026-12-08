@@ -10,6 +10,7 @@ public record PacienteVersaoResponse(
         UUID id, String camposAlterados, OrigemAlteracao origem, UUID alteradoPor, Instant criadoEm) {
 
     public static PacienteVersaoResponse from(PacienteVersao v) {
-        return new PacienteVersaoResponse(v.getId(), v.getCamposAlterados(), v.getOrigem(), v.getAlteradoPor(), v.getCriadoEm());
+        return new PacienteVersaoResponse(
+                v.getId(), v.getCamposAlterados(), v.getOrigem(), v.getAlteradoPor(), v.getCriadoEm());
     }
 }

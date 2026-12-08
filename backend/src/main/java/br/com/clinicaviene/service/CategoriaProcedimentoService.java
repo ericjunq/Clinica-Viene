@@ -54,7 +54,9 @@ public class CategoriaProcedimentoService {
     public CategoriaProcedimento criar(AreaAtuacao area, String codigo, String nome, UsuarioAutenticado ator) {
         exigirConfiguracao(ator);
         String nomeLimpo = nome.trim();
-        String codigoFinal = codigo == null || codigo.isBlank() ? codigoDoNome(nomeLimpo) : codigo.trim().toUpperCase(Locale.ROOT);
+        String codigoFinal = codigo == null || codigo.isBlank()
+                ? codigoDoNome(nomeLimpo)
+                : codigo.trim().toUpperCase(Locale.ROOT);
         if (!codigoFinal.matches(PADRAO_CODIGO)) {
             throw new RegraNegocioException("Código inválido: use letras maiúsculas, números e _ (ex.: ORTODONTIA).");
         }
@@ -64,7 +66,8 @@ public class CategoriaProcedimentoService {
         if (categoriaRepository.existsByAreaAtuacaoAndNomeIgnoreCase(area, nomeLimpo)) {
             throw new RegraNegocioException("Já existe uma categoria com este nome nesta área.");
         }
-        CategoriaProcedimento c = categoriaRepository.save(new CategoriaProcedimento(area, codigoFinal, nomeLimpo, agora()));
+        CategoriaProcedimento c =
+                categoriaRepository.save(new CategoriaProcedimento(area, codigoFinal, nomeLimpo, agora()));
         auditoriaService.registrar(
                 RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CATEGORIA_PROCEDIMENTO_CRIADA, ENTIDADE, c.getId()));
         return c;
@@ -93,7 +96,8 @@ public class CategoriaProcedimentoService {
         for (JsonNode item : exemplo) {
             String codigo = item.get("codigo").asString();
             if (!categoriaRepository.existsByAreaAtuacaoAndCodigo(AreaAtuacao.ODONTOLOGIA, codigo)) {
-                criadas.add(criar(AreaAtuacao.ODONTOLOGIA, codigo, item.get("nome").asString(), ator));
+                criadas.add(
+                        criar(AreaAtuacao.ODONTOLOGIA, codigo, item.get("nome").asString(), ator));
             }
         }
         return criadas;
@@ -102,15 +106,18 @@ public class CategoriaProcedimentoService {
     /** Categoria ativa (para um novo agendamento). */
     @Transactional(readOnly = true)
     public CategoriaProcedimento ativa(UUID id) {
-        return categoriaRepository.findById(id)
+        return categoriaRepository
+                .findById(id)
                 .filter(CategoriaProcedimento::isAtiva)
-                .orElseThrow(() -> new RegraNegocioException("Categoria de procedimento não encontrada ou desativada."));
+                .orElseThrow(
+                        () -> new RegraNegocioException("Categoria de procedimento não encontrada ou desativada."));
     }
 
     /** "Clínica geral" → CLINICA_GERAL. */
     static String codigoDoNome(String nome) {
         String semAcento = Normalizer.normalize(nome, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        String codigo = semAcento.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
+        String codigo =
+                semAcento.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
         if (codigo.length() > 40) {
             codigo = codigo.substring(0, 40).replaceAll("_+$", "");
         }
@@ -118,7 +125,8 @@ public class CategoriaProcedimentoService {
     }
 
     private CategoriaProcedimento buscar(UUID id) {
-        return categoriaRepository.findById(id)
+        return categoriaRepository
+                .findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada."));
     }
 

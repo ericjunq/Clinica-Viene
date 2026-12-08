@@ -46,7 +46,14 @@ public class Documento {
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
-    public Documento(UUID id, TipoDocumento tipo, UUID pacienteId, String chaveArmazenamento, String sha256, long tamanhoBytes, Instant agora) {
+    public Documento(
+            UUID id,
+            TipoDocumento tipo,
+            UUID pacienteId,
+            String chaveArmazenamento,
+            String sha256,
+            long tamanhoBytes,
+            Instant agora) {
         this.id = id;
         this.tipo = tipo;
         this.pacienteId = pacienteId;

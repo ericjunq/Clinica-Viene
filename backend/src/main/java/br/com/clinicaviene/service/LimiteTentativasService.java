@@ -38,7 +38,8 @@ public class LimiteTentativasService {
 
     /** Consome uma tentativa do IP e confere se o CPF ainda pode tentar. */
     public void verificarLogin(String ip, String cpfHash) {
-        Bucket doIp = porIp.computeIfAbsent(ip == null ? "desconhecido" : ip, k -> novo(propriedades.limiteLoginPorIp()));
+        Bucket doIp =
+                porIp.computeIfAbsent(ip == null ? "desconhecido" : ip, k -> novo(propriedades.limiteLoginPorIp()));
         ConsumptionProbe consumo = doIp.tryConsumeAndReturnRemaining(1);
         if (!consumo.isConsumed()) {
             throw new MuitasTentativasException(TimeUnit.NANOSECONDS.toSeconds(consumo.getNanosToWaitForRefill()));
@@ -65,7 +66,9 @@ public class LimiteTentativasService {
 
     public void registrarFalha(String cpfHash) {
         if (cpfHash != null) {
-            falhasPorCpf.computeIfAbsent(cpfHash, k -> novo(propriedades.limiteFalhasPorCpf())).tryConsume(1);
+            falhasPorCpf
+                    .computeIfAbsent(cpfHash, k -> novo(propriedades.limiteFalhasPorCpf()))
+                    .tryConsume(1);
         }
     }
 

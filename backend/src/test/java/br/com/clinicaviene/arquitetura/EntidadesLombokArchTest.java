@@ -50,8 +50,8 @@ public class EntidadesLombokArchTest {
                     + " equals/hashCode devem ser escritos à mão, só pelo id (D-051)")
             .allowEmptyShould(true);
 
-    private static final DescribedPredicate<JavaConstructor> COM_PARAMETROS =
-            DescribedPredicate.describe("têm parâmetros", c -> !c.getRawParameterTypes().isEmpty());
+    private static final DescribedPredicate<JavaConstructor> COM_PARAMETROS = DescribedPredicate.describe(
+            "têm parâmetros", c -> !c.getRawParameterTypes().isEmpty());
 
     /** Pega @AllArgsConstructor (e @RequiredArgsConstructor público) em entidades. */
     static final ArchRule ENTIDADE_SEM_CONSTRUTOR_COM_ARGUMENTOS_DO_LOMBOK = noConstructors()

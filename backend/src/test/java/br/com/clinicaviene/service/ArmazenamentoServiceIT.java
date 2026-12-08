@@ -37,7 +37,9 @@ class ArmazenamentoServiceIT {
 
         armazenamentoService.guardar(chave, pdf);
 
-        byte[] noStorage = s3Client.getObjectAsBytes(r -> r.bucket(propriedades.bucket()).key(chave)).asByteArray();
+        byte[] noStorage = s3Client.getObjectAsBytes(
+                        r -> r.bucket(propriedades.bucket()).key(chave))
+                .asByteArray();
         assertThat(noStorage).isNotEqualTo(pdf);
         assertThat(new String(noStorage, StandardCharsets.ISO_8859_1)).doesNotContain("PDF");
         assertThat(armazenamentoService.ler(chave)).isEqualTo(pdf);

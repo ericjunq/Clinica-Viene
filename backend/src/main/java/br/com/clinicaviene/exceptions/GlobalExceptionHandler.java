@@ -101,8 +101,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         corpo.setDetail("Dados inválidos.");
         List<Map<String, String>> erros = ex.getBindingResult().getFieldErrors().stream()
                 .map(erro -> Map.of(
-                        "campo", erro.getField(),
-                        "mensagem", erro.getDefaultMessage() == null ? "inválido" : erro.getDefaultMessage()))
+                        "campo",
+                        erro.getField(),
+                        "mensagem",
+                        erro.getDefaultMessage() == null ? "inválido" : erro.getDefaultMessage()))
                 .toList();
         corpo.setProperty("erros", erros);
         return handleExceptionInternal(ex, corpo, headers, status, request);

@@ -76,10 +76,11 @@ class CamadasArchTest {
             .resideInAPackage("..repository..")
             .because("controllers só delegam a services, que aplicam regras, permissões e auditoria (D-078)");
 
-    static final List<ArchRule> REGRAS =
-            List.of(
-                    ANAMNESE_SO_PELO_SERVICE, REVISAO_ANAMNESE_SO_PELO_SERVICE, PRONTUARIO_SO_PELO_SERVICE,
-                    CONTROLLER_SEM_REPOSITORY);
+    static final List<ArchRule> REGRAS = List.of(
+            ANAMNESE_SO_PELO_SERVICE,
+            REVISAO_ANAMNESE_SO_PELO_SERVICE,
+            PRONTUARIO_SO_PELO_SERVICE,
+            CONTROLLER_SEM_REPOSITORY);
 
     private static final JavaClasses CODIGO_DA_APLICACAO = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

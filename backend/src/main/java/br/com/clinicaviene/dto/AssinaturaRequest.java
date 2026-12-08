@@ -11,7 +11,9 @@ import jakarta.validation.constraints.Size;
  * @param nomeDigitado NOME_DIGITADO: o nome completo de quem assina
  */
 public record AssinaturaRequest(
-        @NotNull MetodoAssinatura metodo, @Size(max = 400_000) String imagem, @Size(max = 150) String nomeDigitado) {
+        @NotNull MetodoAssinatura metodo,
+        @Size(max = 400_000) String imagem,
+        @Size(max = 150) String nomeDigitado) {
 
     @Override
     public String toString() {

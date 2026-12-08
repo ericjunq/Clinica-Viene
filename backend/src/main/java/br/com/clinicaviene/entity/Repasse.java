@@ -114,7 +114,9 @@ public class Repasse {
         if (percentual == null || total.signum() == 0) {
             return ZERO;
         }
-        return valorProcedimento.multiply(percentual).multiply(base)
+        return valorProcedimento
+                .multiply(percentual)
+                .multiply(base)
                 .divide(CEM.multiply(total), 2, RoundingMode.HALF_EVEN);
     }
 

@@ -1,7 +1,7 @@
 package br.com.clinicaviene.entity;
 
-import br.com.clinicaviene.util.IdUtils;
 import br.com.clinicaviene.enums.FinalidadeEnvio;
+import br.com.clinicaviene.util.IdUtils;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

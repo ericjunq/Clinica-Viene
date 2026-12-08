@@ -110,8 +110,15 @@ class AgendaConfiguracaoControllerIT {
     @Test
     void categoriasDeExemploEGeracaoDoCodigo() {
         Usuario master = novoUsuario(Perfil.MASTER);
-        como(master).post("/api/v1/categorias-procedimento/exemplos/odontologia").then().statusCode(200);
-        como(master).post("/api/v1/categorias-procedimento/exemplos/odontologia").then().statusCode(200).body("", hasSize(0));
+        como(master)
+                .post("/api/v1/categorias-procedimento/exemplos/odontologia")
+                .then()
+                .statusCode(200);
+        como(master)
+                .post("/api/v1/categorias-procedimento/exemplos/odontologia")
+                .then()
+                .statusCode(200)
+                .body("", hasSize(0));
         como(novoUsuario(Perfil.ADMIN))
                 .get("/api/v1/categorias-procedimento?area=ODONTOLOGIA")
                 .then()
@@ -170,29 +177,47 @@ class AgendaConfiguracaoControllerIT {
         como(novoUsuario(Perfil.ADMIN))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "tipo", "HORARIO_EXTRA", "consultorioId", sala2,
-                        "inicio", local(quinta, 8).toString(), "fim", local(quinta, 11).toString()))
+                        "tipo",
+                        "HORARIO_EXTRA",
+                        "consultorioId",
+                        sala2,
+                        "inicio",
+                        local(quinta, 8).toString(),
+                        "fim",
+                        local(quinta, 11).toString()))
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
                 .statusCode(201);
         como(novoUsuario(Perfil.MASTER))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "tipo", "AUSENCIA", "inicio", local(segunda, 12).toString(), "fim", local(segunda, 13).toString(),
-                        "motivo", "Consulta médica"))
+                        "tipo",
+                        "AUSENCIA",
+                        "inicio",
+                        local(segunda, 12).toString(),
+                        "fim",
+                        local(segunda, 13).toString(),
+                        "motivo",
+                        "Consulta médica"))
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
                 .statusCode(201);
         // horário extra sem consultório → 422
         como(novoUsuario(Perfil.ADMIN))
                 .contentType(ContentType.JSON)
-                .body(Map.of("tipo", "HORARIO_EXTRA", "inicio", local(quinta, 17).toString(), "fim", local(quinta, 19).toString()))
+                .body(Map.of(
+                        "tipo",
+                        "HORARIO_EXTRA",
+                        "inicio",
+                        local(quinta, 17).toString(),
+                        "fim",
+                        local(quinta, 19).toString()))
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
                 .statusCode(422);
 
-        String disponibilidade = horarios(profissional).replace("/horarios", "/disponibilidade")
-                + "?de=" + segunda + "&ate=" + segunda.plusDays(6);
+        String disponibilidade = horarios(profissional).replace("/horarios", "/disponibilidade") + "?de=" + segunda
+                + "&ate=" + segunda.plusDays(6);
         como(profissional)
                 .get(disponibilidade)
                 .then()
@@ -211,7 +236,10 @@ class AgendaConfiguracaoControllerIT {
                 .body("profissional", not(org.hamcrest.Matchers.hasKey("cpf")));
 
         // outro profissional não vê; DEV não vê
-        como(novoUsuario(Perfil.PROFISSIONAL)).get(horarios(profissional)).then().statusCode(403);
+        como(novoUsuario(Perfil.PROFISSIONAL))
+                .get(horarios(profissional))
+                .then()
+                .statusCode(403);
         como(novoUsuario(Perfil.DEV)).get(disponibilidade).then().statusCode(403);
         // profissional não cadastra horário
         como(profissional)
@@ -249,7 +277,8 @@ class AgendaConfiguracaoControllerIT {
                 .then()
                 .statusCode(204);
         como(profissional)
-                .get(horarios(profissional).replace("/horarios", "/disponibilidade") + "?de=" + hoje.plusDays(7) + "&ate=" + hoje.plusDays(7))
+                .get(horarios(profissional).replace("/horarios", "/disponibilidade") + "?de=" + hoje.plusDays(7)
+                        + "&ate=" + hoje.plusDays(7))
                 .then()
                 .statusCode(200)
                 .body("", hasSize(0));
@@ -258,8 +287,14 @@ class AgendaConfiguracaoControllerIT {
         como(novoUsuario(Perfil.MASTER))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "tipo", "AUSENCIA", "inicio", local(hoje.plusDays(1), 0).toString(),
-                        "fim", local(hoje.plusDays(2), 0).toString(), "motivo", "Curso"))
+                        "tipo",
+                        "AUSENCIA",
+                        "inicio",
+                        local(hoje.plusDays(1), 0).toString(),
+                        "fim",
+                        local(hoje.plusDays(2), 0).toString(),
+                        "motivo",
+                        "Curso"))
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
                 .statusCode(422)
@@ -267,8 +302,14 @@ class AgendaConfiguracaoControllerIT {
         String extra = como(novoUsuario(Perfil.ADMIN))
                 .contentType(ContentType.JSON)
                 .body(Map.of(
-                        "tipo", "HORARIO_EXTRA", "consultorioId", sala, "inicio", local(hoje.plusDays(1), 8).toString(),
-                        "fim", local(hoje.plusDays(1), 10).toString()))
+                        "tipo",
+                        "HORARIO_EXTRA",
+                        "consultorioId",
+                        sala,
+                        "inicio",
+                        local(hoje.plusDays(1), 8).toString(),
+                        "fim",
+                        local(hoje.plusDays(1), 10).toString()))
                 .post(horarios(profissional).replace("/horarios", "/excecoes"))
                 .then()
                 .statusCode(201)
@@ -327,7 +368,11 @@ class AgendaConfiguracaoControllerIT {
     private Usuario novoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "ag." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "ag." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

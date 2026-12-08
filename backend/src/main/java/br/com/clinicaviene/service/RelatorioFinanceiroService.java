@@ -14,12 +14,12 @@ import br.com.clinicaviene.enums.FormaPagamento;
 import br.com.clinicaviene.enums.SituacaoParcela;
 import br.com.clinicaviene.enums.TipoLancamento;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
-import br.com.clinicaviene.util.PlanilhaCsv;
 import br.com.clinicaviene.repository.AcertoRepasseRepository;
 import br.com.clinicaviene.repository.LancamentoPagamentoRepository;
 import br.com.clinicaviene.repository.PagamentoRepository;
 import br.com.clinicaviene.repository.ParcelaRepository;
 import br.com.clinicaviene.repository.RepasseRepository;
+import br.com.clinicaviene.util.PlanilhaCsv;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -45,6 +45,7 @@ public class RelatorioFinanceiroService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
     /** Período máximo de uma consulta (um ano e um dia, para pegar um ano inteiro com folga). */
     private static final long MAXIMO_DIAS = 366;
+
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -111,8 +112,13 @@ public class RelatorioFinanceiroService {
         csv.linha("Repasses por profissional (situação de hoje)");
         csv.linha("Profissional", "Devido (R$)", "Aguardando (R$)", "Liberado (R$)", "Pago (R$)", "A pagar (R$)");
         for (RepassesResponse.Resumo x : r.repasses()) {
-            csv.linha(x.profissionalNome(), PlanilhaCsv.numero(x.devido()), PlanilhaCsv.numero(x.aguardando()),
-                    PlanilhaCsv.numero(x.liberado()), PlanilhaCsv.numero(x.pago()), PlanilhaCsv.numero(x.aPagar()));
+            csv.linha(
+                    x.profissionalNome(),
+                    PlanilhaCsv.numero(x.devido()),
+                    PlanilhaCsv.numero(x.aguardando()),
+                    PlanilhaCsv.numero(x.liberado()),
+                    PlanilhaCsv.numero(x.pago()),
+                    PlanilhaCsv.numero(x.aPagar()));
         }
         auditoriaService.registrar(new RegistroAuditoria(
                 ator.id(), AcaoAuditoria.RELATORIO_FINANCEIRO_EXPORTADO, "Financeiro", null, inicio + " a " + fim));
@@ -131,9 +137,12 @@ public class RelatorioFinanceiroService {
         Instant de = inicio.atStartOfDay(agenda.fuso()).toInstant();
         Instant ate = fim.plusDays(1).atStartOfDay(agenda.fuso()).toInstant();
 
-        List<LancamentoPagamento> lancamentos = lancamentoRepository.findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThan(de, ate);
+        List<LancamentoPagamento> lancamentos =
+                lancamentoRepository.findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThan(de, ate);
         Map<UUID, Pagamento> pagamentos = pagamentoRepository
-                .findAllById(lancamentos.stream().map(LancamentoPagamento::getPagamentoId).collect(Collectors.toSet()))
+                .findAllById(lancamentos.stream()
+                        .map(LancamentoPagamento::getPagamentoId)
+                        .collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(Pagamento::getId, Function.identity()));
         List<RelatorioFinanceiroResponse.PorForma> porForma = new ArrayList<>();
@@ -149,25 +158,37 @@ public class RelatorioFinanceiroService {
         BigDecimal recebido = soma(lancamentos, TipoLancamento.RECEBIMENTO);
         BigDecimal estornado = soma(lancamentos, TipoLancamento.ESTORNO);
 
-        BigDecimal taxas = pagamentoRepository.findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThan(de, ate).stream()
-                .filter(p -> p.getSituacao().ativo())
-                .map(p -> p.getValorTaxa().add(p.getValorJuros()))
-                .reduce(ZERO, BigDecimal::add);
+        BigDecimal taxas =
+                pagamentoRepository.findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThan(de, ate).stream()
+                        .filter(p -> p.getSituacao().ativo())
+                        .map(p -> p.getValorTaxa().add(p.getValorJuros()))
+                        .reduce(ZERO, BigDecimal::add);
 
         LocalDate hoje = LocalDate.now(clock.withZone(agenda.fuso()));
         List<Parcela> abertas = parcelaRepository.findBySituacaoOrderByVencimentoAsc(SituacaoParcela.PENDENTE);
-        List<Parcela> vencidas = abertas.stream().filter(x -> x.getVencimento().isBefore(hoje)).toList();
+        List<Parcela> vencidas =
+                abertas.stream().filter(x -> x.getVencimento().isBefore(hoje)).toList();
 
-        BigDecimal acertos = acertoRepository
-                .findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThanOrderByRegistradoEmAsc(de, ate).stream()
-                .map(AcertoRepasse::getValor)
-                .reduce(ZERO, BigDecimal::add);
+        BigDecimal acertos =
+                acertoRepository
+                        .findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThanOrderByRegistradoEmAsc(de, ate)
+                        .stream()
+                        .map(AcertoRepasse::getValor)
+                        .reduce(ZERO, BigDecimal::add);
 
         RelatorioFinanceiroResponse relatorio = new RelatorioFinanceiroResponse(
-                inicio, fim, recebido, estornado, recebido.subtract(estornado), taxas, porForma,
+                inicio,
+                fim,
+                recebido,
+                estornado,
+                recebido.subtract(estornado),
+                taxas,
+                porForma,
                 abertas.stream().map(Parcela::saldo).reduce(ZERO, BigDecimal::add),
                 vencidas.stream().map(Parcela::saldo).reduce(ZERO, BigDecimal::add),
-                vencidas.size(), acertos, repasseService.resumos(repasseRepository.findAllByOrderByCriadoEmAsc()));
+                vencidas.size(),
+                acertos,
+                repasseService.resumos(repasseRepository.findAllByOrderByCriadoEmAsc()));
         return new Dados(relatorio, lancamentos, pagamentos);
     }
 

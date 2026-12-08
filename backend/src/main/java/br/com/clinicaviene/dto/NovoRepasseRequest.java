@@ -11,5 +11,8 @@ import java.util.UUID;
 /** % do profissional numa categoria a partir de uma data: {@code POST /api/v1/financeiro/configuracao/repasses}. */
 public record NovoRepasseRequest(
         @NotNull UUID categoriaId,
-        @NotNull @DecimalMin("0") @DecimalMax("100") @Digits(integer = 3, fraction = 4) BigDecimal percentualProfissional,
+
+        @NotNull @DecimalMin("0") @DecimalMax("100") @Digits(integer = 3, fraction = 4)
+        BigDecimal percentualProfissional,
+
         @NotNull LocalDate vigenciaInicio) {}

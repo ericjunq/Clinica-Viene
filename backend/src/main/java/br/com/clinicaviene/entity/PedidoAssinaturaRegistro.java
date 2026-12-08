@@ -64,7 +64,10 @@ public class PedidoAssinaturaRegistro {
     }
 
     public boolean utilizavel(Instant agora, int maximoTentativasCpf) {
-        return usadoEm == null && canceladoEm == null && agora.isBefore(expiraEm) && tentativasCpf < maximoTentativasCpf;
+        return usadoEm == null
+                && canceladoEm == null
+                && agora.isBefore(expiraEm)
+                && tentativasCpf < maximoTentativasCpf;
     }
 
     public void registrarCpfIncorreto() {

@@ -15,4 +15,7 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties("clinicaviene.agenda")
-public record AgendaProperties(@NotNull Duration grade, @NotNull Duration duracaoPadrao, @NotNull ZoneId fuso) {}
+public record AgendaProperties(
+        @NotNull Duration grade,
+        @NotNull Duration duracaoPadrao,
+        @NotNull ZoneId fuso) {}

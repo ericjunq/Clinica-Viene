@@ -2,28 +2,20 @@ package br.com.clinicaviene.service;
 
 import br.com.clinicaviene.config.ConviteProperties;
 import br.com.clinicaviene.config.EntregaDocumentoProperties;
-import br.com.clinicaviene.dto.LinkAssinaturaResponse;
-import br.com.clinicaviene.dto.ResumoAssinaturaResponse;
-import br.com.clinicaviene.entity.PedidoAssinaturaRegistro;
-import br.com.clinicaviene.exceptions.CpfNaoConfereException;
-import br.com.clinicaviene.exceptions.LinkAssinaturaInvalidoException;
-import br.com.clinicaviene.repository.PedidoAssinaturaRegistroRepository;
-import br.com.clinicaviene.util.CpfHasher;
-import br.com.clinicaviene.util.CpfUtils;
-import br.com.clinicaviene.util.QrCodeUtils;
-import br.com.clinicaviene.util.TokenUtils;
-import java.security.MessageDigest;
 import br.com.clinicaviene.dto.AssinaturaColetada;
 import br.com.clinicaviene.dto.AssinaturaRequest;
 import br.com.clinicaviene.dto.ConteudoRegistro;
+import br.com.clinicaviene.dto.LinkAssinaturaResponse;
 import br.com.clinicaviene.dto.ProntuarioResponse;
 import br.com.clinicaviene.dto.RegistroAuditoria;
 import br.com.clinicaviene.dto.RegistroParaAssinaturaDto;
+import br.com.clinicaviene.dto.ResumoAssinaturaResponse;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.Assinatura;
 import br.com.clinicaviene.entity.AssinaturaRegistroAtendimento;
 import br.com.clinicaviene.entity.Documento;
 import br.com.clinicaviene.entity.Paciente;
+import br.com.clinicaviene.entity.PedidoAssinaturaRegistro;
 import br.com.clinicaviene.entity.RegistroAtendimento;
 import br.com.clinicaviene.entity.ResponsavelLegal;
 import br.com.clinicaviene.entity.Usuario;
@@ -32,12 +24,20 @@ import br.com.clinicaviene.enums.MetodoAssinatura;
 import br.com.clinicaviene.enums.TipoDocumento;
 import br.com.clinicaviene.enums.TipoSignatario;
 import br.com.clinicaviene.exceptions.ConflitoException;
+import br.com.clinicaviene.exceptions.CpfNaoConfereException;
+import br.com.clinicaviene.exceptions.LinkAssinaturaInvalidoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.AssinaturaRegistroAtendimentoRepository;
 import br.com.clinicaviene.repository.AssinaturaRepository;
 import br.com.clinicaviene.repository.DocumentoRepository;
+import br.com.clinicaviene.repository.PedidoAssinaturaRegistroRepository;
 import br.com.clinicaviene.repository.ResponsavelLegalRepository;
+import br.com.clinicaviene.util.CpfHasher;
+import br.com.clinicaviene.util.CpfUtils;
+import br.com.clinicaviene.util.QrCodeUtils;
+import br.com.clinicaviene.util.TokenUtils;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -100,12 +100,17 @@ public class AssinaturaProcedimentoService {
      */
     @Transactional
     public ProntuarioResponse.AssinaturaPaciente assinarNaHora(
-            UUID registroId, AssinaturaRequest pedido, Boolean declaracao, UsuarioAutenticado ator, String ip,
+            UUID registroId,
+            AssinaturaRequest pedido,
+            Boolean declaracao,
+            UsuarioAutenticado ator,
+            String ip,
             String dispositivo) {
         exigirDeclaracao(declaracao);
         RegistroParaAssinaturaDto dados = prontuarioService.paraAssinatura(registroId, ator);
-        String identidade = "Assinatura presencial, na presença de " + dados.profissional().getNomeCompleto()
-                + " (sessão autenticada do profissional no sistema da clínica)";
+        String identidade =
+                "Assinatura presencial, na presença de " + dados.profissional().getNomeCompleto()
+                        + " (sessão autenticada do profissional no sistema da clínica)";
         return assinar(dados, pedido, identidade, ator.id(), ip, dispositivo);
     }
 
@@ -125,7 +130,9 @@ public class AssinaturaProcedimentoService {
         if (enviarEmail && destinatario == null) {
             throw new RegraNegocioException("Sem e-mail cadastrado para quem assina: mostre o QR code ao paciente.");
         }
-        pedidoRepository.findByRegistroIdAndUsadoEmIsNullAndCanceladoEmIsNull(registroId).forEach(p -> p.cancelar(agora));
+        pedidoRepository
+                .findByRegistroIdAndUsadoEmIsNullAndCanceladoEmIsNull(registroId)
+                .forEach(p -> p.cancelar(agora));
         String token = TokenUtils.gerar();
         Instant expiraEm = agora.plus(entregaProperties.validade());
         String mascarado = destinatario == null ? null : ConviteService.mascararEmail(destinatario);
@@ -133,10 +140,15 @@ public class AssinaturaProcedimentoService {
                 registroId, TokenUtils.sha256(token), ator.id(), agora, expiraEm, mascarado));
         String link = conviteProperties.urlPublica().replaceAll("/+$", "") + "/assinar#" + token;
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.ASSINATURA_LINK_GERADO, REGISTRO, registroId.toString(),
+                ator.id(),
+                AcaoAuditoria.ASSINATURA_LINK_GERADO,
+                REGISTRO,
+                registroId.toString(),
                 enviarEmail ? "enviado por e-mail" : "mostrado na tela"));
         if (destinatario != null) {
-            emailService.enviar(destinatario, "Viene Odontologia & Saúde — assine o registro do seu atendimento",
+            emailService.enviar(
+                    destinatario,
+                    "Viene Odontologia & Saúde — assine o registro do seu atendimento",
                     "Olá!\n\nFalta a sua assinatura no registro do atendimento na Viene Odontologia & Saúde. Para"
                             + " conferir e assinar, acesse:\n\n" + link + "\n\n"
                             + "Por segurança, a página vai pedir o CPF de quem assina. O link vale por "
@@ -154,18 +166,29 @@ public class AssinaturaProcedimentoService {
         Signatario s = signatario(dados.paciente(), agora());
         conferirCpf(pedido, s, cpf, dados.paciente().getId());
         auditoriaService.registrar(new RegistroAuditoria(
-                null, AcaoAuditoria.ASSINATURA_LINK_ABERTO, REGISTRO, pedido.getRegistroId().toString(), null));
+                null,
+                AcaoAuditoria.ASSINATURA_LINK_ABERTO,
+                REGISTRO,
+                pedido.getRegistroId().toString(),
+                null));
         return new ResumoAssinaturaResponse(
-                dados.paciente().getNomeCompleto(), dados.profissional().getNomeCompleto(),
+                dados.paciente().getNomeCompleto(),
+                dados.profissional().getNomeCompleto(),
                 DATA_HORA.format(dados.registro().getAtendidoEm().atZone(FUSO_CLINICA)),
-                dados.conteudo().procedimentos(), s.nome(), s.peloResponsavel() ? "Responsável legal" : "Paciente",
+                dados.conteudo().procedimentos(),
+                s.nome(),
+                s.peloResponsavel() ? "Responsável legal" : "Paciente",
                 DECLARACAO);
     }
 
     /** Assina pelo link: confere o CPF de novo, grava como na hora e encerra o link (uso único). */
     @Transactional(noRollbackFor = CpfNaoConfereException.class)
     public ProntuarioResponse.AssinaturaPaciente assinarPeloLink(
-            String token, String cpf, AssinaturaRequest pedidoAssinatura, Boolean declaracao, String ip,
+            String token,
+            String cpf,
+            AssinaturaRequest pedidoAssinatura,
+            Boolean declaracao,
+            String ip,
             String dispositivo) {
         PedidoAssinaturaRegistro pedido = pedidoValido(token);
         RegistroParaAssinaturaDto dados = prontuarioService.paraAssinaturaPeloLink(pedido.getRegistroId());
@@ -190,30 +213,35 @@ public class AssinaturaProcedimentoService {
             throw new LinkAssinaturaInvalidoException();
         }
         Instant agora = agora();
-        return pedidoRepository.findByTokenHash(TokenUtils.sha256(token))
+        return pedidoRepository
+                .findByTokenHash(TokenUtils.sha256(token))
                 .filter(p -> p.utilizavel(agora, entregaProperties.tentativasCpf()))
                 .orElseThrow(LinkAssinaturaInvalidoException::new);
     }
 
     private void conferirCpf(PedidoAssinaturaRegistro pedido, Signatario s, String cpf, UUID pacienteId) {
         String normalizado = CpfUtils.normalizar(cpf);
-        boolean confere = normalizado != null && CpfUtils.valido(normalizado) && s.cpfHash() != null
+        boolean confere = normalizado != null
+                && CpfUtils.valido(normalizado)
+                && s.cpfHash() != null
                 && MessageDigest.isEqual(
                         cpfHasher.calcular(normalizado).getBytes(StandardCharsets.UTF_8),
                         s.cpfHash().getBytes(StandardCharsets.UTF_8));
         if (!confere) {
             pedido.registrarCpfIncorreto();
-            auditoriaService.registrar(RegistroAuditoria.sobre(
-                    null, AcaoAuditoria.ASSINATURA_LINK_CPF_INCORRETO, "Paciente", pacienteId));
+            auditoriaService.registrar(
+                    RegistroAuditoria.sobre(null, AcaoAuditoria.ASSINATURA_LINK_CPF_INCORRETO, "Paciente", pacienteId));
             throw new CpfNaoConfereException();
         }
     }
 
     /** Quem assina: o paciente; se menor (ou sem CPF), o responsável legal. */
-    private record Signatario(String nome, String cpfHash, String email, boolean peloResponsavel, ResponsavelLegal responsavel) {}
+    private record Signatario(
+            String nome, String cpfHash, String email, boolean peloResponsavel, ResponsavelLegal responsavel) {}
 
     private Signatario signatario(Paciente paciente, Instant agora) {
-        ResponsavelLegal responsavel = responsavelRepository.findByPacienteId(paciente.getId()).orElse(null);
+        ResponsavelLegal responsavel =
+                responsavelRepository.findByPacienteId(paciente.getId()).orElse(null);
         boolean menor = paciente.menorDeIdade(LocalDate.ofInstant(agora, FUSO_CLINICA));
         if (menor && responsavel == null) {
             throw new RegraNegocioException(
@@ -221,13 +249,18 @@ public class AssinaturaProcedimentoService {
         }
         if (menor || (paciente.getCpfHash() == null && responsavel != null)) {
             return new Signatario(
-                    responsavel.getNomeCompleto(), responsavel.getCpfHash(),
-                    responsavel.getEmail() != null ? responsavel.getEmail() : paciente.getEmail(), true, responsavel);
+                    responsavel.getNomeCompleto(),
+                    responsavel.getCpfHash(),
+                    responsavel.getEmail() != null ? responsavel.getEmail() : paciente.getEmail(),
+                    true,
+                    responsavel);
         }
         return new Signatario(
-                paciente.getNomeCompleto(), paciente.getCpfHash(),
+                paciente.getNomeCompleto(),
+                paciente.getCpfHash(),
                 paciente.getEmail() != null ? paciente.getEmail() : responsavel == null ? null : responsavel.getEmail(),
-                false, responsavel);
+                false,
+                responsavel);
     }
 
     private static void exigirDeclaracao(Boolean declaracao) {
@@ -242,7 +275,11 @@ public class AssinaturaProcedimentoService {
 
     /** Núcleo comum (na hora ou pelo link): gera o PDF com as duas assinaturas, guarda, liga ao registro e avisa. */
     private ProntuarioResponse.AssinaturaPaciente assinar(
-            RegistroParaAssinaturaDto dados, AssinaturaRequest pedido, String identidade, UUID atorId, String ip,
+            RegistroParaAssinaturaDto dados,
+            AssinaturaRequest pedido,
+            String identidade,
+            UUID atorId,
+            String ip,
             String dispositivo) {
         UUID registroId = dados.registro().getId();
         Paciente paciente = dados.paciente();
@@ -255,9 +292,20 @@ public class AssinaturaProcedimentoService {
 
         UUID documentoId = Documento.novoId();
         String hashConteudo = hashConteudo(dados, assinatura, nomeSignatario, agora);
-        byte[] pdf = documentoPdfService.gerar(TEMPLATE, modeloPdf(
-                dados, assinatura, nomeSignatario, peloResponsavel, responsavel, identidade, agora, ip, dispositivo,
-                documentoId, hashConteudo));
+        byte[] pdf = documentoPdfService.gerar(
+                TEMPLATE,
+                modeloPdf(
+                        dados,
+                        assinatura,
+                        nomeSignatario,
+                        peloResponsavel,
+                        responsavel,
+                        identidade,
+                        agora,
+                        ip,
+                        dispositivo,
+                        documentoId,
+                        hashConteudo));
         String sha256 = FichaAnamneseService.sha256(pdf);
         String chave = "pacientes/" + paciente.getId() + "/procedimentos/" + documentoId + ".pdf";
         armazenamentoService.guardar(chave, pdf);
@@ -273,15 +321,25 @@ public class AssinaturaProcedimentoService {
         evidencias.put("sha256Pdf", sha256);
         TipoSignatario tipo = peloResponsavel ? TipoSignatario.RESPONSAVEL_LEGAL : TipoSignatario.PACIENTE;
         assinaturaRepository.save(new Assinatura(
-                documentoId, provedorAssinatura.nome(), assinatura.identificadorProvedor(), tipo, nomeSignatario,
-                assinatura.metodo(), jsonMapper.writeValueAsString(evidencias), agora));
+                documentoId,
+                provedorAssinatura.nome(),
+                assinatura.identificadorProvedor(),
+                tipo,
+                nomeSignatario,
+                assinatura.metodo(),
+                jsonMapper.writeValueAsString(evidencias),
+                agora));
         try {
-            assinaturaRegistroRepository.saveAndFlush(new AssinaturaRegistroAtendimento(registroId, documentoId, agora));
+            assinaturaRegistroRepository.saveAndFlush(
+                    new AssinaturaRegistroAtendimento(registroId, documentoId, agora));
         } catch (DataIntegrityViolationException corrida) {
             throw new ConflitoException("O paciente já assinou este registro.");
         }
         auditoriaService.registrar(new RegistroAuditoria(
-                atorId, AcaoAuditoria.REGISTRO_ASSINADO_PACIENTE, REGISTRO, registroId.toString(),
+                atorId,
+                AcaoAuditoria.REGISTRO_ASSINADO_PACIENTE,
+                REGISTRO,
+                registroId.toString(),
                 "documento " + documentoId + " assinado pelo " + (peloResponsavel ? "responsável" : "paciente")
                         + (atorId == null ? " pelo link" : " na hora")));
         entregaDocumentoService.enviarDocumentoAssinado(
@@ -298,24 +356,41 @@ public class AssinaturaProcedimentoService {
         conteudo.put("signatario", nomeSignatario);
         conteudo.put("declaracao", DECLARACAO);
         conteudo.put("metodo", a.metodo());
-        conteudo.put("assinatura", a.metodo() == MetodoAssinatura.DESENHO
-                ? FichaAnamneseService.sha256(a.imagemDataUri().getBytes(StandardCharsets.UTF_8))
-                : a.nomeDigitado());
+        conteudo.put(
+                "assinatura",
+                a.metodo() == MetodoAssinatura.DESENHO
+                        ? FichaAnamneseService.sha256(a.imagemDataUri().getBytes(StandardCharsets.UTF_8))
+                        : a.nomeDigitado());
         conteudo.put("assinadoEm", assinadoEm.toString());
-        return FichaAnamneseService.sha256(jsonMapper.writeValueAsString(conteudo).getBytes(StandardCharsets.UTF_8));
+        return FichaAnamneseService.sha256(
+                jsonMapper.writeValueAsString(conteudo).getBytes(StandardCharsets.UTF_8));
     }
 
     private Map<String, Object> modeloPdf(
-            RegistroParaAssinaturaDto d, AssinaturaColetada a, String nomeSignatario, boolean peloResponsavel,
-            ResponsavelLegal responsavel, String identidade, Instant agora, String ip, String dispositivo,
-            UUID documentoId, String hashConteudo) {
+            RegistroParaAssinaturaDto d,
+            AssinaturaColetada a,
+            String nomeSignatario,
+            boolean peloResponsavel,
+            ResponsavelLegal responsavel,
+            String identidade,
+            Instant agora,
+            String ip,
+            String dispositivo,
+            UUID documentoId,
+            String hashConteudo) {
         RegistroAtendimento r = d.registro();
         Usuario prof = d.profissional();
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("paciente", Map.of(
-                "nome", d.paciente().getNomeCompleto(),
-                "cpf", d.paciente().getCpf() == null ? "não informado" : FichaAnamneseService.cpfFormatado(d.paciente().getCpf()),
-                "nascimento", DATA.format(d.paciente().getDataNascimento())));
+        m.put(
+                "paciente",
+                Map.of(
+                        "nome", d.paciente().getNomeCompleto(),
+                        "cpf",
+                                d.paciente().getCpf() == null
+                                        ? "não informado"
+                                        : FichaAnamneseService.cpfFormatado(
+                                                d.paciente().getCpf()),
+                        "nascimento", DATA.format(d.paciente().getDataNascimento())));
         String registroProfissional = prof.getConselho() == null
                 ? ""
                 : prof.getConselho().name() + " " + prof.getNumeroRegistro() + "/" + prof.getUfRegistro();
@@ -331,27 +406,37 @@ public class AssinaturaProcedimentoService {
         }
         m.put("procedimentos", procedimentos);
         m.put("mostrarDente", d.conteudo().campos().denteRegiao());
-        m.put("assinaturaProfissional", "Registrado e assinado eletronicamente por " + prof.getNomeCompleto()
-                + (registroProfissional.isEmpty() ? "" : " (" + registroProfissional + ")") + " em "
-                + DATA_HORA.format(r.getAssinadoEm().atZone(FUSO_CLINICA)) + " (UTC-3), na sessão autenticada dele "
-                + "no sistema da clínica.");
+        m.put(
+                "assinaturaProfissional",
+                "Registrado e assinado eletronicamente por " + prof.getNomeCompleto()
+                        + (registroProfissional.isEmpty() ? "" : " (" + registroProfissional + ")") + " em "
+                        + DATA_HORA.format(r.getAssinadoEm().atZone(FUSO_CLINICA))
+                        + " (UTC-3), na sessão autenticada dele "
+                        + "no sistema da clínica.");
         m.put("hashRegistro", r.getHashConteudo());
         m.put("declaracao", DECLARACAO);
         Map<String, Object> assinatura = new LinkedHashMap<>();
         assinatura.put("imagem", a.imagemDataUri());
         assinatura.put("nomeDigitado", a.nomeDigitado());
         assinatura.put("signatario", nomeSignatario);
-        assinatura.put("papel", peloResponsavel
-                ? "Responsável legal (" + FichaAnamneseService.parentesco(responsavel.getParentesco()) + ")"
-                : "Paciente");
-        assinatura.put("metodo", a.metodo() == MetodoAssinatura.DESENHO ? "assinatura desenhada na tela" : "nome digitado");
+        assinatura.put(
+                "papel",
+                peloResponsavel
+                        ? "Responsável legal (" + FichaAnamneseService.parentesco(responsavel.getParentesco()) + ")"
+                        : "Paciente");
+        assinatura.put(
+                "metodo", a.metodo() == MetodoAssinatura.DESENHO ? "assinatura desenhada na tela" : "nome digitado");
         m.put("assinatura", assinatura);
         List<Map<String, Object>> evidencias = new ArrayList<>();
         evidencias.add(evidencia("Confirmação de identidade", identidade, false));
-        evidencias.add(evidencia("Data e hora", DATA_HORA.format(agora.atZone(FUSO_CLINICA)) + " (UTC-3) · " + agora, false));
+        evidencias.add(
+                evidencia("Data e hora", DATA_HORA.format(agora.atZone(FUSO_CLINICA)) + " (UTC-3) · " + agora, false));
         evidencias.add(evidencia("Endereço IP", ip == null ? "não informado" : ip, false));
         evidencias.add(evidencia("Aparelho / navegador", dispositivo == null ? "não informado" : dispositivo, false));
-        evidencias.add(evidencia("Plataforma de assinatura", "Sistema ClinicaViene (provedor " + provedorAssinatura.nome() + ")", false));
+        evidencias.add(evidencia(
+                "Plataforma de assinatura",
+                "Sistema ClinicaViene (provedor " + provedorAssinatura.nome() + ")",
+                false));
         evidencias.add(evidencia("Registro de atendimento", r.getId().toString(), true));
         evidencias.add(evidencia("Documento", documentoId.toString(), true));
         evidencias.add(evidencia("Hash SHA-256 do conteúdo", hashConteudo, true));

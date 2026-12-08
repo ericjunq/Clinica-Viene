@@ -66,8 +66,15 @@ class ProntuarioControllerIT {
         UUID paciente = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Paciente API " + UUID.randomUUID(), CpfsFicticios.gerar(), LocalDate.of(1980, 1, 2),
-                                null, "77999990002", null, null, null, false),
+                                "Paciente API " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                LocalDate.of(1980, 1, 2),
+                                null,
+                                "77999990002",
+                                null,
+                                null,
+                                null,
+                                false),
                         recepcaoAutenticada)
                 .getId();
         Usuario profissional = novoUsuario(Perfil.PROFISSIONAL);
@@ -117,8 +124,15 @@ class ProntuarioControllerIT {
         UUID paciente = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Paciente API " + UUID.randomUUID(), CpfsFicticios.gerar(), LocalDate.of(1981, 1, 2),
-                                null, "77999990004", null, null, null, false),
+                                "Paciente API " + UUID.randomUUID(),
+                                CpfsFicticios.gerar(),
+                                LocalDate.of(1981, 1, 2),
+                                null,
+                                "77999990004",
+                                null,
+                                null,
+                                null,
+                                false),
                         new UsuarioAutenticado(recepcao.getId(), Perfil.ADMIN))
                 .getId();
         Usuario profissional = novoUsuario(Perfil.PROFISSIONAL);
@@ -183,7 +197,11 @@ class ProntuarioControllerIT {
     private Usuario novoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "pc." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "pc." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

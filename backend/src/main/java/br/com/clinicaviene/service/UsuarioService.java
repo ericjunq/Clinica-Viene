@@ -1,10 +1,9 @@
 package br.com.clinicaviene.service;
 
 import br.com.clinicaviene.auth.PerfilPermissoes;
-import br.com.clinicaviene.auth.UsuarioJwtConverter;
 import br.com.clinicaviene.dto.NovoUsuarioDto;
-import br.com.clinicaviene.dto.RegistroProfissionalDto;
 import br.com.clinicaviene.dto.RegistroAuditoria;
+import br.com.clinicaviene.dto.RegistroProfissionalDto;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
 import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
@@ -57,7 +56,8 @@ public class UsuarioService {
             throw new AccessDeniedException("Sem permissão para criar este perfil");
         }
         Usuario usuario = salvarNovo(normalizar(dados), ator.id());
-        auditoria.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.USUARIO_CRIADO, ENTIDADE, usuario.getId()));
+        auditoria.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.USUARIO_CRIADO, ENTIDADE, usuario.getId()));
         return usuario;
     }
 
@@ -135,7 +135,8 @@ public class UsuarioService {
         }
         exigirSenhaValida(novaSenha);
         usuario.definirSenha(codificador.encode(novaSenha), false, agora());
-        auditoria.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.SENHA_ALTERADA, ENTIDADE, usuario.getId()));
+        auditoria.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.SENHA_ALTERADA, ENTIDADE, usuario.getId()));
     }
 
     /**
@@ -164,9 +165,16 @@ public class UsuarioService {
         }
         validarRegistro(usuario.getPerfil(), reg, id);
         usuario.atualizarDados(
-                nome, emailNormalizado, vazioComoNulo(telefone), reg.areaAtuacao(), reg.conselho(),
-                reg.numeroRegistro(), reg.ufRegistro(), agora());
-        auditoria.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.USUARIO_ALTERADO, ENTIDADE, usuario.getId()));
+                nome,
+                emailNormalizado,
+                vazioComoNulo(telefone),
+                reg.areaAtuacao(),
+                reg.conselho(),
+                reg.numeroRegistro(),
+                reg.ufRegistro(),
+                agora());
+        auditoria.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.USUARIO_ALTERADO, ENTIDADE, usuario.getId()));
         return usuario;
     }
 
@@ -175,7 +183,8 @@ public class UsuarioService {
      * gerenciar o usuário e poder criar o perfil novo. As sessões do usuário caem (ele entra de novo).
      */
     @Transactional
-    public Usuario alterarPerfil(UUID id, Perfil novoPerfil, RegistroProfissionalDto registro, UsuarioAutenticado ator) {
+    public Usuario alterarPerfil(
+            UUID id, Perfil novoPerfil, RegistroProfissionalDto registro, UsuarioAutenticado ator) {
         if (novoPerfil == Perfil.DEV) {
             throw new RegraNegocioException("Usuários DEV não podem ser criados pelo sistema.");
         }
@@ -235,7 +244,8 @@ public class UsuarioService {
                 throw new RegraNegocioException("Já existe um usuário com este registro profissional.");
             }
         } else if (!reg.vazio()) {
-            throw new RegraNegocioException("Área de atuação e registro profissional são só para o perfil PROFISSIONAL.");
+            throw new RegraNegocioException(
+                    "Área de atuação e registro profissional são só para o perfil PROFISSIONAL.");
         }
     }
 
@@ -270,8 +280,7 @@ public class UsuarioService {
                         dados.conselho(), dados.numeroRegistro(), dados.ufRegistro())) {
             throw new RegraNegocioException("Já existe um usuário com este registro profissional.");
         }
-        Usuario usuario =
-                new Usuario(dados, hash, codificador.encode(dados.senhaProvisoria()), criadoPor, agora());
+        Usuario usuario = new Usuario(dados, hash, codificador.encode(dados.senhaProvisoria()), criadoPor, agora());
         return repositorio.save(usuario);
     }
 
@@ -304,7 +313,8 @@ public class UsuarioService {
                 throw new RegraNegocioException("UF do registro profissional inválida.");
             }
         } else if (temRegistro) {
-            throw new RegraNegocioException("Área de atuação e registro profissional são só para o perfil PROFISSIONAL.");
+            throw new RegraNegocioException(
+                    "Área de atuação e registro profissional são só para o perfil PROFISSIONAL.");
         }
         exigirSenhaValida(dados.senhaProvisoria());
     }

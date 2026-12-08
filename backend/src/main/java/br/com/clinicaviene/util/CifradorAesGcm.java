@@ -47,7 +47,8 @@ public class CifradorAesGcm {
             chaves.put(versao, new SecretKeySpec(chave, "AES"));
         });
         if (!chaves.containsKey(versaoAtiva)) {
-            throw new IllegalArgumentException("A versão ativa '" + versaoAtiva + "' não está entre as chaves configuradas");
+            throw new IllegalArgumentException(
+                    "A versão ativa '" + versaoAtiva + "' não está entre as chaves configuradas");
         }
         this.versaoAtiva = versaoAtiva;
     }
@@ -68,7 +69,10 @@ public class CifradorAesGcm {
             cipher.init(Cipher.ENCRYPT_MODE, chaves.get(versaoAtiva), new GCMParameterSpec(TAMANHO_TAG_BITS, iv));
             cipher.updateAAD(versaoAtiva.getBytes(StandardCharsets.UTF_8));
             byte[] cifrado = cipher.doFinal(texto.getBytes(StandardCharsets.UTF_8));
-            byte[] saida = ByteBuffer.allocate(iv.length + cifrado.length).put(iv).put(cifrado).array();
+            byte[] saida = ByteBuffer.allocate(iv.length + cifrado.length)
+                    .put(iv)
+                    .put(cifrado)
+                    .array();
             return versaoAtiva + SEPARADOR + Base64.getEncoder().encodeToString(saida);
         } catch (GeneralSecurityException e) {
             throw new CriptografiaException("Falha ao cifrar valor", e);
@@ -95,10 +99,7 @@ public class CifradorAesGcm {
                 throw new CriptografiaException("Valor cifrado em formato inválido");
             }
             Cipher cipher = Cipher.getInstance(ALGORITMO);
-            cipher.init(
-                    Cipher.DECRYPT_MODE,
-                    chave,
-                    new GCMParameterSpec(TAMANHO_TAG_BITS, dados, 0, TAMANHO_IV_BYTES));
+            cipher.init(Cipher.DECRYPT_MODE, chave, new GCMParameterSpec(TAMANHO_TAG_BITS, dados, 0, TAMANHO_IV_BYTES));
             cipher.updateAAD(versao.getBytes(StandardCharsets.UTF_8));
             byte[] texto = cipher.doFinal(dados, TAMANHO_IV_BYTES, dados.length - TAMANHO_IV_BYTES);
             return new String(texto, StandardCharsets.UTF_8);
@@ -150,7 +151,10 @@ public class CifradorAesGcm {
         }
         try {
             Cipher cipher = Cipher.getInstance(ALGORITMO);
-            cipher.init(Cipher.DECRYPT_MODE, chave, new GCMParameterSpec(TAMANHO_TAG_BITS, dados, inicioIv, TAMANHO_IV_BYTES));
+            cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    chave,
+                    new GCMParameterSpec(TAMANHO_TAG_BITS, dados, inicioIv, TAMANHO_IV_BYTES));
             cipher.updateAAD(versao.getBytes(StandardCharsets.UTF_8));
             int inicioCifrado = inicioIv + TAMANHO_IV_BYTES;
             return cipher.doFinal(dados, inicioCifrado, dados.length - inicioCifrado);

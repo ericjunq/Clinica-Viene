@@ -80,15 +80,44 @@ class AvisosTempoRealIT {
         Usuario profissional = novoUsuario(Perfil.PROFISSIONAL);
         Usuario outroProfissional = novoUsuario(Perfil.PROFISSIONAL);
         LocalDate dia = LocalDate.now(BAHIA).plusWeeks(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.THURSDAY));
-        String sala = criar(novoUsuario(Perfil.MASTER), "/api/v1/consultorios", Map.of("nome", "Sala " + UUID.randomUUID()));
-        String categoria = criar(novoUsuario(Perfil.MASTER), "/api/v1/categorias-procedimento", Map.of(
-                "areaAtuacao", "ODONTOLOGIA", "codigo", "AVISO_" + System.nanoTime(), "nome", "Aviso " + System.nanoTime()));
-        criar(recepcao, "/api/v1/profissionais/" + profissional.getId() + "/horarios-fixos", Map.of(
-                "consultorioId", sala, "diaSemana", dia.getDayOfWeek().name(), "horaInicio", "08:00", "horaFim", "12:00",
-                "vigenciaInicio", LocalDate.now(BAHIA).toString()));
-        String paciente = criar(recepcao, "/api/v1/pacientes", Map.of(
-                "nomeCompleto", "Paciente Aviso " + UUID.randomUUID(), "cpf", CpfsFicticios.gerar(),
-                "dataNascimento", "1990-05-20", "telefone", "77999990000"));
+        String sala =
+                criar(novoUsuario(Perfil.MASTER), "/api/v1/consultorios", Map.of("nome", "Sala " + UUID.randomUUID()));
+        String categoria = criar(
+                novoUsuario(Perfil.MASTER),
+                "/api/v1/categorias-procedimento",
+                Map.of(
+                        "areaAtuacao",
+                        "ODONTOLOGIA",
+                        "codigo",
+                        "AVISO_" + System.nanoTime(),
+                        "nome",
+                        "Aviso " + System.nanoTime()));
+        criar(
+                recepcao,
+                "/api/v1/profissionais/" + profissional.getId() + "/horarios-fixos",
+                Map.of(
+                        "consultorioId",
+                        sala,
+                        "diaSemana",
+                        dia.getDayOfWeek().name(),
+                        "horaInicio",
+                        "08:00",
+                        "horaFim",
+                        "12:00",
+                        "vigenciaInicio",
+                        LocalDate.now(BAHIA).toString()));
+        String paciente = criar(
+                recepcao,
+                "/api/v1/pacientes",
+                Map.of(
+                        "nomeCompleto",
+                        "Paciente Aviso " + UUID.randomUUID(),
+                        "cpf",
+                        CpfsFicticios.gerar(),
+                        "dataNascimento",
+                        "1990-05-20",
+                        "telefone",
+                        "77999990000"));
 
         BlockingQueue<String> avisosDoProfissional = new LinkedBlockingQueue<>();
         BlockingQueue<String> avisosDoOutro = new LinkedBlockingQueue<>();
@@ -101,11 +130,23 @@ class AvisosTempoRealIT {
         assinar(sessaoRecepcao, "/topic/agenda", agenda);
         Thread.sleep(300); // as assinaturas chegam ao broker antes dos avisos
 
-        String agendamento = criar(recepcao, "/api/v1/agendamentos", Map.of(
-                "pacienteId", paciente, "profissionalId", profissional.getId().toString(), "consultorioId", sala,
-                "inicio", dia.atTime(LocalTime.of(9, 0)).atZone(BAHIA).toInstant().toString(),
-                "itens", List.of(Map.of("categoriaId", categoria))));
-        assertThat(agenda.poll(5, TimeUnit.SECONDS)).contains("\"dia\":\"" + dia + "\"").doesNotContain("Paciente");
+        String agendamento = criar(
+                recepcao,
+                "/api/v1/agendamentos",
+                Map.of(
+                        "pacienteId",
+                        paciente,
+                        "profissionalId",
+                        profissional.getId().toString(),
+                        "consultorioId",
+                        sala,
+                        "inicio",
+                        dia.atTime(LocalTime.of(9, 0)).atZone(BAHIA).toInstant().toString(),
+                        "itens",
+                        List.of(Map.of("categoriaId", categoria))));
+        assertThat(agenda.poll(5, TimeUnit.SECONDS))
+                .contains("\"dia\":\"" + dia + "\"")
+                .doesNotContain("Paciente");
 
         como(recepcao)
                 .contentType(ContentType.JSON)
@@ -135,7 +176,9 @@ class AvisosTempoRealIT {
             conectar.add("Authorization", "Bearer " + token);
         }
         return cliente.connectAsync(
-                        "ws://localhost:" + porta + "/api/v1/ws", new WebSocketHttpHeaders(), conectar,
+                        "ws://localhost:" + porta + "/api/v1/ws",
+                        new WebSocketHttpHeaders(),
+                        conectar,
                         new StompSessionHandlerAdapter() {})
                 .get(5, TimeUnit.SECONDS);
     }
@@ -176,7 +219,11 @@ class AvisosTempoRealIT {
     private Usuario novoUsuario(Perfil perfil) {
         boolean prof = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "aviso." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "aviso." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 prof ? AreaAtuacao.ODONTOLOGIA : null,
                 prof ? ConselhoProfissional.CRO : null,
                 prof ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

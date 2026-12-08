@@ -22,7 +22,12 @@ public final class QrCodeUtils {
     public static String pngDataUri(String conteudo) {
         try {
             BitMatrix matriz = new QRCodeWriter()
-                    .encode(conteudo, BarcodeFormat.QR_CODE, TAMANHO_PIXELS, TAMANHO_PIXELS, Map.of(EncodeHintType.MARGIN, 1));
+                    .encode(
+                            conteudo,
+                            BarcodeFormat.QR_CODE,
+                            TAMANHO_PIXELS,
+                            TAMANHO_PIXELS,
+                            Map.of(EncodeHintType.MARGIN, 1));
             ByteArrayOutputStream saida = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(matriz, "PNG", saida);
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(saida.toByteArray());

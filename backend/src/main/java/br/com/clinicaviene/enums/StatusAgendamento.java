@@ -15,7 +15,8 @@ public enum StatusAgendamento {
     /** Transições permitidas (remarcar = cancelar + novo agendamento ligado ao anterior). */
     public boolean podeIrPara(StatusAgendamento novo) {
         return switch (this) {
-            case AGENDADO -> Set.of(CONFIRMADO, PACIENTE_CHEGOU, FALTOU, CANCELADO).contains(novo);
+            case AGENDADO ->
+                Set.of(CONFIRMADO, PACIENTE_CHEGOU, FALTOU, CANCELADO).contains(novo);
             case CONFIRMADO -> Set.of(PACIENTE_CHEGOU, FALTOU, CANCELADO).contains(novo);
             case PACIENTE_CHEGOU -> Set.of(EM_ATENDIMENTO, CANCELADO).contains(novo);
             case EM_ATENDIMENTO -> novo == CONCLUIDO;

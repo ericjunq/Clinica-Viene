@@ -22,18 +22,22 @@ public class PoliticaSenhaValidatorTest {
 
     @Test
     void exigeMaiuscula() {
-        assertThat(PoliticaSenhaValidator.violacoes("semmaiuscula#123")).containsExactly("ter pelo menos 1 letra maiúscula");
+        assertThat(PoliticaSenhaValidator.violacoes("semmaiuscula#123"))
+                .containsExactly("ter pelo menos 1 letra maiúscula");
     }
 
     @Test
     void exigeMinuscula() {
-        assertThat(PoliticaSenhaValidator.violacoes("SEMMINUSCULA#123")).containsExactly("ter pelo menos 1 letra minúscula");
+        assertThat(PoliticaSenhaValidator.violacoes("SEMMINUSCULA#123"))
+                .containsExactly("ter pelo menos 1 letra minúscula");
     }
 
     @Test
     void exigeCaractereEspecialEEspacoNaoConta() {
-        assertThat(PoliticaSenhaValidator.violacoes("SemEspecial123")).containsExactly("ter pelo menos 1 caractere especial");
-        assertThat(PoliticaSenhaValidator.violacoes("Sem Especial 123")).containsExactly("ter pelo menos 1 caractere especial");
+        assertThat(PoliticaSenhaValidator.violacoes("SemEspecial123"))
+                .containsExactly("ter pelo menos 1 caractere especial");
+        assertThat(PoliticaSenhaValidator.violacoes("Sem Especial 123"))
+                .containsExactly("ter pelo menos 1 caractere especial");
     }
 
     @Test
@@ -43,7 +47,8 @@ public class PoliticaSenhaValidatorTest {
 
     @Test
     void limitaTamanhoMaximoEListaTudoQueFalta() {
-        assertThat(PoliticaSenhaValidator.violacoes("A#" + "a".repeat(127))).containsExactly("ter no máximo 128 caracteres");
+        assertThat(PoliticaSenhaValidator.violacoes("A#" + "a".repeat(127)))
+                .containsExactly("ter no máximo 128 caracteres");
         assertThat(PoliticaSenhaValidator.violacoes(null)).hasSize(4);
         assertThat(PoliticaSenhaValidator.violacoes("")).hasSize(4);
     }

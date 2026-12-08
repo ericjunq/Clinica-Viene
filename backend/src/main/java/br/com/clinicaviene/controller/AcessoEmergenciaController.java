@@ -41,7 +41,10 @@ public class AcessoEmergenciaController {
             @Valid @RequestBody NovoAcessoEmergenciaRequest request,
             HttpServletRequest http) {
         return acessoService.abrirEmergencia(
-                pacienteId, request.justificativa(), usuarioAutenticadoProvider.obter(), http.getRemoteAddr(),
+                pacienteId,
+                request.justificativa(),
+                usuarioAutenticadoProvider.obter(),
+                http.getRemoteAddr(),
                 http.getHeader(HttpHeaders.USER_AGENT));
     }
 

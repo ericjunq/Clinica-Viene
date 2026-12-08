@@ -106,7 +106,8 @@ class CadastroPublicoServiceIT {
         recepcao = usuario(Perfil.ADMIN);
         UsuarioAutenticado master = usuario(Perfil.MASTER);
         if (termoService.vigente(TipoTermo.POLITICA_PRIVACIDADE).isEmpty()) {
-            TermoVersao t = termoService.criarRascunho(TipoTermo.POLITICA_PRIVACIDADE, "Política", "Texto da política", master);
+            TermoVersao t =
+                    termoService.criarRascunho(TipoTermo.POLITICA_PRIVACIDADE, "Política", "Texto da política", master);
             termoService.publicar(t.getId(), master);
         }
         if (modeloAnamneseService.vigente(AreaAtuacao.ODONTOLOGIA).isEmpty()) {
@@ -115,11 +116,25 @@ class CadastroPublicoServiceIT {
                     "Ficha de teste",
                     List.of(
                             new PerguntaAnamneseDto(
-                                    "alergia", "Saúde", "Tem alergia?", TipoPergunta.SIM_NAO_DETALHE, true, null, true, true,
+                                    "alergia",
+                                    "Saúde",
+                                    "Tem alergia?",
+                                    TipoPergunta.SIM_NAO_DETALHE,
+                                    true,
+                                    null,
+                                    true,
+                                    true,
                                     null),
                             new PerguntaAnamneseDto(
-                                    "pressao", "Saúde", "Sua pressão é", TipoPergunta.ESCOLHA_UNICA, true,
-                                    List.of("Normal", "Alta", "Baixa"), true, null, null)),
+                                    "pressao",
+                                    "Saúde",
+                                    "Sua pressão é",
+                                    TipoPergunta.ESCOLHA_UNICA,
+                                    true,
+                                    List.of("Normal", "Alta", "Baixa"),
+                                    true,
+                                    null,
+                                    null)),
                     master);
             modeloAnamneseService.publicar(m.getId(), master);
         }
@@ -137,7 +152,8 @@ class CadastroPublicoServiceIT {
         assertThat(aberto.emailMascarado()).isEqualTo("a***@exemplo.com");
 
         CodigoCadastroEnviadoResponse enviado = cadastroPublicoService.enviarCodigo(convite, IP, APARELHO);
-        assertThat(Duration.between(relogio.instant(), enviado.podeReenviarEm())).isEqualTo(Duration.ofMinutes(1));
+        assertThat(Duration.between(relogio.instant(), enviado.podeReenviarEm()))
+                .isEqualTo(Duration.ofMinutes(1));
         String codigo = ultimoCodigo(email);
 
         assertThatThrownBy(() -> cadastroPublicoService.confirmarCodigo(convite, outroCodigo(codigo), IP, APARELHO))
@@ -155,7 +171,9 @@ class CadastroPublicoServiceIT {
         assertThat(formulario.anamnese().perguntas()).isNotEmpty();
         assertThat(formulario.termos()).anyMatch(t -> t.tipo() == TipoTermo.POLITICA_PRIVACIDADE && t.obrigatorio());
 
-        assertThat(cadastroPublicoService.revisar(convite, sessao.token(), fichaCompleta(formulario)).prontoParaAssinar())
+        assertThat(cadastroPublicoService
+                        .revisar(convite, sessao.token(), fichaCompleta(formulario))
+                        .prontoParaAssinar())
                 .isTrue();
 
         assertThat(contarAuditoria("CADASTRO_CODIGO_INCORRETO", paciente)).isEqualTo(1);
@@ -163,7 +181,9 @@ class CadastroPublicoServiceIT {
         assertThat(contarAuditoria("CADASTRO_FORMULARIO_LIDO", paciente)).isEqualTo(1);
         assertThat(contarAuditoria("CADASTRO_REVISADO", paciente)).isEqualTo(1);
         Integer comCodigoPuro = jdbc.queryForObject(
-                "SELECT count(*) FROM sessao_cadastro WHERE codigo_hash = ? OR token_hash = ?", Integer.class, codigo,
+                "SELECT count(*) FROM sessao_cadastro WHERE codigo_hash = ? OR token_hash = ?",
+                Integer.class,
+                codigo,
                 sessao.token());
         assertThat(comCodigoPuro).isZero();
     }
@@ -216,7 +236,8 @@ class CadastroPublicoServiceIT {
                 .isInstanceOf(ConviteInvalidoException.class);
 
         SessaoCadastroResponse sessao = cadastroPublicoService.iniciarQuiosque(quiosque, IP, APARELHO);
-        assertThat(cadastroPublicoService.formulario(quiosque, sessao.token()).modo()).isEqualTo(ModoConvite.QUIOSQUE);
+        assertThat(cadastroPublicoService.formulario(quiosque, sessao.token()).modo())
+                .isEqualTo(ModoConvite.QUIOSQUE);
         assertThat(contarAuditoria("CADASTRO_QUIOSQUE_INICIADO", paciente)).isEqualTo(1);
     }
 
@@ -224,7 +245,8 @@ class CadastroPublicoServiceIT {
     void sessaoSoValeParaOProprioConviteDentroDoPrazoEEnquantoEleNaoForCancelado() {
         UUID paciente = adulto("eva." + UUID.randomUUID() + "@exemplo.com");
         String convite = convite(paciente, ModoConvite.QUIOSQUE);
-        String sessao = cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
+        String sessao =
+                cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
 
         assertThatThrownBy(() -> cadastroPublicoService.formulario(convite, "sessao-falsa"))
                 .isInstanceOf(SessaoCadastroInvalidaException.class);
@@ -239,8 +261,10 @@ class CadastroPublicoServiceIT {
                 .isInstanceOf(SessaoCadastroInvalidaException.class);
 
         String novo = convite(paciente, ModoConvite.QUIOSQUE); // cancela o anterior
-        String novaSessao = cadastroPublicoService.iniciarQuiosque(novo, IP, APARELHO).token();
-        assertThatCode(() -> cadastroPublicoService.formulario(novo, novaSessao)).doesNotThrowAnyException();
+        String novaSessao =
+                cadastroPublicoService.iniciarQuiosque(novo, IP, APARELHO).token();
+        assertThatCode(() -> cadastroPublicoService.formulario(novo, novaSessao))
+                .doesNotThrowAnyException();
         convite(paciente, ModoConvite.QUIOSQUE);
         assertThatThrownBy(() -> cadastroPublicoService.formulario(novo, novaSessao))
                 .isInstanceOf(SessaoCadastroInvalidaException.class);
@@ -250,7 +274,8 @@ class CadastroPublicoServiceIT {
     void revisaoRecusaFichaIncompletaOuDesatualizada() {
         UUID paciente = adulto("gil." + UUID.randomUUID() + "@exemplo.com");
         String convite = convite(paciente, ModoConvite.QUIOSQUE);
-        String sessao = cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
+        String sessao =
+                cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
         FormularioCadastroResponse formulario = cadastroPublicoService.formulario(convite, sessao);
         FichaCadastroRequest completa = fichaCompleta(formulario);
 
@@ -270,10 +295,15 @@ class CadastroPublicoServiceIT {
         assertRecusa(convite, sessao, comDados(completa, semCpf), "Informe o CPF");
 
         List<DecisaoTermoRequest> semPolitica = completa.termos().stream()
-                .map(t -> new DecisaoTermoRequest(t.termoVersaoId(), ehPolitica(formulario, t.termoVersaoId()) ? false : t.aceito()))
+                .map(t -> new DecisaoTermoRequest(
+                        t.termoVersaoId(), ehPolitica(formulario, t.termoVersaoId()) ? false : t.aceito()))
                 .toList();
         assertRecusa(convite, sessao, comTermos(completa, semPolitica), "política de privacidade");
-        assertRecusa(convite, sessao, comTermos(completa, completa.termos().subList(1, completa.termos().size())),
+        assertRecusa(
+                convite,
+                sessao,
+                comTermos(
+                        completa, completa.termos().subList(1, completa.termos().size())),
                 "termos foram atualizados");
 
         FichaCadastroRequest modeloAntigo = new FichaCadastroRequest(
@@ -285,7 +315,8 @@ class CadastroPublicoServiceIT {
         assertThatThrownBy(() -> cadastroPublicoService.revisar(convite, sessao, semRespostas))
                 .isInstanceOf(RegraNegocioException.class);
 
-        assertThatCode(() -> cadastroPublicoService.revisar(convite, sessao, completa)).doesNotThrowAnyException();
+        assertThatCode(() -> cadastroPublicoService.revisar(convite, sessao, completa))
+                .doesNotThrowAnyException();
     }
 
     @Test
@@ -296,21 +327,31 @@ class CadastroPublicoServiceIT {
         UUID crianca = pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Lia Cadastro " + UUID.randomUUID(), null, pacienteService.hoje().minusYears(9), null,
-                                "77999990000", null, mae, null, true),
+                                "Lia Cadastro " + UUID.randomUUID(),
+                                null,
+                                pacienteService.hoje().minusYears(9),
+                                null,
+                                "77999990000",
+                                null,
+                                mae,
+                                null,
+                                true),
                         recepcao)
                 .getId();
         String convite = convite(crianca, ModoConvite.LINK);
         assertThat(cadastroPublicoService.abrir(convite, IP).emailMascarado()).isEqualTo("m***@exemplo.com");
         cadastroPublicoService.enviarCodigo(convite, IP, APARELHO);
-        String sessao = cadastroPublicoService.confirmarCodigo(convite, ultimoCodigo(emailMae), IP, APARELHO).token();
+        String sessao = cadastroPublicoService
+                .confirmarCodigo(convite, ultimoCodigo(emailMae), IP, APARELHO)
+                .token();
 
         FormularioCadastroResponse formulario = cadastroPublicoService.formulario(convite, sessao);
         assertThat(formulario.menorDeIdade()).isTrue();
         assertThat(formulario.dados().responsavel().nomeCompleto()).isEqualTo("Mãe Cadastro");
 
         FichaCadastroRequest ficha = fichaCompleta(formulario);
-        assertThat(cadastroPublicoService.revisar(convite, sessao, ficha).peloResponsavel()).isTrue();
+        assertThat(cadastroPublicoService.revisar(convite, sessao, ficha).peloResponsavel())
+                .isTrue();
 
         DadosCadastroDto d = ficha.dados();
         DadosCadastroDto semResponsavel = new DadosCadastroDto(
@@ -325,7 +366,8 @@ class CadastroPublicoServiceIT {
                 .criar(paciente, ModoConvite.QUIOSQUE, AreaAtuacao.FONOAUDIOLOGIA, false, true, recepcao)
                 .link();
         String convite = link.substring(link.lastIndexOf('#') + 1);
-        String sessao = cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
+        String sessao =
+                cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
         // nenhum teste publica modelo de fonoaudiologia
         assertThatThrownBy(() -> cadastroPublicoService.formulario(convite, sessao))
                 .isInstanceOf(RegraNegocioException.class)
@@ -334,12 +376,14 @@ class CadastroPublicoServiceIT {
 
     @Test
     void conviteInvalidoTemSempreAMesmaResposta() {
-        assertThatThrownBy(() -> cadastroPublicoService.abrir("nao-existe", IP)).isInstanceOf(ConviteInvalidoException.class);
+        assertThatThrownBy(() -> cadastroPublicoService.abrir("nao-existe", IP))
+                .isInstanceOf(ConviteInvalidoException.class);
         assertThatThrownBy(() -> cadastroPublicoService.abrir(null, IP)).isInstanceOf(ConviteInvalidoException.class);
         UUID paciente = adulto("hugo." + UUID.randomUUID() + "@exemplo.com");
         String convite = convite(paciente, ModoConvite.LINK);
         relogio.avancar(Duration.ofHours(72));
-        assertThatThrownBy(() -> cadastroPublicoService.abrir(convite, IP)).isInstanceOf(ConviteInvalidoException.class);
+        assertThatThrownBy(() -> cadastroPublicoService.abrir(convite, IP))
+                .isInstanceOf(ConviteInvalidoException.class);
     }
 
     // --- apoio ---
@@ -369,18 +413,25 @@ class CadastroPublicoServiceIT {
     private static FichaCadastroRequest fichaCompleta(FormularioCadastroResponse formulario) {
         Map<String, RespostaAnamneseDto> respostas = new HashMap<>();
         for (PerguntaAnamneseDto p : formulario.anamnese().perguntas()) {
-            respostas.put(p.codigo(), switch (p.tipo()) {
-                case SIM_NAO, SIM_NAO_DETALHE -> new RespostaAnamneseDto("NAO", null, null);
-                case ESCOLHA_UNICA -> new RespostaAnamneseDto(p.opcoes().getFirst(), null, null);
-                case MULTIPLA_ESCOLHA -> new RespostaAnamneseDto(null, List.of(p.opcoes().getFirst()), null);
-                case DATA -> new RespostaAnamneseDto("2020-01-01", null, null);
-                case NUMERO -> new RespostaAnamneseDto("1", null, null);
-                case TEXTO_CURTO, TEXTO_LONGO -> new RespostaAnamneseDto("Nada a declarar", null, null);
-            });
+            respostas.put(
+                    p.codigo(),
+                    switch (p.tipo()) {
+                        case SIM_NAO, SIM_NAO_DETALHE -> new RespostaAnamneseDto("NAO", null, null);
+                        case ESCOLHA_UNICA -> new RespostaAnamneseDto(p.opcoes().getFirst(), null, null);
+                        case MULTIPLA_ESCOLHA ->
+                            new RespostaAnamneseDto(null, List.of(p.opcoes().getFirst()), null);
+                        case DATA -> new RespostaAnamneseDto("2020-01-01", null, null);
+                        case NUMERO -> new RespostaAnamneseDto("1", null, null);
+                        case TEXTO_CURTO, TEXTO_LONGO -> new RespostaAnamneseDto("Nada a declarar", null, null);
+                    });
         }
         DadosCadastroDto d = formulario.dados();
         DadosCadastroDto dados = new DadosCadastroDto(
-                d.nomeCompleto(), d.cpf(), d.dataNascimento(), d.email(), d.telefone(),
+                d.nomeCompleto(),
+                d.cpf(),
+                d.dataNascimento(),
+                d.email(),
+                d.telefone(),
                 new EnderecoDto("45000-000", "Rua das Flores", "10", null, "Centro", "Vitória da Conquista", "BA"),
                 d.responsavel());
         List<DecisaoTermoRequest> termos = formulario.termos().stream()
@@ -390,7 +441,9 @@ class CadastroPublicoServiceIT {
     }
 
     private String convite(UUID paciente, ModoConvite modo) {
-        String link = conviteService.criar(paciente, modo, AreaAtuacao.ODONTOLOGIA, false, modo == ModoConvite.QUIOSQUE, recepcao).link();
+        String link = conviteService
+                .criar(paciente, modo, AreaAtuacao.ODONTOLOGIA, false, modo == ModoConvite.QUIOSQUE, recepcao)
+                .link();
         return link.substring(link.lastIndexOf('#') + 1);
     }
 
@@ -411,8 +464,16 @@ class CadastroPublicoServiceIT {
 
     private UsuarioAutenticado usuario(Perfil perfil) {
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil, CpfsFicticios.gerar(), "u." + UUID.randomUUID() + "@exemplo.com", null, perfil, null,
-                null, null, null, "Senha#Provisoria1");
+                "Usuário " + perfil,
+                CpfsFicticios.gerar(),
+                "u." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
+                null,
+                null,
+                null,
+                null,
+                "Senha#Provisoria1");
         Usuario u = usuarioRepository.saveAndFlush(
                 new Usuario(dados, cpfHasher.calcular(dados.cpf()), "hash", null, relogio.instant()));
         return new UsuarioAutenticado(u.getId(), u.getPerfil());
@@ -420,7 +481,10 @@ class CadastroPublicoServiceIT {
 
     private int contarAuditoria(String acao, UUID entidadeId) {
         Integer total = jdbc.queryForObject(
-                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?", Integer.class, acao, entidadeId.toString());
+                "SELECT count(*) FROM audit_log WHERE acao = ? AND entidade_id = ?",
+                Integer.class,
+                acao,
+                entidadeId.toString());
         return total == null ? 0 : total;
     }
 
@@ -430,7 +494,8 @@ class CadastroPublicoServiceIT {
 
     private static String ultimoCodigo(String email) {
         MimeMessage mensagem = Arrays.stream(GREENMAIL.getReceivedMessages())
-                .filter(m -> Arrays.stream(destinatarios(m)).anyMatch(a -> a.toString().contains(email)))
+                .filter(m -> Arrays.stream(destinatarios(m))
+                        .anyMatch(a -> a.toString().contains(email)))
                 .reduce((primeira, segunda) -> segunda)
                 .orElseThrow(() -> new AssertionError("Nenhum e-mail para " + email));
         Matcher m = Pattern.compile("\\b(\\d{6})\\b").matcher(GreenMailUtil.getBody(mensagem));

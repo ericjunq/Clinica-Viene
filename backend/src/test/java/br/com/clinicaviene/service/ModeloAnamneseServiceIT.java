@@ -62,12 +62,15 @@ class ModeloAnamneseServiceIT {
     @Test
     void versionaPublicaImutavelEDuplicaParaNovaVersao() {
         UsuarioAutenticado master = usuario(Perfil.MASTER);
-        ModeloAnamnese v1 = servico.criarRascunho(AreaAtuacao.PSICOLOGIA, "Anamnese psicológica", perguntas("queixa"), master);
+        ModeloAnamnese v1 =
+                servico.criarRascunho(AreaAtuacao.PSICOLOGIA, "Anamnese psicológica", perguntas("queixa"), master);
         servico.editar(v1.getId(), "Anamnese psicológica", perguntas("queixa", "historico_familiar"), master);
         servico.publicar(v1.getId(), master);
 
-        assertThat(servico.vigente(AreaAtuacao.PSICOLOGIA).orElseThrow().getId()).isEqualTo(v1.getId());
-        assertThatThrownBy(() -> servico.editar(v1.getId(), "x", perguntas("a1"), master)).isInstanceOf(RegraNegocioException.class);
+        assertThat(servico.vigente(AreaAtuacao.PSICOLOGIA).orElseThrow().getId())
+                .isEqualTo(v1.getId());
+        assertThatThrownBy(() -> servico.editar(v1.getId(), "x", perguntas("a1"), master))
+                .isInstanceOf(RegraNegocioException.class);
         assertThatThrownBy(() -> jdbc.update("UPDATE modelo_anamnese SET titulo = 'x' WHERE id = ?", v1.getId()))
                 .isInstanceOf(DataAccessException.class)
                 .hasMessageContaining("publicado não pode ser alterado");
@@ -75,36 +78,47 @@ class ModeloAnamneseServiceIT {
         ModeloAnamnese v2 = servico.duplicar(v1.getId(), master);
         assertThat(v2.getVersao()).isEqualTo(v1.getVersao() + 1);
         assertThat(v2.getStatus()).isEqualTo(StatusVersao.RASCUNHO);
-        assertThat(servico.perguntas(v2)).extracting(PerguntaAnamneseDto::codigo).containsExactly("queixa", "historico_familiar");
+        assertThat(servico.perguntas(v2))
+                .extracting(PerguntaAnamneseDto::codigo)
+                .containsExactly("queixa", "historico_familiar");
         // a vigente continua a v1 até a v2 ser publicada
-        assertThat(servico.vigente(AreaAtuacao.PSICOLOGIA).orElseThrow().getId()).isEqualTo(v1.getId());
+        assertThat(servico.vigente(AreaAtuacao.PSICOLOGIA).orElseThrow().getId())
+                .isEqualTo(v1.getId());
     }
 
     @Test
     void soOMasterConfiguraERecusaModeloInvalido() {
-        assertThatThrownBy(() -> servico.criarRascunho(AreaAtuacao.MEDICINA, "x", perguntas("a1"), usuario(Perfil.ADMIN)))
+        assertThatThrownBy(
+                        () -> servico.criarRascunho(AreaAtuacao.MEDICINA, "x", perguntas("a1"), usuario(Perfil.ADMIN)))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> servico.listar(usuario(Perfil.PROFISSIONAL))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.listar(usuario(Perfil.PROFISSIONAL)))
+                .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> servico.criarRascunho(AreaAtuacao.MEDICINA, "x", List.of(), usuario(Perfil.MASTER)))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
     private static List<PerguntaAnamneseDto> perguntas(String... codigos) {
         return java.util.Arrays.stream(codigos)
-                .map(c -> new PerguntaAnamneseDto(c, "Geral", "Pergunta " + c + "?", TipoPergunta.TEXTO_LONGO, false, null, false, false, null))
+                .map(c -> new PerguntaAnamneseDto(
+                        c, "Geral", "Pergunta " + c + "?", TipoPergunta.TEXTO_LONGO, false, null, false, false, null))
                 .toList();
     }
 
     private UsuarioAutenticado usuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Usuário " + perfil, CpfsFicticios.gerar(), "u." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Usuário " + perfil,
+                CpfsFicticios.gerar(),
+                "u." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? br.com.clinicaviene.enums.ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,
                 profissional ? "BA" : null,
                 "Senha#Provisoria1");
-        Usuario u = usuarioRepository.saveAndFlush(new Usuario(dados, cpfHasher.calcular(dados.cpf()), "hash", null, Instant.now()));
+        Usuario u = usuarioRepository.saveAndFlush(
+                new Usuario(dados, cpfHasher.calcular(dados.cpf()), "hash", null, Instant.now()));
         return new UsuarioAutenticado(u.getId(), u.getPerfil());
     }
 }

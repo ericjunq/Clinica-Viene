@@ -23,7 +23,8 @@ class ProvedorAssinaturaInternoTest {
     @Test
     void aceitaAssinaturaDesenhada() {
         String png = AssinaturasDeTeste.desenhada();
-        AssinaturaColetada coletada = provedor.coletar(new AssinaturaRequest(MetodoAssinatura.DESENHO, png, null), "Ana");
+        AssinaturaColetada coletada =
+                provedor.coletar(new AssinaturaRequest(MetodoAssinatura.DESENHO, png, null), "Ana");
         assertThat(coletada.metodo()).isEqualTo(MetodoAssinatura.DESENHO);
         assertThat(coletada.imagemDataUri()).isEqualTo(png);
         assertThat(provedor.nome()).isEqualTo("INTERNO");
@@ -49,11 +50,12 @@ class ProvedorAssinaturaInternoTest {
         assertThat(coletada.nomeDigitado()).isEqualTo("maria JOSE da conceicao");
 
         assertThatThrownBy(() -> provedor.coletar(
-                        new AssinaturaRequest(MetodoAssinatura.NOME_DIGITADO, null, "Maria"), "Maria José da Conceição"))
+                        new AssinaturaRequest(MetodoAssinatura.NOME_DIGITADO, null, "Maria"),
+                        "Maria José da Conceição"))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("Maria José da Conceição");
-        assertThatThrownBy(() -> provedor.coletar(
-                        new AssinaturaRequest(MetodoAssinatura.NOME_DIGITADO, null, null), "Maria"))
+        assertThatThrownBy(() ->
+                        provedor.coletar(new AssinaturaRequest(MetodoAssinatura.NOME_DIGITADO, null, null), "Maria"))
                 .isInstanceOf(RegraNegocioException.class);
     }
 

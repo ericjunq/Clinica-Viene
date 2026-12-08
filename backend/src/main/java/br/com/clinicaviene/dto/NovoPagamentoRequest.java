@@ -19,5 +19,8 @@ import java.time.LocalDate;
 public record NovoPagamentoRequest(
         @NotNull FormaPagamento forma,
         @NotNull @Min(1) @Max(12) Integer numeroParcelas,
-        @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal valor,
+
+        @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2)
+        BigDecimal valor,
+
         LocalDate primeiroVencimento) {}

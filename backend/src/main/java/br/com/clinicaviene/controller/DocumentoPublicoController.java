@@ -39,8 +39,12 @@ public class DocumentoPublicoController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(documento.nomeArquivo()).build().toString())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(documento.nomeArquivo())
+                                .build()
+                                .toString())
                 .body(documento.conteudo());
     }
 }

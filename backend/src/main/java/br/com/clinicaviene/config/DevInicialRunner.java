@@ -49,7 +49,8 @@ public class DevInicialRunner implements ApplicationRunner {
                 null,
                 null,
                 propriedades.senha()));
-        log.info("Usuário DEV inicial criado (id {}). Troca de senha e cadastro de 2FA obrigatórios no primeiro login.",
+        log.info(
+                "Usuário DEV inicial criado (id {}). Troca de senha e cadastro de 2FA obrigatórios no primeiro login.",
                 dev.getId());
     }
 }

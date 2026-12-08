@@ -48,7 +48,8 @@ public class ModeloAnamneseController {
     }
 
     @PutMapping("/{id}")
-    public ModeloAnamneseResponse editar(@PathVariable UUID id, @Valid @RequestBody EditarModeloAnamneseRequest request) {
+    public ModeloAnamneseResponse editar(
+            @PathVariable UUID id, @Valid @RequestBody EditarModeloAnamneseRequest request) {
         return modeloAnamneseService.resposta(modeloAnamneseService.editar(
                 id, request.titulo(), request.perguntas(), usuarioAutenticadoProvider.obter()));
     }

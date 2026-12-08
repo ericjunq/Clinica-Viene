@@ -21,7 +21,10 @@ public class CpfHasherTest {
 
     @Test
     void hashTem64CaracteresHexadecimaisESemOCpf() {
-        assertThat(hash.calcular("52601815906")).hasSize(64).matches("[0-9a-f]{64}").doesNotContain("52601815906");
+        assertThat(hash.calcular("52601815906"))
+                .hasSize(64)
+                .matches("[0-9a-f]{64}")
+                .doesNotContain("52601815906");
     }
 
     @Test

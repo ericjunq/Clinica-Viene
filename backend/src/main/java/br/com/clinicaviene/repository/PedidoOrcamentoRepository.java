@@ -9,7 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PedidoOrcamentoRepository extends JpaRepository<PedidoOrcamento, UUID> {
 
-    List<PedidoOrcamento> findByPacienteIdAndSituacaoOrderByEnviadoEmAsc(UUID pacienteId, SituacaoPedidoOrcamento situacao);
+    List<PedidoOrcamento> findByPacienteIdAndSituacaoOrderByEnviadoEmAsc(
+            UUID pacienteId, SituacaoPedidoOrcamento situacao);
 
     boolean existsByRegistroId(UUID registroId);
 

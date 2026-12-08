@@ -58,7 +58,12 @@ class PacienteControllerIT {
     @ParameterizedTest(name = "{0} pré-cadastra paciente → {1}")
     @CsvSource({"ADMIN, 201", "MASTER, 201", "PROFISSIONAL, 403", "DEV, 403"})
     void preCadastrar(Perfil perfil, int status) {
-        comoUsuario(perfil).contentType(ContentType.JSON).body(adulto()).post("/api/v1/pacientes").then().statusCode(status);
+        comoUsuario(perfil)
+                .contentType(ContentType.JSON)
+                .body(adulto())
+                .post("/api/v1/pacientes")
+                .then()
+                .statusCode(status);
     }
 
     @ParameterizedTest(name = "{0} pesquisa pacientes → {1}")
@@ -89,7 +94,11 @@ class PacienteControllerIT {
                 .extract()
                 .path("id");
 
-        comoUsuario(Perfil.MASTER).get("/api/v1/pacientes?busca=" + cpf).then().statusCode(200).body("id", hasItem(id));
+        comoUsuario(Perfil.MASTER)
+                .get("/api/v1/pacientes?busca=" + cpf)
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(id));
         comoUsuario(Perfil.ADMIN)
                 .contentType(ContentType.JSON)
                 .body(Map.of("email", "outro@exemplo.com", "telefone", "77988887777"))
@@ -111,8 +120,14 @@ class PacienteControllerIT {
         crianca.put("nomeCompleto", "Duplicado " + UUID.randomUUID());
         crianca.put("dataNascimento", LocalDate.now().minusYears(6).toString());
         crianca.put("telefone", "77999990000");
-        crianca.put("responsavel", Map.of("nomeCompleto", "Pai Teste", "cpf", CpfsFicticios.gerar(), "parentesco", "PAI"));
-        comoUsuario(Perfil.ADMIN).contentType(ContentType.JSON).body(crianca).post("/api/v1/pacientes").then().statusCode(201);
+        crianca.put(
+                "responsavel", Map.of("nomeCompleto", "Pai Teste", "cpf", CpfsFicticios.gerar(), "parentesco", "PAI"));
+        comoUsuario(Perfil.ADMIN)
+                .contentType(ContentType.JSON)
+                .body(crianca)
+                .post("/api/v1/pacientes")
+                .then()
+                .statusCode(201);
 
         comoUsuario(Perfil.ADMIN)
                 .contentType(ContentType.JSON)
@@ -128,7 +143,11 @@ class PacienteControllerIT {
     private RequestSpecification comoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "pc." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "pc." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,

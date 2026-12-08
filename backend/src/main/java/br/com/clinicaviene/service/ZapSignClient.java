@@ -31,8 +31,9 @@ public class ZapSignClient {
 
     public ZapSignClient(ZapSignProperties propriedades) {
         this.propriedades = propriedades;
-        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(propriedades.tempoLimite()).build());
+        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .connectTimeout(propriedades.tempoLimite())
+                .build());
         fabrica.setReadTimeout(propriedades.tempoLimite());
         this.http = RestClient.builder()
                 .baseUrl(propriedades.urlApi())
@@ -97,7 +98,8 @@ public class ZapSignClient {
             resposta = chamada.get();
         } catch (RestClientException e) {
             // Só o tipo: a resposta da ZapSign pode repetir dados do signatário.
-            throw new ZapSignException("Falha na comunicação com a ZapSign (" + e.getClass().getSimpleName() + ").", e);
+            throw new ZapSignException(
+                    "Falha na comunicação com a ZapSign (" + e.getClass().getSimpleName() + ").", e);
         }
         if (resposta == null || !StringUtils.hasText(resposta.token())) {
             throw new ZapSignException("Resposta inesperada da ZapSign.");

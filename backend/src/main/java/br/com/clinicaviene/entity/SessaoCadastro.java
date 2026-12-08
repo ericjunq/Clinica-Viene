@@ -62,7 +62,8 @@ public class SessaoCadastro {
         this.id = IdUtils.novoId();
         this.conviteId = conviteId;
         this.ip = ip;
-        this.dispositivo = dispositivo == null || dispositivo.length() <= 300 ? dispositivo : dispositivo.substring(0, 300);
+        this.dispositivo =
+                dispositivo == null || dispositivo.length() <= 300 ? dispositivo : dispositivo.substring(0, 300);
         this.criadaEm = agora;
     }
 

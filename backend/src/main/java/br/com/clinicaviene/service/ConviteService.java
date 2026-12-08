@@ -66,7 +66,8 @@ public class ConviteService {
         Instant agora = agora();
 
         if (modo == ModoConvite.QUIOSQUE && !documentoConferido) {
-            throw new RegraNegocioException("No quiosque, confira o documento com foto do paciente antes de abrir o cadastro.");
+            throw new RegraNegocioException(
+                    "No quiosque, confira o documento com foto do paciente antes de abrir o cadastro.");
         }
         if (modo == ModoConvite.QUIOSQUE && enviarEmail) {
             throw new RegraNegocioException("O convite de quiosque é aberto neste aparelho; não é enviado por e-mail.");
@@ -75,27 +76,39 @@ public class ConviteService {
         String destinatario = modo == ModoConvite.LINK ? destinatario(paciente) : null;
         Instant podeReenviarEm = null;
         if (enviarEmail) {
-            List<ConviteCadastro> recentes = conviteCadastroRepository
-                    .findByPacienteIdAndEnviadoPorEmailEmAfterOrderByEnviadoPorEmailEmAsc(pacienteId, agora.minus(regrasReenvio.bloqueio()));
+            List<ConviteCadastro> recentes =
+                    conviteCadastroRepository.findByPacienteIdAndEnviadoPorEmailEmAfterOrderByEnviadoPorEmailEmAsc(
+                            pacienteId, agora.minus(regrasReenvio.bloqueio()));
             if (!recentes.isEmpty()) {
-                Instant liberado = RegraReenvio.liberadoEm(recentes.size(), recentes.getLast().getEnviadoPorEmailEm(), regrasReenvio);
+                Instant liberado = RegraReenvio.liberadoEm(
+                        recentes.size(), recentes.getLast().getEnviadoPorEmailEm(), regrasReenvio);
                 if (agora.isBefore(liberado)) {
-                    throw new MuitasTentativasException(Duration.between(agora, liberado).toSeconds());
+                    throw new MuitasTentativasException(
+                            Duration.between(agora, liberado).toSeconds());
                 }
             }
             podeReenviarEm = RegraReenvio.liberadoEm(recentes.size() + 1, agora, regrasReenvio);
         }
 
-        conviteCadastroRepository.findByPacienteIdOrderByCriadoEmDesc(pacienteId).forEach(anterior -> {
-            if (anterior.situacao(agora) == SituacaoConvite.ATIVO) {
-                anterior.cancelar(agora);
-            }
-        });
+        conviteCadastroRepository
+                .findByPacienteIdOrderByCriadoEmDesc(pacienteId)
+                .forEach(anterior -> {
+                    if (anterior.situacao(agora) == SituacaoConvite.ATIVO) {
+                        anterior.cancelar(agora);
+                    }
+                });
 
         String token = TokenUtils.gerar();
-        Instant expiraEm = agora.plus(modo == ModoConvite.LINK ? conviteProperties.validadeLink() : conviteProperties.validadeQuiosque());
+        Instant expiraEm = agora.plus(
+                modo == ModoConvite.LINK ? conviteProperties.validadeLink() : conviteProperties.validadeQuiosque());
         ConviteCadastro convite = conviteCadastroRepository.save(new ConviteCadastro(
-                pacienteId, TokenUtils.sha256(token), modo, area == null ? conviteProperties.areaPadrao() : area, ator.id(), modo == ModoConvite.QUIOSQUE ? ator.id() : null, agora,
+                pacienteId,
+                TokenUtils.sha256(token),
+                modo,
+                area == null ? conviteProperties.areaPadrao() : area,
+                ator.id(),
+                modo == ModoConvite.QUIOSQUE ? ator.id() : null,
+                agora,
                 expiraEm));
         String link = conviteProperties.urlPublica().replaceAll("/+$", "") + "/cadastro#" + token;
         auditoriaService.registrar(new RegistroAuditoria(
@@ -103,12 +116,21 @@ public class ConviteService {
 
         if (enviarEmail) {
             convite.marcarEnviadoPorEmail(agora);
-            emailService.enviar(destinatario, "Viene Odontologia & Saúde — complete seu cadastro", textoEmail(paciente, link, Duration.between(agora, expiraEm)));
-            auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONVITE_ENVIADO_EMAIL, ENTIDADE, pacienteId));
+            emailService.enviar(
+                    destinatario,
+                    "Viene Odontologia & Saúde — complete seu cadastro",
+                    textoEmail(paciente, link, Duration.between(agora, expiraEm)));
+            auditoriaService.registrar(
+                    RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONVITE_ENVIADO_EMAIL, ENTIDADE, pacienteId));
         }
         return new ConviteCriadoResponse(
-                convite.getId(), modo, link, QrCodeUtils.pngDataUri(link), expiraEm,
-                enviarEmail ? mascararEmail(destinatario) : null, podeReenviarEm);
+                convite.getId(),
+                modo,
+                link,
+                QrCodeUtils.pngDataUri(link),
+                expiraEm,
+                enviarEmail ? mascararEmail(destinatario) : null,
+                podeReenviarEm);
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +150,8 @@ public class ConviteService {
                 .filter(c -> c.getPacienteId().equals(pacienteId))
                 .orElseThrow(ConviteInvalidoException::new);
         convite.cancelar(agora());
-        auditoriaService.registrar(RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONVITE_CANCELADO, ENTIDADE, pacienteId));
+        auditoriaService.registrar(
+                RegistroAuditoria.sobre(ator.id(), AcaoAuditoria.CONVITE_CANCELADO, ENTIDADE, pacienteId));
     }
 
     /**
@@ -154,7 +177,10 @@ public class ConviteService {
     public String destinatario(Paciente paciente) {
         String email = paciente.getEmail();
         if (email == null) {
-            email = responsavelLegalRepository.findByPacienteId(paciente.getId()).map(ResponsavelLegal::getEmail).orElse(null);
+            email = responsavelLegalRepository
+                    .findByPacienteId(paciente.getId())
+                    .map(ResponsavelLegal::getEmail)
+                    .orElse(null);
         }
         if (email == null) {
             throw new RegraNegocioException(

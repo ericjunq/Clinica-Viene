@@ -28,8 +28,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registro) {
-        // Navegador: só a origem pública do frontend. Sem cabeçalho Origin (ex.: testes) o Spring trata como mesma origem.
-        registro.addEndpoint("/api/v1/ws").setAllowedOrigins(conviteProperties.urlPublica().replaceAll("/+$", ""));
+        // Navegador: só a origem pública do frontend. Sem cabeçalho Origin (ex.: testes) o Spring trata como mesma
+        // origem.
+        registro.addEndpoint("/api/v1/ws")
+                .setAllowedOrigins(conviteProperties.urlPublica().replaceAll("/+$", ""));
     }
 
     @Override

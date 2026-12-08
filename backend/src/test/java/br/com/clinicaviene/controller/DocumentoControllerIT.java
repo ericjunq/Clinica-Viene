@@ -111,7 +111,8 @@ class DocumentoControllerIT {
     @BeforeEach
     void preparar() {
         recepcao = new UsuarioAutenticado(novoUsuario(Perfil.ADMIN).getId(), Perfil.ADMIN);
-        UsuarioAutenticado master = new UsuarioAutenticado(novoUsuario(Perfil.MASTER).getId(), Perfil.MASTER);
+        UsuarioAutenticado master =
+                new UsuarioAutenticado(novoUsuario(Perfil.MASTER).getId(), Perfil.MASTER);
         if (termoService.vigente(TipoTermo.POLITICA_PRIVACIDADE).isEmpty()) {
             TermoVersao t = termoService.criarRascunho(TipoTermo.POLITICA_PRIVACIDADE, "Política", "Texto", master);
             termoService.publicar(t.getId(), master);
@@ -223,7 +224,8 @@ class DocumentoControllerIT {
         MimeMessage recebido = Arrays.stream(GREENMAIL.getReceivedMessages())
                 .filter(m -> {
                     try {
-                        return Arrays.stream(m.getAllRecipients()).anyMatch(a -> a.toString().contains(email));
+                        return Arrays.stream(m.getAllRecipients())
+                                .anyMatch(a -> a.toString().contains(email));
                     } catch (Exception e) {
                         return false;
                     }
@@ -245,7 +247,10 @@ class DocumentoControllerIT {
                 .post(documentos(outro.toString()) + "/" + documento + "/entregas")
                 .then()
                 .statusCode(404);
-        comoUsuario(Perfil.ADMIN).get(documentos(UUID.randomUUID().toString())).then().statusCode(404);
+        comoUsuario(Perfil.ADMIN)
+                .get(documentos(UUID.randomUUID().toString()))
+                .then()
+                .statusCode(404);
         given().port(porta).get(documentos(dono.toString())).then().statusCode(401);
     }
 
@@ -333,7 +338,8 @@ class DocumentoControllerIT {
         comoUsuario(Perfil.ADMIN)
                 .contentType(ContentType.JSON)
                 .body(Map.of("motivo", "Teste"))
-                .post(documentos(outroPaciente.toString()) + "/" + outroDocumento + "/entregas/" + entregaId + "/cancelar")
+                .post(documentos(outroPaciente.toString()) + "/" + outroDocumento + "/entregas/" + entregaId
+                        + "/cancelar")
                 .then()
                 .statusCode(404);
     }
@@ -348,8 +354,15 @@ class DocumentoControllerIT {
         return pacienteService
                 .preCadastrar(
                         new NovoPacienteRequest(
-                                "Jonas Quiosque " + UUID.randomUUID(), cpf, LocalDate.of(1979, 3, 9), null,
-                                "77999992222", null, null, null, true),
+                                "Jonas Quiosque " + UUID.randomUUID(),
+                                cpf,
+                                LocalDate.of(1979, 3, 9),
+                                null,
+                                "77999992222",
+                                null,
+                                null,
+                                null,
+                                true),
                         recepcao)
                 .getId();
     }
@@ -359,21 +372,31 @@ class DocumentoControllerIT {
                 .criar(paciente, ModoConvite.QUIOSQUE, AreaAtuacao.ODONTOLOGIA, false, true, recepcao)
                 .link();
         String convite = link.substring(link.lastIndexOf('#') + 1);
-        String sessao = cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
+        String sessao =
+                cadastroPublicoService.iniciarQuiosque(convite, IP, APARELHO).token();
         FormularioCadastroResponse formulario = cadastroPublicoService.formulario(convite, sessao);
         return cadastroPublicoService.assinar(
-                convite, sessao,
+                convite,
+                sessao,
                 new AssinarFichaRequest(
                         FichasDeTeste.completa(formulario, "77999992222"),
-                        new AssinaturaRequest(MetodoAssinatura.NOME_DIGITADO, null, formulario.dados().nomeCompleto()),
+                        new AssinaturaRequest(
+                                MetodoAssinatura.NOME_DIGITADO,
+                                null,
+                                formulario.dados().nomeCompleto()),
                         true),
-                IP, APARELHO);
+                IP,
+                APARELHO);
     }
 
     private Usuario novoUsuario(Perfil perfil) {
         boolean profissional = perfil == Perfil.PROFISSIONAL;
         NovoUsuarioDto dados = new NovoUsuarioDto(
-                "Pessoa " + perfil, CpfsFicticios.gerar(), "doc." + UUID.randomUUID() + "@exemplo.com", null, perfil,
+                "Pessoa " + perfil,
+                CpfsFicticios.gerar(),
+                "doc." + UUID.randomUUID() + "@exemplo.com",
+                null,
+                perfil,
                 profissional ? AreaAtuacao.ODONTOLOGIA : null,
                 profissional ? ConselhoProfissional.CRO : null,
                 profissional ? String.valueOf(System.nanoTime() % 1_000_000_000L) : null,
@@ -386,6 +409,8 @@ class DocumentoControllerIT {
     }
 
     private RequestSpecification comoUsuario(Perfil perfil) {
-        return given().port(porta).auth().oauth2(sessaoService.iniciar(novoUsuario(perfil)).tokenAcesso());
+        return given().port(porta)
+                .auth()
+                .oauth2(sessaoService.iniciar(novoUsuario(perfil)).tokenAcesso());
     }
 }

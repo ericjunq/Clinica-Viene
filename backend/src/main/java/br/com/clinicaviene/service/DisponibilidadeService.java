@@ -52,9 +52,11 @@ public class DisponibilidadeService {
     private static final String ENTIDADE = "Profissional";
     /** Limite de dias numa consulta de disponibilidade (calendário de até um mês e pouco). */
     private static final int MAXIMO_DIAS = 62;
+
     private static final int MAXIMO_DIAS_BLOQUEIO_CONFERIDO = 366;
     /** "Sem fim" nas consultas ao banco (LocalDate.MAX não cabe numa coluna DATE). */
     private static final LocalDate SEM_FIM = LocalDate.of(9999, 12, 31);
+
     private static final DateTimeFormatter FORMATO_CONSULTA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
     private final DisponibilidadeProfissionalRepository disponibilidadeRepository;
@@ -73,7 +75,8 @@ public class DisponibilidadeService {
         if (!AgendaPermissoes.usaAgenda(ator.perfil())) {
             throw new AccessDeniedException("Sem acesso à agenda");
         }
-        return usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(Perfil.PROFISSIONAL, StatusUsuario.ATIVO);
+        return usuarioRepository.findAllByPerfilAndStatusOrderByNomeCompletoAsc(
+                Perfil.PROFISSIONAL, StatusUsuario.ATIVO);
     }
 
     @Transactional(readOnly = true)
@@ -87,13 +90,16 @@ public class DisponibilidadeService {
                 disponibilidadeRepository.vigentesAPartirDe(profissionalId, hoje).stream()
                         .map(HorarioFixoResponse::from)
                         .toList(),
-                excecaoRepository.ativasEntre(profissionalId, inicioHoje, inicioHoje.plus(3650, ChronoUnit.DAYS)).stream()
+                excecaoRepository
+                        .ativasEntre(profissionalId, inicioHoje, inicioHoje.plus(3650, ChronoUnit.DAYS))
+                        .stream()
                         .map(ExcecaoAgendaResponse::from)
                         .toList());
     }
 
     @Transactional
-    public DisponibilidadeProfissional criarFixo(UUID profissionalId, NovoHorarioFixoRequest pedido, UsuarioAutenticado ator) {
+    public DisponibilidadeProfissional criarFixo(
+            UUID profissionalId, NovoHorarioFixoRequest pedido, UsuarioAutenticado ator) {
         exigirGestao(ator);
         profissional(profissionalId);
         consultorioService.ativo(pedido.consultorioId());
@@ -106,18 +112,31 @@ public class DisponibilidadeService {
             throw new RegraNegocioException("O fim da vigência precisa ser depois do início.");
         }
         LocalDate ate = pedido.vigenciaFim() == null ? SEM_FIM : pedido.vigenciaFim();
-        boolean sobrepoe = disponibilidadeRepository.vigentesEntre(profissionalId, pedido.vigenciaInicio(), ate).stream()
-                .anyMatch(d -> d.dia() == pedido.diaSemana()
-                        && d.getHoraInicio().isBefore(pedido.horaFim())
-                        && pedido.horaInicio().isBefore(d.getHoraFim()));
+        boolean sobrepoe =
+                disponibilidadeRepository.vigentesEntre(profissionalId, pedido.vigenciaInicio(), ate).stream()
+                        .anyMatch(d -> d.dia() == pedido.diaSemana()
+                                && d.getHoraInicio().isBefore(pedido.horaFim())
+                                && pedido.horaInicio().isBefore(d.getHoraFim()));
         if (sobrepoe) {
-            throw new RegraNegocioException("O profissional já tem horário fixo que se sobrepõe a este no mesmo dia da semana.");
+            throw new RegraNegocioException(
+                    "O profissional já tem horário fixo que se sobrepõe a este no mesmo dia da semana.");
         }
         DisponibilidadeProfissional d = disponibilidadeRepository.save(new DisponibilidadeProfissional(
-                profissionalId, pedido.consultorioId(), pedido.diaSemana(), pedido.horaInicio(), pedido.horaFim(),
-                pedido.vigenciaInicio(), pedido.vigenciaFim(), ator.id(), agora()));
+                profissionalId,
+                pedido.consultorioId(),
+                pedido.diaSemana(),
+                pedido.horaInicio(),
+                pedido.horaFim(),
+                pedido.vigenciaInicio(),
+                pedido.vigenciaFim(),
+                ator.id(),
+                agora()));
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.DISPONIBILIDADE_CRIADA, ENTIDADE, profissionalId.toString(), "horário fixo " + d.getId()));
+                ator.id(),
+                AcaoAuditoria.DISPONIBILIDADE_CRIADA,
+                ENTIDADE,
+                profissionalId.toString(),
+                "horário fixo " + d.getId()));
         return d;
     }
 
@@ -129,12 +148,14 @@ public class DisponibilidadeService {
     public void encerrarFixo(UUID profissionalId, UUID horarioId, LocalDate ultimoDia, UsuarioAutenticado ator) {
         exigirGestao(ator);
         usuarioRepository.travar(profissionalId);
-        DisponibilidadeProfissional d = disponibilidadeRepository.findById(horarioId)
+        DisponibilidadeProfissional d = disponibilidadeRepository
+                .findById(horarioId)
                 .filter(h -> h.getProfissionalId().equals(profissionalId))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Horário não encontrado."));
         if (ultimoDia.isBefore(d.getVigenciaInicio())) {
             if (!d.getVigenciaInicio().isAfter(hoje())) {
-                throw new RegraNegocioException("Este horário já está em vigor: informe um último dia a partir do início.");
+                throw new RegraNegocioException(
+                        "Este horário já está em vigor: informe um último dia a partir do início.");
             }
             disponibilidadeRepository.delete(d);
         } else {
@@ -142,7 +163,11 @@ public class DisponibilidadeService {
         }
         exigirConsultasDentroDosHorarios(profissionalId);
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.DISPONIBILIDADE_ENCERRADA, ENTIDADE, profissionalId.toString(), "horário fixo " + horarioId));
+                ator.id(),
+                AcaoAuditoria.DISPONIBILIDADE_ENCERRADA,
+                ENTIDADE,
+                profissionalId.toString(),
+                "horário fixo " + horarioId));
     }
 
     /**
@@ -176,11 +201,24 @@ public class DisponibilidadeService {
                 throw new RegraNegocioException("Já existe um horário extra deste profissional neste período.");
             }
         }
-        String motivo = pedido.motivo() == null || pedido.motivo().isBlank() ? null : pedido.motivo().trim();
+        String motivo = pedido.motivo() == null || pedido.motivo().isBlank()
+                ? null
+                : pedido.motivo().trim();
         ExcecaoAgenda e = excecaoRepository.saveAndFlush(new ExcecaoAgenda(
-                profissionalId, pedido.consultorioId(), pedido.tipo(), pedido.inicio(), pedido.fim(), motivo, ator.id(), agora()));
+                profissionalId,
+                pedido.consultorioId(),
+                pedido.tipo(),
+                pedido.inicio(),
+                pedido.fim(),
+                motivo,
+                ator.id(),
+                agora()));
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.EXCECAO_AGENDA_CRIADA, ENTIDADE, profissionalId.toString(), pedido.tipo() + " " + e.getId()));
+                ator.id(),
+                AcaoAuditoria.EXCECAO_AGENDA_CRIADA,
+                ENTIDADE,
+                profissionalId.toString(),
+                pedido.tipo() + " " + e.getId()));
         return e;
     }
 
@@ -204,10 +242,20 @@ public class DisponibilidadeService {
         exigirQueAtendaNoPeriodo(profissionalId, consultorioId, inicio, fim);
         exigirSemConsultasNoPeriodo(profissionalId, consultorioId, inicio, fim);
         ExcecaoAgenda e = excecaoRepository.saveAndFlush(new ExcecaoAgenda(
-                profissionalId, consultorioId, TipoExcecaoAgenda.AUSENCIA, inicio, fim, motivo.trim(), autorId, agora()));
+                profissionalId,
+                consultorioId,
+                TipoExcecaoAgenda.AUSENCIA,
+                inicio,
+                fim,
+                motivo.trim(),
+                autorId,
+                agora()));
         exigirConsultasDentroDosHorarios(profissionalId);
         auditoriaService.registrar(new RegistroAuditoria(
-                autorId, AcaoAuditoria.EXCECAO_AGENDA_CRIADA, ENTIDADE, profissionalId.toString(),
+                autorId,
+                AcaoAuditoria.EXCECAO_AGENDA_CRIADA,
+                ENTIDADE,
+                profissionalId.toString(),
                 TipoExcecaoAgenda.AUSENCIA + " " + e.getId()));
         if (!autorId.equals(profissionalId)) {
             eventos.publishEvent(new AvisosAgendaService.HorarioBloqueado(e.getId()));
@@ -221,13 +269,17 @@ public class DisponibilidadeService {
      */
     @Transactional
     public void cancelarExcecao(UUID profissionalId, UUID excecaoId, UsuarioAutenticado ator) {
-        ExcecaoAgenda e = excecaoRepository.findById(excecaoId)
+        ExcecaoAgenda e = excecaoRepository
+                .findById(excecaoId)
                 .filter(x -> x.getProfissionalId().equals(profissionalId) && x.ativa())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Exceção não encontrada."));
-        // o profissional desfaz só os bloqueios que ele mesmo fez (os próprios e os pedidos que aprovou), não os do MASTER
-        boolean proprio = ator.perfil() == Perfil.PROFISSIONAL && ator.id().equals(profissionalId)
+        // o profissional desfaz só os bloqueios que ele mesmo fez (os próprios e os pedidos que aprovou), não os do
+        // MASTER
+        boolean proprio = ator.perfil() == Perfil.PROFISSIONAL
+                && ator.id().equals(profissionalId)
                 && ator.id().equals(e.getCriadoPor());
-        if (!AgendaPermissoes.gerenciaAgenda(ator.perfil()) && !(proprio && e.getTipo() == TipoExcecaoAgenda.AUSENCIA)) {
+        if (!AgendaPermissoes.gerenciaAgenda(ator.perfil())
+                && !(proprio && e.getTipo() == TipoExcecaoAgenda.AUSENCIA)) {
             throw new AccessDeniedException("Sem permissão para desfazer este horário");
         }
         usuarioRepository.travar(profissionalId);
@@ -237,7 +289,11 @@ public class DisponibilidadeService {
             exigirConsultasDentroDosHorarios(profissionalId);
         }
         auditoriaService.registrar(new RegistroAuditoria(
-                ator.id(), AcaoAuditoria.EXCECAO_AGENDA_CANCELADA, ENTIDADE, profissionalId.toString(), e.getTipo() + " " + excecaoId));
+                ator.id(),
+                AcaoAuditoria.EXCECAO_AGENDA_CANCELADA,
+                ENTIDADE,
+                profissionalId.toString(),
+                e.getTipo() + " " + excecaoId));
         if (e.getTipo() == TipoExcecaoAgenda.AUSENCIA && !proprio) {
             eventos.publishEvent(new AvisosAgendaService.BloqueioDesfeito(e.getId()));
         }
@@ -278,7 +334,8 @@ public class DisponibilidadeService {
 
     /** Trechos em que o profissional atende entre os dias {@code de} e {@code ate} (inclusive, hora local). */
     @Transactional(readOnly = true)
-    public List<IntervaloDisponivelDto> disponiveis(UUID profissionalId, LocalDate de, LocalDate ate, UsuarioAutenticado ator) {
+    public List<IntervaloDisponivelDto> disponiveis(
+            UUID profissionalId, LocalDate de, LocalDate ate, UsuarioAutenticado ator) {
         exigirLeitura(profissionalId, ator);
         if (ate.isBefore(de) || ChronoUnit.DAYS.between(de, ate) > MAXIMO_DIAS) {
             throw new RegraNegocioException("Período inválido (máximo de " + MAXIMO_DIAS + " dias).");
@@ -337,26 +394,32 @@ public class DisponibilidadeService {
         Instant ini = de.atStartOfDay(agenda.fuso()).toInstant();
         Instant fim = ate.plusDays(1).atStartOfDay(agenda.fuso()).toInstant();
         return DisponibilidadeCalculo.calcular(
-                de, ate, agenda.fuso(),
+                de,
+                ate,
+                agenda.fuso(),
                 disponibilidadeRepository.vigentesEntre(profissionalId, de, ate),
                 excecaoRepository.ativasEntre(profissionalId, ini, fim),
                 bloqueioConsultorioRepository.ativosEntre(ini, fim).stream()
-                        .map(b -> new DisponibilidadeCalculo.ConsultorioBloqueado(b.getConsultorioId(), b.getInicio(), b.getFim()))
+                        .map(b -> new DisponibilidadeCalculo.ConsultorioBloqueado(
+                                b.getConsultorioId(), b.getInicio(), b.getFim()))
                         .toList());
     }
 
     private void exigirNaGrade(LocalTime hora) {
         long minutos = hora.toSecondOfDay() / 60;
-        if (hora.getSecond() != 0 || hora.getNano() != 0 || minutos % agenda.grade().toMinutes() != 0) {
-            throw new RegraNegocioException(
-                    "Os horários precisam ser de " + agenda.grade().toMinutes() + " em " + agenda.grade().toMinutes() + " minutos.");
+        if (hora.getSecond() != 0
+                || hora.getNano() != 0
+                || minutos % agenda.grade().toMinutes() != 0) {
+            throw new RegraNegocioException("Os horários precisam ser de "
+                    + agenda.grade().toMinutes() + " em " + agenda.grade().toMinutes() + " minutos.");
         }
     }
 
     /** Profissional ativo (perfil PROFISSIONAL). */
     @Transactional(readOnly = true)
     public Usuario profissional(UUID id) {
-        return usuarioRepository.findById(id)
+        return usuarioRepository
+                .findById(id)
                 .filter(u -> u.getPerfil() == Perfil.PROFISSIONAL && u.getStatus() == StatusUsuario.ATIVO)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Profissional não encontrado ou inativo."));
     }

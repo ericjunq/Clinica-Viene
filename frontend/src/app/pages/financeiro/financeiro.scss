@@ -91,3 +91,13 @@ h2 {
 .alerta.erro {
   color: var(--viene-erro);
 }
+
+.acerto {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--viene-creme);
+}

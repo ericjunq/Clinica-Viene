@@ -148,6 +148,10 @@ public enum AcaoAuditoria {
     REPASSES_CONSULTADOS,
     ACERTO_REPASSE_REGISTRADO,
     RELATORIO_FINANCEIRO_CONSULTADO,
+    /** Planilha do relatório do financeiro baixada (D-142). */
+    RELATORIO_FINANCEIRO_EXPORTADO,
+    /** Recibo de um acerto de repasse emitido em PDF (D-142). */
+    ACERTO_RECIBO_EMITIDO,
     DESCONTO_APROVADO,
     DESCONTO_RECUSADO
 }

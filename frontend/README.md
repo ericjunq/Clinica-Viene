@@ -28,7 +28,7 @@ npm start          # http://localhost:4200 — /api é encaminhado ao backend (p
 src/app/
 ├── core/       modelos, serviços de API, interceptors, guards e validadores
 ├── layout/     estrutura da área logada (barra superior, navegação)
-├── pages/      telas (login, 2FA, usuários, pacientes com orçamentos e pagamentos, agenda, prontuário, financeiro, configurações, cadastro público…), carregadas sob demanda
+├── pages/      telas (login, 2FA, usuários, pacientes com orçamentos, pagamentos e documentos, agenda, prontuário, financeiro com relatório/planilha e repasses, meus repasses do profissional, calculadora, configurações, cadastro público…), carregadas sob demanda
 └── shared/     componentes reutilizáveis (logo, máscara de CPF)
 e2e/            testes Playwright
 ```

@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import '../../core/locale-pt-br';
+import { salvarArquivo } from '../../core/arquivo';
 import { mensagemDeErro } from '../../core/models/erro.model';
 import { ROTULO_FORMA, RelatorioFinanceiro } from '../../core/models/financeiro.model';
 import { FinanceiroService } from '../../core/services/financeiro.service';
@@ -30,6 +31,15 @@ import { hojeNaClinica } from '../agenda/calendario';
           <input matInput id="relatorio-fim" type="date" name="fim" [(ngModel)]="fim" />
         </mat-form-field>
         <button mat-flat-button type="submit">Gerar</button>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="exportar()"
+          [disabled]="exportando()"
+          data-testid="exportar-planilha"
+        >
+          Exportar planilha
+        </button>
       </form>
       @if (erro(); as e) {
         <p class="alerta erro" role="alert">{{ e }}</p>
@@ -103,6 +113,7 @@ export class RelatorioFinanceiroComponent implements OnInit {
   protected readonly formas = ROTULO_FORMA;
   protected readonly relatorio = signal<RelatorioFinanceiro | null>(null);
   protected readonly erro = signal<string | null>(null);
+  protected readonly exportando = signal(false);
   /** Padrão: do dia 1º do mês até hoje (hora da clínica). */
   protected fim = hojeNaClinica();
   protected inicio = this.fim.slice(0, 8) + '01';
@@ -120,6 +131,27 @@ export class RelatorioFinanceiroComponent implements OnInit {
     this.financeiro.relatorio(this.inicio, this.fim).subscribe({
       next: (r) => this.relatorio.set(r),
       error: (e: unknown) => this.erro.set(mensagemDeErro(e)),
+    });
+  }
+
+  /** Baixa o relatório do período em planilha CSV (abre no Excel/LibreOffice — D-142). */
+  protected exportar(): void {
+    if (!this.inicio || !this.fim) {
+      this.erro.set('Informe o período.');
+      return;
+    }
+    if (this.exportando()) return;
+    this.exportando.set(true);
+    this.erro.set(null);
+    this.financeiro.planilhaRelatorio(this.inicio, this.fim).subscribe({
+      next: (csv) => {
+        this.exportando.set(false);
+        salvarArquivo(csv, `relatorio-financeiro-${this.inicio}-a-${this.fim}.csv`);
+      },
+      error: (e: unknown) => {
+        this.exportando.set(false);
+        this.erro.set(mensagemDeErro(e));
+      },
     });
   }
 }

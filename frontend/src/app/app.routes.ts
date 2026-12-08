@@ -113,9 +113,25 @@ export const routes: Routes = [
         path: 'financeiro',
         loadComponent: () =>
           import('./pages/financeiro/financeiro.page').then((m) => m.FinanceiroPage),
-        // por enquanto só a aprovação de descontos (D-128); pagamentos e relatórios nas próximas etapas
+        // descontos a aprovar (D-128), relatório e repasses com acerto (D-131)
         canActivate: [perfilGuard('MASTER')],
         title: 'Financeiro — ClinicaViene',
+      },
+      {
+        // calculadora avulsa: simula um valor sem orçamento (D-129, D-142)
+        path: 'calculadora',
+        loadComponent: () =>
+          import('./pages/financeiro/calculadora.page').then((m) => m.CalculadoraPage),
+        canActivate: [perfilGuard('ADMIN', 'MASTER')],
+        title: 'Calculadora de pagamento — ClinicaViene',
+      },
+      {
+        // o profissional vê os próprios repasses e baixa o recibo dos acertos (D-142)
+        path: 'meus-repasses',
+        loadComponent: () =>
+          import('./pages/financeiro/meus-repasses.page').then((m) => m.MeusRepassesPage),
+        canActivate: [perfilGuard('PROFISSIONAL')],
+        title: 'Meus repasses — ClinicaViene',
       },
       {
         path: 'configuracoes',

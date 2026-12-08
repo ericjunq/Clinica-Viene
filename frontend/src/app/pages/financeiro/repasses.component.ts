@@ -8,12 +8,14 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import '../../core/locale-pt-br';
 import { mensagemDeErro } from '../../core/models/erro.model';
 import {
+  AcertoRepasse,
   ROTULO_MOMENTO_REPASSE,
   RepassesDoProfissional,
   ResumoRepasse,
   rotuloTaxa,
 } from '../../core/models/financeiro.model';
 import { FinanceiroService } from '../../core/services/financeiro.service';
+import { baixarRecibo } from './meus-repasses.page';
 
 /**
  * Repasses por profissional (D-131): devido, liberado, pago e a pagar; detalhe por pagamento/item e acerto (paga tudo o
@@ -150,6 +152,15 @@ import { FinanceiroService } from '../../core/services/financeiro.service';
                   @if (a.observacao) {
                     — {{ a.observacao }}
                   }
+                  <button
+                    mat-button
+                    type="button"
+                    (click)="recibo(a)"
+                    [disabled]="baixando()"
+                    data-testid="recibo-acerto"
+                  >
+                    Recibo (PDF)
+                  </button>
                 </li>
               }
             </ul>
@@ -170,6 +181,7 @@ export class RepassesComponent implements OnInit {
   protected readonly aberto = signal<RepassesDoProfissional | null>(null);
   protected readonly erro = signal<string | null>(null);
   protected readonly ocupado = signal(false);
+  protected readonly baixando = signal(false);
   protected observacao = '';
 
   ngOnInit(): void {
@@ -211,6 +223,10 @@ export class RepassesComponent implements OnInit {
           this.erro.set(mensagemDeErro(e));
         },
       });
+  }
+
+  protected recibo(a: AcertoRepasse): void {
+    baixarRecibo(this.financeiro, a, this.baixando, this.erro);
   }
 
   private carregar(): void {

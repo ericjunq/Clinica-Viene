@@ -204,6 +204,26 @@ export class FinanceiroService {
     });
   }
 
+  /** O relatório em planilha CSV (D-142). */
+  planilhaRelatorio(inicio: string, fim: string): Observable<Blob> {
+    return this.http.get('/api/v1/financeiro/relatorio/planilha', {
+      params: { inicio, fim },
+      responseType: 'blob',
+    });
+  }
+
+  /** Os próprios repasses do profissional (D-142). */
+  meusRepasses(): Observable<RepassesDoProfissional> {
+    return this.http.get<RepassesDoProfissional>('/api/v1/financeiro/meus-repasses');
+  }
+
+  /** Recibo do acerto em PDF: MASTER ou o profissional que recebeu (D-142). */
+  reciboAcerto(acertoId: string): Observable<Blob> {
+    return this.http.get(`/api/v1/financeiro/acertos/${acertoId}/recibo`, {
+      responseType: 'blob',
+    });
+  }
+
   /** Pedidos de orçamento dos profissionais esperando a recepção (D-140). */
   pedidosOrcamento(pacienteId: string): Observable<PedidoOrcamento[]> {
     return this.http.get<PedidoOrcamento[]>(`/api/v1/pacientes/${pacienteId}/pedidos-orcamento`);

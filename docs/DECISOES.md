@@ -684,7 +684,16 @@ Registro do que foi conversado, para não se perder só no resultado técnico:
 - **Guarda**: tabela nova `cancelamento_entrega_documento` (V36, só `CREATE`, somente inclusão, um por link) em vez de coluna na `entrega_documento` — sem `ALTER` (D-047), como na Q-021. Auditoria `DOCUMENTO_LINK_CANCELADO` (com o motivo). O histórico não é auditado (só metadados, como a lista de documentos).
 - **API**: `GET /api/v1/pacientes/{id}/documentos/{documentoId}/entregas` e `POST …/entregas/{entregaId}/cancelar` (`motivo`).
 - Gerar um link novo **não** cancela os anteriores (paciente e responsável podem ter cada um o seu); quem quiser, cancela.
- para dúvidas abertas** · 2026-11-26
+
+**D-142 — Financeiro: meus repasses do profissional, recibo do acerto, planilha do relatório e calculadora avulsa** · 2026-12-08 · Detalha D-129, D-131
+- **Pedido do autor** (2026-12-08): seguir com as melhorias que tinham ficado anotadas na Fase 5.
+- **Meus repasses** (menu do PROFISSIONAL): o profissional vê **só os próprios** repasses — total dos procedimentos, aguardando o paciente pagar, liberado, já recebido e a receber no próximo acerto —, a lista por paciente/procedimento (como o MASTER vê) e os acertos. O backend usa o id da sessão: não há parâmetro para pedir os de outro. Vê o nome do paciente porque foi ele quem atendeu e é o que identifica o repasse (necessidade, LGPD art. 6º, III); nada clínico. Consulta auditada (`REPASSES_CONSULTADOS`).
+- **Recibo do acerto** em PDF (Thymeleaf → openhtmltopdf): profissional e registro no conselho, valor, data, quem registrou, observação, identificador e linha para a assinatura do profissional (recibo impresso). Gerado na hora a partir do acerto, que é somente inclusão — o mesmo acerto sempre dá o mesmo recibo, por isso não é guardado no storage. **Sem nomes de pacientes.** Baixam: o MASTER e o próprio profissional. Auditoria `ACERTO_RECIBO_EMITIDO`. Valor por extenso ficou de fora (pode entrar se a clínica pedir).
+- **Planilha do relatório** (botão "Exportar planilha", só o MASTER): CSV para Excel/LibreOffice (separador ";", vírgula decimal, UTF-8 com BOM) com o resumo do período, os totais por forma, **cada lançamento** (data, recebimento/estorno, forma, valor) e os repasses por profissional. **Sem nomes de pacientes** — a contabilidade não precisa deles. Campos que começam com "=", "+", "-" ou "@" ganham um apóstrofo (contra injeção de fórmula). Auditoria `RELATORIO_FINANCEIRO_EXPORTADO`. PDF do relatório não foi feito: a planilha atende à contabilidade; fica para se pedirem.
+- **Calculadora avulsa** (menu "Calculadora", recepção e MASTER): simula um valor qualquer com as taxas vigentes hoje, sem criar orçamento (usa a API da D-129). Aceita "1.250,50", "1250,5" ou "1250.50".
+- **API**: `GET /api/v1/financeiro/meus-repasses`, `GET /api/v1/financeiro/acertos/{id}/recibo`, `GET /api/v1/financeiro/relatorio/planilha?inicio&fim`. Sem migration.
+
+**D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 
 ## ❌ Recusadas

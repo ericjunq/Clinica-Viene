@@ -7,7 +7,7 @@
 ## ▶ Onde paramos / próximo passo (atualizado em 2026-12-08)
 Estado: **Fases 0–5 concluídas** (a Fase 5 aguarda só as confirmações da clínica — Q-020), com CI verde até `570ac66`. A Fase 2 aguarda só itens do autor (revisão dos textos, ZapSign).
 
-**Em andamento: Fase 6 — Documentos e assinaturas** (D-135 a D-141): 6A (assinatura do procedimento na hora), 6B (link para assinar depois, só alternativa), MASTER sem acesso clínico e profissional sem o PDF com contatos (D-139), envio dos procedimentos à recepção para orçamento (D-140) — todos com CI verde; **6C** (histórico e cancelamento dos links de download — D-141) implementada em 2026-12-08. Fica para o autor a 6D (ZapSign real e ICP-Brasil do profissional).
+**Em andamento: Fase 6 — Documentos e assinaturas** (D-135 a D-141): 6A (assinatura do procedimento na hora), 6B (link para assinar depois, só alternativa), MASTER sem acesso clínico e profissional sem o PDF com contatos (D-139), envio dos procedimentos à recepção para orçamento (D-140) — todos com CI verde; **6C** (histórico e cancelamento dos links de download — D-141) com CI verde (`86d74fe`). Fica para o autor a 6D (ZapSign real e ICP-Brasil do profissional).
 
 **Sessão de 2026-12-08 (PC do trabalho, sem Java/Docker — o backend e o E2E rodam no CI)**: o autor pediu para seguir com a 6C, as melhorias anotadas do financeiro (profissional ver os próprios repasses, recibo do acerto, exportar o relatório, tela da calculadora avulsa) e a formatação do backend com o Spotless ligada no CI. A Fase 7 (integrações) fica para depois.
 
@@ -225,13 +225,13 @@ Plano aprovado em 2026-11-30 (D-116).
 - [x] `Pagamento` com snapshot; pagamento misto (V31) (D-130) — `PagamentoTest`, `PagamentoIT` — **CI verde** (`e4d14eb`)
 - [x] `Parcela` com distribuição de centavos; status e acompanhamento; recebimento com adiantamento que abate as últimas (D-035, D-130) — tela "Pagamentos" no orçamento fechado — Vitest + E2E — **CI verde** (`e4d14eb`)
 - [x] Simulação exibida ao paciente (total, taxa, nº e valor das parcelas): "Simular pagamento" no orçamento + `GET /api/v1/financeiro/simulacao` (D-129) — Vitest + `SimulacaoPagamentoIT` — **CI verde** (`76e4c8e`)
-  - [ ] Tela da calculadora avulsa (valor qualquer) — só a API por enquanto
+  - [~] Tela da calculadora avulsa (menu "Calculadora", recepção e MASTER) (D-142) — Vitest `calculadora.page` (2) **executado localmente**; E2E **pendente de execução** (CI)
 - [x] Cancelamento e estorno (estorno só pelo MASTER, lançamento inverso) (D-130) — `PagamentoIT` — **CI verde** (`e4d14eb`)
   - [x] Recepção estorna só com a permissão ligada pelo MASTER/DEV (pedido do autor) (D-131) — `RepasseIT` — **CI verde** (`b5cb948`)
 - [x] `Repasse` por pagamento e item (valor cheio × % × fração; liberação imediata, conforme o paciente paga ou na contratação — configurável até a Q-018) + acerto com crédito de estornos (V32) (D-131) — `RepasseTest`, `RepasseIT` — **CI verde** (`b5cb948`)
-  - [ ] Profissional ver os próprios repasses; recibo do acerto
+  - [~] Profissional ver os próprios repasses ("Meus repasses"); recibo do acerto em PDF (MASTER e o próprio profissional) (D-142) — Vitest `meus-repasses.page` (1) **executado localmente**; `RepasseIT` (+1) e E2E do recibo pelo MASTER **pendentes de execução** (CI)
 - [x] Relatórios: recebido, em aberto, atrasado, repasses por profissional — tela Financeiro do MASTER (D-131) — Vitest + E2E — **CI verde** (`b5cb948`)
-  - [ ] Exportar relatório (PDF/planilha)
+  - [~] Exportar relatório em planilha CSV, sem nomes de pacientes, com proteção contra injeção de fórmula (D-142) — `PlanilhaCsvTest` (4), `RepasseIT` (+1) e E2E **pendentes de execução** (CI). PDF do relatório: só se pedirem
 
 ## Fase 6 — Documentos e assinaturas
 Plano (D-136): 6A assinatura na hora → 6B link alternativo → 6C entrega/reenvio → 6D ZapSign e ICP-Brasil (dependem do autor).
@@ -241,7 +241,7 @@ Plano (D-136): 6A assinatura na hora → 6B link alternativo → 6C entrega/reen
 - [x] Profissional sem os contatos do paciente: só nome e idade na ficha e no prontuário; sem os downloads do PDF da ficha e do registro de procedimento (ficam com a recepção). MASTER segue sem acesso ao conteúdo clínico, nem por emergência (D-139) — `FichaSaudeIT`, `AssinaturaProcedimentoIT`, `ProntuarioIT`, `ProntuarioControllerIT`, Vitest **148**, lint, build — **executados localmente** (backend completo: 193 unitários + 272 integração, cobertura ok) — **CI verde** (`b86419c`)
 - [x] Profissional envia à recepção os procedimentos do atendimento (do prontuário, não editáveis) com valor opcional; aviso na hora à recepção/MASTER; "Pedidos dos profissionais" na aba Orçamentos vira orçamento aberto (V35) (D-140) — `PedidoOrcamentoIT` **2**, Vitest **150**, lint, build, E2E **9** (envio + aviso + pedido na recepção) — **executados localmente** (backend completo: 193 unitários + 274 integração, cobertura ok) — **CI verde** (`63b30b2`)
 - [x] Envio seguro por e-mail: link de uso limitado + CPF (D-094) desde a Fase 2; PDF com senha descartado — o PDF nunca vai anexo (D-026, D-141)
-- [~] 6C. Histórico dos links de download na aba Documentos (situação, downloads, CPFs errados) e cancelamento de link ainda válido, com motivo (V36) (D-141) — `DocumentoControllerIT` (+2), `EntregaDocumentoTest` (5), Vitest `entregas-documento` (3) e suíte do frontend **executados localmente** (lint ok); backend e E2E **pendentes de execução** (este PC não tem Java/Docker — vão pelo CI)
+- [x] 6C. Histórico dos links de download na aba Documentos (situação, downloads, CPFs errados) e cancelamento de link ainda válido, com motivo (V36) (D-141) — `DocumentoControllerIT` (+2), `EntregaDocumentoTest` (5), Vitest `entregas-documento` (3), E2E (link cancelado não baixa) — **CI verde** (`86d74fe`; frontend também executado localmente)
 - [ ] Integração com plataforma escolhida (D-016)
 - [ ] ICP-Brasil para profissional
 

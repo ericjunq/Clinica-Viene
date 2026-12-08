@@ -53,6 +53,12 @@ export class ShellComponent implements OnInit, OnDestroy {
     if (perfil === 'MASTER') {
       itens.push({ rotulo: 'Financeiro', icone: 'payments', rota: '/financeiro' });
     }
+    if (perfil === 'ADMIN' || perfil === 'MASTER') {
+      itens.push({ rotulo: 'Calculadora', icone: 'calculate', rota: '/calculadora' });
+    }
+    if (perfil === 'PROFISSIONAL') {
+      itens.push({ rotulo: 'Meus repasses', icone: 'payments', rota: '/meus-repasses' });
+    }
     if (perfil === 'MASTER' || perfil === 'DEV') {
       itens.push({ rotulo: 'Configurações', icone: 'settings', rota: '/configuracoes' });
     }

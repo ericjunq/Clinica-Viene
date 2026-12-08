@@ -11,7 +11,7 @@
 > **Aviso**: as referências legais foram levantadas durante o desenvolvimento e **precisam ser validadas por advogado
 > especializado em saúde e LGPD** antes de o sistema entrar em produção. Itens marcados com ⚖️ dependem dessa validação.
 >
-> Última revisão: 2026-12-08 (D-141).
+> Última revisão: 2026-12-08 (D-142).
 
 ---
 
@@ -60,7 +60,7 @@
 
 | Perfil | Ficha de saúde e prontuário | Outros dados | Por quê |
 |---|---|---|---|
-| **PROFISSIONAL** | Só com **vínculo ativo** com o paciente (nasce na chegada à consulta) ou **acesso de emergência** vigente. Vê o conteúdo só dos registros **da própria área**; de outras áreas, só que houve atendimento. Do cadastro, vê só **nome e idade**: sem CPF, endereço ou contatos, e sem baixar os PDFs assinados, que trazem esses dados (D-139). | Própria agenda e horários. | Sigilo profissional e necessidade: só quem atende lê (D-004, D-088, D-118, D-121, Q-016 → D-124). |
+| **PROFISSIONAL** | Só com **vínculo ativo** com o paciente (nasce na chegada à consulta) ou **acesso de emergência** vigente. Vê o conteúdo só dos registros **da própria área**; de outras áreas, só que houve atendimento. Do cadastro, vê só **nome e idade**: sem CPF, endereço ou contatos, e sem baixar os PDFs assinados, que trazem esses dados (D-139). | Própria agenda e horários; os **próprios** repasses (nome do paciente e procedimento, nada clínico) e recibos (D-142). | Sigilo profissional e necessidade: só quem atende lê (D-004, D-088, D-118, D-121, Q-016 → D-124). |
 | **ADMIN (recepção)** | **Nunca** lê conteúdo clínico. | Cadastro (CPF mascarado), agenda, orçamento, pagamentos, vínculos (só metadados). Dos procedimentos, só categoria, descrição e valor, para o orçamento (D-140). | Menor privilégio (D-003). |
 | **MASTER** | **Nunca** lê conteúdo clínico, **nem por emergência** — a dona não é profissional de saúde (D-088, D-139). | Tudo de gestão; acompanha e confere os acessos de emergência. | Tutela da saúde só por profissionais de saúde (art. 11, II, "f"); necessidade; sigilo. |
 | **DEV** | Nunca. | Gestão técnica de usuários; sem acesso a dados de pacientes em produção. | D-003. |
@@ -91,7 +91,7 @@
 | PDF íntegro | O SHA-256 do PDF fica no banco e é conferido a cada download. | D-102 |
 | Ficha de saúde | O paciente preenche e assina; a versão do modelo de perguntas usada fica ligada à ficha. | D-088, D-096 |
 | Configurações que afetam registros | Versões somente inclusão: mudar a configuração **não altera o passado** (cada registro guarda os campos que valiam). | D-120 |
-| Financeiro | Pagamento guarda **snapshot** das taxas e percentuais usados — nunca se recalcula o passado. Estorno é lançamento inverso, não apagamento. | D-013, D-130 |
+| Financeiro | Pagamento guarda **snapshot** das taxas e percentuais usados — nunca se recalcula o passado. Estorno é lançamento inverso, não apagamento. A planilha exportada e o recibo do acerto não levam nomes de pacientes; a planilha neutraliza fórmulas. | D-013, D-130, D-142 |
 
 ---
 

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Recibo de repasse</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 20mm 16mm;
+      @bottom-left { content: "Viene Odontologia &amp; Saúde · Recibo de repasse"; font-size: 8pt; color: #8c6240; }
+    }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #3a2a1c; line-height: 1.4; }
+    h1 { font-family: Times, serif; font-size: 20pt; color: #6b4a2e; margin: 0; }
+    h2 { font-family: Times, serif; font-size: 14pt; color: #6b4a2e; border-bottom: 1px solid #c69a72; padding-bottom: 2pt; margin: 16pt 0 6pt 0; }
+    .marca { font-size: 9pt; letter-spacing: 2pt; color: #8c6240; }
+    .valor { font-size: 18pt; color: #2b1d12; margin: 6pt 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 3pt 4pt; vertical-align: top; text-align: left; }
+    td.rotulo { width: 32%; color: #6b4a2e; }
+    .declaracao { margin-top: 14pt; }
+    .assinatura { margin-top: 48pt; width: 60%; border-top: 0.75pt solid #3a2a1c; padding-top: 2pt; }
+    .aviso { font-size: 8.5pt; color: #6b4a2e; margin-top: 18pt; }
+    .id { font-family: Courier, monospace; font-size: 8pt; }
+  </style>
+</head>
+<body>
+  <div class="marca">VIENE · ODONTOLOGIA &amp; SAÚDE</div>
+  <h1>Recibo de repasse</h1>
+
+  <div class="valor" th:text="${valor}">R$ 0,00</div>
+
+  <h2>Profissional</h2>
+  <table>
+    <tr><td class="rotulo">Nome</td><td th:text="${profissionalNome}">nome</td></tr>
+    <tr th:if="${!#strings.isEmpty(profissionalRegistro)}">
+      <td class="rotulo">Registro no conselho</td><td th:text="${profissionalRegistro}">registro</td>
+    </tr>
+  </table>
+
+  <h2>Acerto</h2>
+  <table>
+    <tr><td class="rotulo">Pago em</td><td th:text="${registradoEm}">data</td></tr>
+    <tr><td class="rotulo">Registrado por</td><td th:text="${registradoPor}">quem</td></tr>
+    <tr th:if="${observacao != null}"><td class="rotulo">Observação</td><td th:text="${observacao}">obs</td></tr>
+    <tr><td class="rotulo">Identificador</td><td class="id" th:text="${acertoId}">id</td></tr>
+  </table>
+
+  <p class="declaracao">
+    Declaro ter recebido da Viene Odontologia &amp; Saúde a importância acima, referente aos repasses dos
+    procedimentos que realizei, liberados até a data deste acerto.
+  </p>
+
+  <div class="assinatura" th:text="${profissionalNome}">assinatura</div>
+
+  <p class="aviso">
+    Recibo emitido em <span th:text="${emitidoEm}">data</span> a partir do acerto registrado no sistema ClinicaViene.
+    O detalhe por procedimento está na tela de repasses do profissional.
+  </p>
+</body>
+</html>

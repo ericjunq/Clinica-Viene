@@ -603,4 +603,26 @@ test('repasse: MASTER vê o liberado da dentista e registra o acerto (D-131)', a
   await page.getByRole('button', { name: /Registrar acerto de R\$ 343,75/ }).click();
   await expect(linha.getByTestId('a-pagar')).toContainText('0,00');
   await expect(page.getByTestId('detalhe-repasse')).toContainText('Acertos');
+
+  // recibo do acerto em PDF e planilha do relatório (D-142)
+  const [recibo] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('recibo-acerto').first().click(),
+  ]);
+  expect(recibo.suggestedFilename()).toMatch(/^recibo-repasse-.*\.pdf$/);
+  const [planilha] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('exportar-planilha').click(),
+  ]);
+  expect(planilha.suggestedFilename()).toMatch(/^relatorio-financeiro-.*\.csv$/);
+});
+
+test('calculadora: MASTER simula um valor avulso com as taxas vigentes (D-142)', async () => {
+  await page.getByRole('link', { name: 'Calculadora', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/calculadora$/);
+  await page.locator('#calculadora-valor').fill('1.000,00');
+  await page.getByRole('button', { name: 'Calcular', exact: true }).click();
+  await expect(page.getByTestId('calculadora-opcoes')).toBeVisible();
+  await expect(page.getByTestId('opcao-PIX')).toContainText('R$');
+  await expect(page.getByTestId('opcao-Carnê 2x')).toBeVisible();
 });

@@ -1,6 +1,7 @@
 package br.com.clinicaviene.service;
 
 import br.com.clinicaviene.config.AgendaProperties;
+import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.RegistroAuditoria;
 import br.com.clinicaviene.dto.RepassesResponse;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
@@ -31,12 +32,16 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Comparator;
+import java.text.NumberFormat;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -59,6 +64,9 @@ public class RepasseService {
 
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
     private static final String ENTIDADE = "Repasse";
+    static final String TEMPLATE_RECIBO = "documentos/recibo-acerto";
+    private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+    private static final DateTimeFormatter DATA_ARQUIVO = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     private final RepasseRepository repasseRepository;
     private final AcertoRepasseRepository acertoRepository;
@@ -69,6 +77,7 @@ public class RepasseService {
     private final UsuarioRepository usuarioRepository;
     private final ConfiguracaoFinanceiraService configuracaoFinanceira;
     private final AuditoriaService auditoriaService;
+    private final DocumentoPdfService documentoPdfService;
     private final AgendaProperties agenda;
     private final Clock clock;
 
@@ -153,6 +162,66 @@ public class RepasseService {
                 ator.id(), AcaoAuditoria.ACERTO_REPASSE_REGISTRADO, ENTIDADE, a.getId().toString(),
                 "profissional " + profissionalId + ", valor " + aPagar));
         return detalhe(profissional);
+    }
+
+    // --- profissional: os próprios repasses (D-142) ---
+
+    /** O profissional vê os próprios repasses e acertos — nunca os de outro (D-142). */
+    @Transactional
+    public RepassesResponse.DoProfissional meus(UsuarioAutenticado ator) {
+        if (!ator.eh(Perfil.PROFISSIONAL)) {
+            throw new AccessDeniedException("Só o profissional vê os próprios repasses");
+        }
+        Usuario profissional = usuarioRepository.findById(ator.id())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Profissional não encontrado."));
+        auditoriaService.registrar(RegistroAuditoria.sobre(
+                ator.id(), AcaoAuditoria.REPASSES_CONSULTADOS, "Usuario", ator.id()));
+        return detalhe(profissional);
+    }
+
+    /**
+     * Recibo do acerto em PDF (D-142): o MASTER, ou o profissional que recebeu. Gerado na hora a partir do acerto, que é
+     * somente inclusão — o mesmo acerto sempre dá o mesmo recibo. Sem nomes de pacientes (só o que foi pago).
+     */
+    @Transactional
+    public DocumentoBaixadoDto recibo(UUID acertoId, UsuarioAutenticado ator) {
+        AcertoRepasse a = acertoRepository.findById(acertoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acerto não encontrado."));
+        boolean proprio = ator.eh(Perfil.PROFISSIONAL) && a.getProfissionalId().equals(ator.id());
+        if (!ator.eh(Perfil.MASTER) && !proprio) {
+            throw new AccessDeniedException("Sem permissão para o recibo deste acerto");
+        }
+        Usuario profissional = usuarioRepository.findById(a.getProfissionalId()).orElseThrow();
+        String registradoPor = usuarioRepository.findById(a.getRegistradoPor())
+                .map(Usuario::getNomeCompleto)
+                .orElse("");
+        ZoneId fuso = agenda.fuso();
+        Map<String, Object> m = new HashMap<>();
+        m.put("acertoId", a.getId().toString());
+        m.put("profissionalNome", profissional.getNomeCompleto());
+        m.put("profissionalRegistro", profissional.getConselho() == null
+                ? ""
+                : profissional.getConselho().name() + " " + profissional.getNumeroRegistro() + "/"
+                        + profissional.getUfRegistro());
+        m.put("valor", reais(a.getValor()));
+        m.put("registradoEm", DATA_HORA.format(a.getRegistradoEm().atZone(fuso)) + " (UTC-3)");
+        m.put("registradoPor", registradoPor);
+        m.put("observacao", a.getObservacao());
+        m.put("emitidoEm", DATA_HORA.format(agora().atZone(fuso)) + " (UTC-3)");
+        byte[] pdf = documentoPdfService.gerar(TEMPLATE_RECIBO, m);
+        auditoriaService.registrar(new RegistroAuditoria(
+                ator.id(), AcaoAuditoria.ACERTO_RECIBO_EMITIDO, ENTIDADE, a.getId().toString(),
+                "profissional " + a.getProfissionalId()));
+        return new DocumentoBaixadoDto(
+                "recibo-repasse-" + DATA_ARQUIVO.format(a.getRegistradoEm().atZone(fuso)) + ".pdf", pdf);
+    }
+
+    /** "R$ 1.234,56". */
+    static String reais(BigDecimal valor) {
+        NumberFormat formato = NumberFormat.getNumberInstance(Locale.of("pt", "BR"));
+        formato.setMinimumFractionDigits(2);
+        formato.setMaximumFractionDigits(2);
+        return "R$ " + formato.format(valor);
     }
 
     // --- apoio ---

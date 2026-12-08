@@ -256,7 +256,7 @@ O **GitHub Actions é o lugar oficial dos testes**: uma mudança só é consider
 
 | Job | O que faz |
 | --- | --- |
-| Backend | Testes unitários e de integração (Testcontainers) e cobertura mínima (JaCoCo) |
+| Backend | Formatação (Spotless/palantir), testes unitários e de integração (Testcontainers) e cobertura mínima (JaCoCo) |
 | Frontend | Lint, formatação, testes unitários e build de produção |
 | Docker | Valida o `compose.yaml` e monta as imagens |
 | E2E | Sobe o ambiente completo e roda os testes de navegador (Playwright) |
@@ -267,7 +267,11 @@ Para rodar localmente:
 # Backend (requer Docker para o Testcontainers)
 cd backend
 ./mvnw test        # unitários (*Test)
-./mvnw verify      # unitários + integração (*IT) + verificação de cobertura
+./mvnw verify      # formatação + unitários + integração (*IT) + verificação de cobertura
+./mvnw spotless:apply   # formata o código (o build falha se estiver fora do padrão)
+
+# Sem Java na máquina: o CI formata e commita na main (workflow "Formatar backend")
+gh workflow run formatar.yml   # depois: git pull
 
 # Sem JDK instalado, usando Docker (a partir de backend/)
 docker run --rm -v "$PWD":/app -v /var/run/docker.sock:/var/run/docker.sock \

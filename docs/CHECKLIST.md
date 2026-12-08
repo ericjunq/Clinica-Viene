@@ -27,7 +27,7 @@ Itens que ficaram para depois, com o motivo. O detalhe fica na fase de origem.
 - [ ] Decisões A CONFIRMAR das próximas fases: hospedagem e backups (D-041), storage de produção (D-060), retenção (D-040), tablet da recepção (D-037), impactos multiprofissionais (D-070)
 
 **Técnicas**
-- [ ] Formatar o backend (Spotless/palantir) e ligar `spotless:check` no CI (D-063) — pode ser feito pelo próprio CI
+- [~] Formatar o backend (Spotless/palantir) e ligar `spotless:check` no CI (D-063, D-143) — formatado pelo workflow "Formatar backend" (`125aac7`); check ligado na fase `validate` — **pendente do CI**
 - [ ] Fonte completa no PDF da ficha (hoje caracteres fora do português, como emoji, saem como `#`) — só se fizer falta (D-102)
 - [x] E2E instável (falhou em `c564152`, `69a330a`, `1b75b1e`): reproduzido localmente — a busca de pacientes era digitada enquanto a tela recém-aberta ainda era montada e o texto se perdia; o teste agora espera a navegação e repete a busca até achar o paciente — **5 E2E passaram localmente** (ambiente isolado)
 - [x] E2E intermitente (`007c2c2`, `77b8415`, `7a5c64c`): **causa encontrada** reproduzindo com o navegador em UTC (como no runner do CI) — o teste preenchia o dia da agenda no instante em que a tela abria, o Angular montava o campo de novo e voltava para "hoje"; a consulta ia para hoje às 9h (às vezes já passado → "horário que já passou"). Correção no teste: `irParaDia` preenche e espera as colunas mostrarem o dia, repetindo se o valor se perder — **E2E verde 2× em UTC e 1× no fuso local** — **CI verde** (`eeb1e0d`)
@@ -46,7 +46,7 @@ Feita inicialmente em branches empilhadas (D-054), integradas na `main` por fast
   - Testcontainers MinIO **não** adicionado: imagens oficiais removidas (D-056). Storage será testado com SeaweedFS via `GenericContainer`.
 - [x] Lombok: `lombok.config`, ordem dos annotation processors, teste ArchUnit das regras (`EntidadesLombokArchTest`) (D-051) — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
 - [x] Plugins: JaCoCo, Spotless, Surefire (`*Test`) / Failsafe (`*IT`) — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
-  - [ ] Rodar `./mvnw spotless:apply` em máquina com Java, commitar `style: aplica formatação palantir` e ligar `spotless:check` no CI no mesmo push (D-063)
+  - [~] Formatação aplicada pelo CI (`125aac7`) e `spotless:check` ligado no build (D-143) — **pendente do CI**
   - [ ] Metas de cobertura JaCoCo por módulo quando os módulos existirem
 - [x] Flyway: `ddl-auto=validate`, migration `btree_gist`, tabela `event_publication` do Modulith; `db/testdata` só no perfil de teste (`MigracoesIT`) — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
 - [x] ~~Teste de módulos (`ModulosTest` — `ApplicationModules.verify()`)~~ — removido pela D-078 — branch `backend-estrutura-monorepo` — **CI verde** (2026-11-26)
@@ -54,7 +54,7 @@ Feita inicialmente em branches empilhadas (D-054), integradas na `main` por fast
   - [ ] Validar localmente (máquina com Docker): `cp .env.example .env && docker compose up -d`, rodar o backend pela IDE, e `docker compose --profile app up -d --build`
 - [~] Storage S3 local no compose: SeaweedFS `4.55` (`server -s3`, porta 8333 só em localhost) — D-056 — compose validado no CI; não executado localmente
 - [x] CI: testes do backend (`./mvnw verify`) + relatórios de teste e cobertura; validação do `compose.yaml` e build da imagem do backend (sem publicar) — a cada push e em PR para `main` (D-046) — branch `ci-pipeline-inicial` — **CI verde**: 8 testes unitários + 3 de integração passaram (2026-11-26)
-- [ ] CI: lint do backend (Spotless — D-063), metas de cobertura, scan de dependências (conforme existirem)
+- [~] CI: lint do backend (Spotless — D-063, D-143: ligado, pendente do CI); metas de cobertura e scan de dependências (conforme existirem)
 - [x] Gerar frontend Angular 22.3 (`frontend/`, standalone, zoneless, SCSS, Vitest, sem SSR) + casca mínima — branch `frontend-projeto-angular` — testes unitários **executados localmente: 2 passaram** (`npm test -- --watch=false`) e `npm run build` ok (2026-11-26)
 - [x] Dockerfile multi-stage do frontend (Node 24 → nginx sem root, proxy `/api/` → backend) + serviço `frontend` no compose (profile `app`) + proxy do `ng serve` — branch `frontend-projeto-angular` — **CI verde**: imagem construída (2026-11-26)
 - [x] CI: job `frontend` (npm ci, Vitest, build) e build da imagem do frontend — branch `frontend-projeto-angular` — **CI verde** (2026-11-26)
@@ -225,13 +225,13 @@ Plano aprovado em 2026-11-30 (D-116).
 - [x] `Pagamento` com snapshot; pagamento misto (V31) (D-130) — `PagamentoTest`, `PagamentoIT` — **CI verde** (`e4d14eb`)
 - [x] `Parcela` com distribuição de centavos; status e acompanhamento; recebimento com adiantamento que abate as últimas (D-035, D-130) — tela "Pagamentos" no orçamento fechado — Vitest + E2E — **CI verde** (`e4d14eb`)
 - [x] Simulação exibida ao paciente (total, taxa, nº e valor das parcelas): "Simular pagamento" no orçamento + `GET /api/v1/financeiro/simulacao` (D-129) — Vitest + `SimulacaoPagamentoIT` — **CI verde** (`76e4c8e`)
-  - [~] Tela da calculadora avulsa (menu "Calculadora", recepção e MASTER) (D-142) — Vitest `calculadora.page` (2) **executado localmente**; E2E **pendente de execução** (CI)
+  - [x] Tela da calculadora avulsa (menu "Calculadora", recepção e MASTER) (D-142) — Vitest `calculadora.page` (2), E2E — **CI verde** (`f34e41b`)
 - [x] Cancelamento e estorno (estorno só pelo MASTER, lançamento inverso) (D-130) — `PagamentoIT` — **CI verde** (`e4d14eb`)
   - [x] Recepção estorna só com a permissão ligada pelo MASTER/DEV (pedido do autor) (D-131) — `RepasseIT` — **CI verde** (`b5cb948`)
 - [x] `Repasse` por pagamento e item (valor cheio × % × fração; liberação imediata, conforme o paciente paga ou na contratação — configurável até a Q-018) + acerto com crédito de estornos (V32) (D-131) — `RepasseTest`, `RepasseIT` — **CI verde** (`b5cb948`)
-  - [~] Profissional ver os próprios repasses ("Meus repasses"); recibo do acerto em PDF (MASTER e o próprio profissional) (D-142) — Vitest `meus-repasses.page` (1) **executado localmente**; `RepasseIT` (+1) e E2E do recibo pelo MASTER **pendentes de execução** (CI)
+  - [x] Profissional ver os próprios repasses ("Meus repasses"); recibo do acerto em PDF (MASTER e o próprio profissional) (D-142) — `RepasseIT` (+1), Vitest `meus-repasses.page` (1), E2E do recibo pelo MASTER — **CI verde** (`f34e41b`). Sem E2E do profissional abrindo "Meus repasses" (coberto pelo IT e pelo Vitest)
 - [x] Relatórios: recebido, em aberto, atrasado, repasses por profissional — tela Financeiro do MASTER (D-131) — Vitest + E2E — **CI verde** (`b5cb948`)
-  - [~] Exportar relatório em planilha CSV, sem nomes de pacientes, com proteção contra injeção de fórmula (D-142) — `PlanilhaCsvTest` (4), `RepasseIT` (+1) e E2E **pendentes de execução** (CI). PDF do relatório: só se pedirem
+  - [x] Exportar relatório em planilha CSV, sem nomes de pacientes, com proteção contra injeção de fórmula (D-142) — `PlanilhaCsvTest` (4), `RepasseIT` (+1), E2E — **CI verde** (`f34e41b`). PDF do relatório: só se pedirem
 
 ## Fase 6 — Documentos e assinaturas
 Plano (D-136): 6A assinatura na hora → 6B link alternativo → 6C entrega/reenvio → 6D ZapSign e ICP-Brasil (dependem do autor).

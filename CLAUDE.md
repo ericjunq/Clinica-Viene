@@ -106,6 +106,8 @@ Comandos:
 cd backend
 ./mvnw verify                      # unitários + integração (requer Docker para Testcontainers)
 ./mvnw test                        # apenas unitários
+./mvnw spotless:apply              # formata (o spotless:check roda em todo build e derruba o CI — D-143)
+# sem Java: gh workflow run formatar.yml (o CI formata e commita na main) e depois git pull
 # sem JDK local, com Docker (a partir de backend/):
 docker run --rm -v "$PWD":/app -v /var/run/docker.sock:/var/run/docker.sock -w /app maven:3-eclipse-temurin-25 ./mvnw verify
 # frontend (em frontend/)

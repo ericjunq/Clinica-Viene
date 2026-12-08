@@ -693,6 +693,19 @@ Registro do que foi conversado, para não se perder só no resultado técnico:
 - **Calculadora avulsa** (menu "Calculadora", recepção e MASTER): simula um valor qualquer com as taxas vigentes hoje, sem criar orçamento (usa a API da D-129). Aceita "1.250,50", "1250,5" ou "1250.50".
 - **API**: `GET /api/v1/financeiro/meus-repasses`, `GET /api/v1/financeiro/acertos/{id}/recibo`, `GET /api/v1/financeiro/relatorio/planilha?inicio&fim`. Sem migration.
 
+
+**D-143 — Formatação do backend pelo CI e `spotless:check` ligado** · 2026-12-08 · Conclui D-063
+- **Pedido do autor** (2026-12-08): formatar o backend e ligar a verificação no CI — "pode ser feito pelo próprio CI", já que o PC do trabalho não tem Java.
+- **Como foi**: workflow manual **"Formatar backend"** (`.github/workflows/formatar.yml`, `workflow_dispatch`) roda `./mvnw spotless:apply`, confere com `spotless:check` e commita `style: aplica formatação palantir` na `main` como `github-actions[bot]` (`125aac7`, 231 arquivos). Versão do formatador fixada (`palantir-java-format` 2.103.0) para a formatação não mudar sozinha entre builds.
+- **Diferença da D-063**: ela previa formatar e ligar o check no mesmo push. Pelo CI ficaram dois commits seguidos (o do robô e o que liga o check), porque o commit feito com o `GITHUB_TOKEN` não dispara o CI — o CI do commit seguinte é que confere tudo. Entre os dois, nada mudou além da formatação.
+- **Agora**: `spotless:check` roda na fase `validate` de todo build (CI, imagem Docker, `./mvnw verify` local). Código fora do padrão derruba o CI: rodar `./mvnw spotless:apply` antes de commitar; sem Java, rodar o workflow "Formatar backend" (`gh workflow run formatar.yml`) e dar `git pull` depois.
+
+**D-144 — Discussões da sessão de 2026-12-08** · 2026-12-08 · Registra o caminho das D-141 a D-143
+- **Retomada**: o autor tinha continuado em casa (05/12: D-134 a D-140) e, de volta ao PC do trabalho, pediu para "mapear as alterações já feitas e onde a gente tá agora pra planejarmos os próximos passos", lembrando que "esse pc não tem ambientes de teste". O Claude listou os 8 commits de casa (todos com CI verde), notou o "Onde paramos" do CHECKLIST desatualizado e propôs 4 caminhos: fechar a Fase 6, melhorias do financeiro, Fase 7 e o Spotless.
+- **Decisão do autor**: "vamos seguir todos esses próximos passos exceto o 3 (Fase 7, por ora)". A Fase 7 (gateway/boleto, SMS/WhatsApp, chatbot) fica para depois.
+- **Testes nesta máquina**: sem Java/Docker, o backend e o E2E rodaram só no CI; o frontend (lint, Prettier, Vitest, build) rodou localmente, porque o Node está instalado. Nada foi dado como aprovado antes do CI verde.
+- **Achados no caminho**: a 6C era menor do que o checklist sugeria (a `ProvedorAssinatura` e o link + CPF já existiam desde a Fase 2; PDF com senha descartado — D-141). O commit da 6C cortou por engano o título da D-055 neste arquivo; corrigido no commit seguinte. O job Docker falhou uma vez por limite de downloads do Maven Central (429) e passou ao rodar de novo.
+
 **D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 

@@ -1,0 +1,55 @@
+# Formata o backend com o Spotless (palantir-java-format) e commita na main — D-063, D-143.
+# Rodado à mão (Actions → "Formatar backend" → Run workflow, ou `gh workflow run formatar.yml`), para formatar
+# a partir de uma máquina sem Java. O commit sai como github-actions[bot] e não dispara o CI (regra do GitHub para
+# o GITHUB_TOKEN); o CI roda no push seguinte, que verifica a formatação com o spotless:check.
+name: Formatar backend
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: formatar-backend
+  cancel-in-progress: false
+
+jobs:
+  formatar:
+    name: Spotless apply
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Aplicar formatação
+        run: ./mvnw -B -ntp spotless:apply
+
+      - name: Conferir formatação
+        run: ./mvnw -B -ntp spotless:check
+
+      - name: Commitar e enviar
+        run: |
+          if git diff --quiet; then
+            echo "Nada a formatar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style: aplica formatação palantir"
+          git push origin HEAD:main

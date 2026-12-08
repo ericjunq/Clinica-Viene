@@ -33,6 +33,8 @@ public enum AcaoAuditoria {
     DOCUMENTO_LINK_GERADO,
     DOCUMENTO_BAIXADO,
     DOCUMENTO_CPF_INCORRETO,
+    /** Link de download cancelado pela recepção/MASTER (D-141). */
+    DOCUMENTO_LINK_CANCELADO,
 
     // Termos, consentimentos e modelos (Fase 2)
     TERMO_CRIADO,

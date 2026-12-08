@@ -249,6 +249,95 @@ class DocumentoControllerIT {
         given().port(porta).get(documentos(dono.toString())).then().statusCode(401);
     }
 
+    @ParameterizedTest(name = "{0} vê o histórico de links → {1}")
+    @CsvSource({"ADMIN, 200", "MASTER, 200", "PROFISSIONAL, 403", "DEV, 403"})
+    void historicoDeLinksPorPerfil(Perfil perfil, int status) {
+        UUID paciente = pacienteSemEmail(CpfsFicticios.gerar());
+        UUID documento = assinarNoQuiosque(paciente).documentoId();
+        comoUsuario(perfil)
+                .get(documentos(paciente.toString()) + "/" + documento + "/entregas")
+                .then()
+                .statusCode(status);
+    }
+
+    @Test
+    void recepcaoCancelaUmLinkEOPacienteNaoBaixaMais() {
+        String cpf = CpfsFicticios.gerar();
+        UUID paciente = pacienteSemEmail(cpf);
+        UUID documento = assinarNoQuiosque(paciente).documentoId();
+        String entregas = documentos(paciente.toString()) + "/" + documento + "/entregas";
+        String link = comoUsuario(Perfil.ADMIN)
+                .contentType(ContentType.JSON)
+                .body(Map.of())
+                .post(entregas)
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("link");
+
+        String entregaId = comoUsuario(Perfil.ADMIN)
+                .get(entregas)
+                .then()
+                .statusCode(200)
+                .body("size()", equalTo(1))
+                .body("[0].situacao", equalTo("ATIVO"))
+                .body("[0].downloads", equalTo(0))
+                .body("[0].maximoDownloads", equalTo(5))
+                .body("[0]", not(hasKey("tokenHash")))
+                .extract()
+                .path("[0].id");
+
+        // sem motivo → 400; com motivo → cancelado
+        comoUsuario(Perfil.ADMIN)
+                .contentType(ContentType.JSON)
+                .body(Map.of("motivo", " "))
+                .post(entregas + "/" + entregaId + "/cancelar")
+                .then()
+                .statusCode(400);
+        comoUsuario(Perfil.ADMIN)
+                .contentType(ContentType.JSON)
+                .body(Map.of("motivo", "Link enviado para a pessoa errada"))
+                .post(entregas + "/" + entregaId + "/cancelar")
+                .then()
+                .statusCode(200)
+                .body("situacao", equalTo("CANCELADO"))
+                .body("motivoCancelamento", equalTo("Link enviado para a pessoa errada"))
+                .body("canceladoPor", startsWith("Pessoa ADMIN"));
+
+        // o link cancelado responde como link inválido, mesmo com o CPF certo
+        given().port(porta)
+                .header("X-Entrega-Documento", link.substring(link.indexOf('#') + 1))
+                .contentType(ContentType.JSON)
+                .body(Map.of("cpf", cpf))
+                .post("/api/v1/publico/documentos/baixar")
+                .then()
+                .statusCode(404);
+
+        // cancelar de novo não muda nada
+        comoUsuario(Perfil.MASTER)
+                .contentType(ContentType.JSON)
+                .body(Map.of("motivo", "De novo"))
+                .post(entregas + "/" + entregaId + "/cancelar")
+                .then()
+                .statusCode(422);
+        comoUsuario(Perfil.ADMIN)
+                .get(entregas)
+                .then()
+                .statusCode(200)
+                .body("[0].situacao", equalTo("CANCELADO"))
+                .body("[0].motivoCancelamento", equalTo("Link enviado para a pessoa errada"));
+
+        // link de outro documento não é cancelado por este caminho
+        UUID outroPaciente = pacienteSemEmail(CpfsFicticios.gerar());
+        UUID outroDocumento = assinarNoQuiosque(outroPaciente).documentoId();
+        comoUsuario(Perfil.ADMIN)
+                .contentType(ContentType.JSON)
+                .body(Map.of("motivo", "Teste"))
+                .post(documentos(outroPaciente.toString()) + "/" + outroDocumento + "/entregas/" + entregaId + "/cancelar")
+                .then()
+                .statusCode(404);
+    }
+
     // --- apoio ---
 
     private static String documentos(String pacienteId) {

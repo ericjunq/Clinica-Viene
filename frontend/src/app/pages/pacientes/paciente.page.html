@@ -276,6 +276,11 @@
               }
             </div>
           </div>
+          <app-entregas-documento
+            [pacienteId]="pacienteId"
+            [documentoId]="d.id"
+            [versao]="entregasGeradas()"
+          />
           @if (entrega()?.documentoId === d.id) {
             <div class="resultado" data-testid="entrega-criada">
               <img

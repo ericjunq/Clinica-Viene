@@ -29,6 +29,7 @@ import { AreaAtuacao } from '../../core/models/usuario.model';
 import { AuthService } from '../../core/services/auth.service';
 import { CepService, cepCompleto, preencherVazios } from '../../core/services/cep.service';
 import { PacienteService } from '../../core/services/paciente.service';
+import { EntregasDocumentoComponent } from './entregas-documento.component';
 import { OrcamentosPacienteComponent } from './orcamentos-paciente.component';
 import { VinculosPacienteComponent } from './vinculos-paciente.component';
 
@@ -62,6 +63,7 @@ const AREAS: AreaAtuacao[] = [
     MatTabsModule,
     VinculosPacienteComponent,
     OrcamentosPacienteComponent,
+    EntregasDocumentoComponent,
   ],
   templateUrl: './paciente.page.html',
   styleUrl: './paciente.page.scss',
@@ -73,6 +75,7 @@ export class PacientePage implements OnInit {
   private readonly avisos = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  protected readonly pacienteId = this.id;
 
   protected readonly areas = AREAS;
   protected readonly rotuloArea = ROTULO_AREA;
@@ -135,6 +138,8 @@ export class PacientePage implements OnInit {
   // --- documentos ---
   protected readonly entrega = signal<{ documentoId: string; criada: EntregaCriada } | null>(null);
   protected readonly gerandoEntrega = signal(false);
+  /** Conta os links gerados nesta tela, para o histórico de links recarregar (D-141). */
+  protected readonly entregasGeradas = signal(0);
   protected readonly erroDocumentos = signal<string | null>(null);
 
   // --- privacidade ---
@@ -292,6 +297,7 @@ export class PacientePage implements OnInit {
       next: (criada) => {
         this.gerandoEntrega.set(false);
         this.entrega.set({ documentoId: documento.id, criada });
+        this.entregasGeradas.update((n) => n + 1);
         if (criada.emailEnviadoPara) {
           this.avisos.open(`Link enviado para ${criada.emailEnviadoPara}.`, 'OK', {
             duration: 4000,

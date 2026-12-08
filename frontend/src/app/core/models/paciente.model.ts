@@ -131,6 +131,31 @@ export interface EntregaCriada {
   emailEnviadoPara: string | null;
 }
 
+export type SituacaoEntrega = 'ATIVO' | 'EXPIRADO' | 'ESGOTADO' | 'BLOQUEADO' | 'CANCELADO';
+
+/** Link de download já gerado para um documento (histórico da aba Documentos — D-141). */
+export interface EntregaDocumento {
+  id: string;
+  criadaEm: string;
+  expiraEm: string;
+  downloads: number;
+  maximoDownloads: number;
+  tentativasCpf: number;
+  ultimoDownloadEm: string | null;
+  situacao: SituacaoEntrega;
+  canceladoEm: string | null;
+  canceladoPor: string | null;
+  motivoCancelamento: string | null;
+}
+
+export const ROTULO_SITUACAO_ENTREGA: Record<SituacaoEntrega, string> = {
+  ATIVO: 'Ativo',
+  EXPIRADO: 'Expirado',
+  ESGOTADO: 'Limite de downloads atingido',
+  BLOQUEADO: 'Bloqueado por CPF errado',
+  CANCELADO: 'Cancelado',
+};
+
 export const ROTULO_TERMO: Record<TipoTermo, string> = {
   POLITICA_PRIVACIDADE: 'Política de privacidade',
   CONSENTIMENTO_LEMBRETES: 'Lembretes por WhatsApp/SMS',

@@ -1,11 +1,14 @@
 package br.com.clinicaviene.controller;
 
 import br.com.clinicaviene.auth.UsuarioAutenticadoProvider;
+import br.com.clinicaviene.dto.CancelarEntregaDocumentoRequest;
 import br.com.clinicaviene.dto.DocumentoResponse;
 import br.com.clinicaviene.dto.EntregaDocumentoCriadaResponse;
+import br.com.clinicaviene.dto.EntregaDocumentoResponse;
 import br.com.clinicaviene.dto.NovaEntregaDocumentoRequest;
 import br.com.clinicaviene.service.DocumentoService;
 import br.com.clinicaviene.service.EntregaDocumentoService;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -42,5 +45,22 @@ public class DocumentoController {
             @RequestBody(required = false) NovaEntregaDocumentoRequest request) {
         return entregaDocumentoService.gerarPelaRecepcao(
                 pacienteId, documentoId, request != null && request.deveEnviarEmail(), usuarioAutenticadoProvider.obter());
+    }
+
+    /** Histórico dos links de download do documento (D-141). */
+    @GetMapping("/{documentoId}/entregas")
+    public List<EntregaDocumentoResponse> entregas(@PathVariable UUID pacienteId, @PathVariable UUID documentoId) {
+        return entregaDocumentoService.listar(pacienteId, documentoId, usuarioAutenticadoProvider.obter());
+    }
+
+    /** Cancela um link ainda válido, com motivo (D-141). */
+    @PostMapping("/{documentoId}/entregas/{entregaId}/cancelar")
+    public EntregaDocumentoResponse cancelarEntrega(
+            @PathVariable UUID pacienteId,
+            @PathVariable UUID documentoId,
+            @PathVariable UUID entregaId,
+            @Valid @RequestBody CancelarEntregaDocumentoRequest request) {
+        return entregaDocumentoService.cancelar(
+                pacienteId, documentoId, entregaId, request.motivo(), usuarioAutenticadoProvider.obter());
     }
 }

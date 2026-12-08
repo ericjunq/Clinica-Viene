@@ -263,7 +263,7 @@ Cada `Pagamento` guarda: a taxa usada (id, % e valor fixo, provedor), modo de c�
 - **Profissional**: preferencialmente certificado digital ICP-Brasil (Resolução CFO 91/2009 – NGS2).
 - **Plataforma de assinatura: ZapSign** (D-090), via interface `ProvedorAssinatura`, com assinatura embutida no sistema (desenhada ou digitada). Até haver conta/sandbox, e nos testes, provedor interno atrás da mesma interface. Cliente da API da ZapSign pronto e desligado (`clinicaviene.zapsign.habilitado=false`, PDF até 10 MB — D-103).
 - **Tablet na recepção** (se conseguido): assinatura presencial do próprio documento.
-- **Envio**: e-mail **não leva o PDF com dado de saúde em anexo aberto**. Envia link de uso limitado; a página pede o **CPF completo** do paciente (ou do responsável) antes de liberar o download (D-094). Destinatários: procedimento → profissional, clínica, paciente; ficha de cadastro → clínica, paciente.
+- **Envio**: e-mail **não leva o PDF com dado de saúde em anexo aberto**. Envia link de uso limitado; a página pede o **CPF completo** do paciente (ou do responsável) antes de liberar o download (D-094). A aba **Documentos** mostra o histórico dos links de cada documento (situação, downloads, CPFs errados) e a recepção/MASTER pode **cancelar** um link ainda válido, com motivo — ele passa a responder como inválido (D-141). Destinatários: procedimento → profissional, clínica, paciente; ficha de cadastro → clínica, paciente.
 
 ---
 

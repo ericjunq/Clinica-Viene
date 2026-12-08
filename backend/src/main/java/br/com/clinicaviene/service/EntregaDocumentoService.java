@@ -5,13 +5,17 @@ import br.com.clinicaviene.config.EntregaDocumentoProperties;
 import br.com.clinicaviene.auth.PacientePermissoes;
 import br.com.clinicaviene.dto.DocumentoBaixadoDto;
 import br.com.clinicaviene.dto.EntregaDocumentoCriadaResponse;
+import br.com.clinicaviene.dto.EntregaDocumentoResponse;
 import br.com.clinicaviene.dto.RegistroAuditoria;
 import br.com.clinicaviene.dto.UsuarioAutenticado;
+import br.com.clinicaviene.entity.CancelamentoEntregaDocumento;
 import br.com.clinicaviene.entity.Documento;
 import br.com.clinicaviene.entity.EntregaDocumento;
 import br.com.clinicaviene.entity.Paciente;
 import br.com.clinicaviene.entity.ResponsavelLegal;
+import br.com.clinicaviene.entity.Usuario;
 import br.com.clinicaviene.enums.AcaoAuditoria;
+import br.com.clinicaviene.enums.SituacaoEntregaDocumento;
 import br.com.clinicaviene.enums.TipoDocumento;
 import br.com.clinicaviene.enums.TipoSignatario;
 import br.com.clinicaviene.exceptions.CpfNaoConfereException;
@@ -21,10 +25,12 @@ import br.com.clinicaviene.exceptions.PacienteNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RecursoNaoEncontradoException;
 import br.com.clinicaviene.exceptions.RegraNegocioException;
 import br.com.clinicaviene.repository.AssinaturaRepository;
+import br.com.clinicaviene.repository.CancelamentoEntregaDocumentoRepository;
 import br.com.clinicaviene.repository.DocumentoRepository;
 import br.com.clinicaviene.repository.EntregaDocumentoRepository;
 import br.com.clinicaviene.repository.PacienteRepository;
 import br.com.clinicaviene.repository.ResponsavelLegalRepository;
+import br.com.clinicaviene.repository.UsuarioRepository;
 import br.com.clinicaviene.util.CpfHasher;
 import br.com.clinicaviene.util.CpfUtils;
 import br.com.clinicaviene.util.QrCodeUtils;
@@ -34,8 +40,12 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -53,6 +63,8 @@ public class EntregaDocumentoService {
     private static final String ENTIDADE = "Paciente";
 
     private final EntregaDocumentoRepository entregaDocumentoRepository;
+    private final CancelamentoEntregaDocumentoRepository cancelamentoRepository;
+    private final UsuarioRepository usuarioRepository;
     private final DocumentoRepository documentoRepository;
     private final AssinaturaRepository assinaturaRepository;
     private final PacienteRepository pacienteRepository;
@@ -98,13 +110,7 @@ public class EntregaDocumentoService {
     @Transactional
     public EntregaDocumentoCriadaResponse gerarPelaRecepcao(
             UUID pacienteId, UUID documentoId, boolean enviarEmail, UsuarioAutenticado ator) {
-        if (!PacientePermissoes.gerenciaCadastro(ator.perfil())) {
-            throw new AccessDeniedException("Sem permissão para entregar documentos");
-        }
-        Documento documento = documentoRepository
-                .findById(documentoId)
-                .filter(d -> d.getPacienteId().equals(pacienteId))
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
+        Documento documento = documentoDoPaciente(pacienteId, documentoId, ator);
         String destinatario = null;
         if (enviarEmail) {
             boolean peloResponsavel = assinaturaRepository
@@ -129,6 +135,81 @@ public class EntregaDocumentoService {
         return new EntregaDocumentoCriadaResponse(
                 gerado.link(), QrCodeUtils.pngDataUri(gerado.link()), gerado.expiraEm(),
                 destinatario == null ? null : ConviteService.mascararEmail(destinatario));
+    }
+
+    /** Histórico dos links de download de um documento, do mais novo ao mais antigo (D-141). Só metadados. */
+    @Transactional(readOnly = true)
+    public List<EntregaDocumentoResponse> listar(UUID pacienteId, UUID documentoId, UsuarioAutenticado ator) {
+        documentoDoPaciente(pacienteId, documentoId, ator);
+        List<EntregaDocumento> entregas = entregaDocumentoRepository.findByDocumentoIdOrderByCriadaEmDesc(documentoId);
+        Map<UUID, CancelamentoEntregaDocumento> cancelamentos = cancelamentoRepository
+                .findByEntregaIdIn(entregas.stream().map(EntregaDocumento::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(CancelamentoEntregaDocumento::getEntregaId, Function.identity()));
+        Map<UUID, String> nomes = usuarioRepository
+                .findAllById(cancelamentos.values().stream()
+                        .map(CancelamentoEntregaDocumento::getCanceladoPor)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(Usuario::getId, Usuario::getNomeCompleto));
+        Instant agora = agora();
+        return entregas.stream()
+                .map(e -> {
+                    CancelamentoEntregaDocumento c = cancelamentos.get(e.getId());
+                    return new EntregaDocumentoResponse(
+                            e.getId(), e.getCriadaEm(), e.getExpiraEm(), e.getDownloads(),
+                            propriedades.maximoDownloads(), e.getTentativasCpf(), e.getUltimoDownloadEm(),
+                            e.situacao(agora, propriedades.maximoDownloads(), propriedades.tentativasCpf(), c != null),
+                            c == null ? null : c.getCanceladoEm(),
+                            c == null ? null : nomes.get(c.getCanceladoPor()),
+                            c == null ? null : c.getMotivo());
+                })
+                .toList();
+    }
+
+    /**
+     * Cancela um link ainda válido (D-141) — ex.: enviado ao e-mail errado. Depois disso o link não baixa mais nada;
+     * para entregar o documento, gera-se outro.
+     */
+    @Transactional
+    public EntregaDocumentoResponse cancelar(
+            UUID pacienteId, UUID documentoId, UUID entregaId, String motivo, UsuarioAutenticado ator) {
+        documentoDoPaciente(pacienteId, documentoId, ator);
+        EntregaDocumento entrega = entregaDocumentoRepository
+                .travar(entregaId)
+                .filter(e -> e.getDocumentoId().equals(documentoId))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Link não encontrado."));
+        Instant agora = agora();
+        boolean cancelado = cancelamentoRepository.existsById(entregaId);
+        if (entrega.situacao(agora, propriedades.maximoDownloads(), propriedades.tentativasCpf(), cancelado)
+                != SituacaoEntregaDocumento.ATIVO) {
+            throw new RegraNegocioException("Este link já não pode ser usado: não há o que cancelar.");
+        }
+        String texto = motivo == null ? "" : motivo.trim();
+        if (texto.isEmpty()) {
+            throw new RegraNegocioException("Informe o motivo do cancelamento.");
+        }
+        CancelamentoEntregaDocumento c =
+                cancelamentoRepository.save(new CancelamentoEntregaDocumento(entregaId, texto, ator.id(), agora));
+        auditoriaService.registrar(new RegistroAuditoria(
+                ator.id(), AcaoAuditoria.DOCUMENTO_LINK_CANCELADO, ENTIDADE, pacienteId.toString(),
+                "documento " + documentoId + ", link " + entregaId + ": " + texto));
+        String nome = usuarioRepository.findById(ator.id()).map(Usuario::getNomeCompleto).orElse(null);
+        return new EntregaDocumentoResponse(
+                entrega.getId(), entrega.getCriadaEm(), entrega.getExpiraEm(), entrega.getDownloads(),
+                propriedades.maximoDownloads(), entrega.getTentativasCpf(), entrega.getUltimoDownloadEm(),
+                SituacaoEntregaDocumento.CANCELADO, c.getCanceladoEm(), nome, c.getMotivo());
+    }
+
+    /** Só a recepção e o MASTER; o documento tem de ser do paciente informado (senão 404). */
+    private Documento documentoDoPaciente(UUID pacienteId, UUID documentoId, UsuarioAutenticado ator) {
+        if (!PacientePermissoes.gerenciaCadastro(ator.perfil())) {
+            throw new AccessDeniedException("Sem permissão para entregar documentos");
+        }
+        return documentoRepository
+                .findById(documentoId)
+                .filter(d -> d.getPacienteId().equals(pacienteId))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
     }
 
     private record LinkGerado(String link, Instant expiraEm) {}
@@ -183,6 +264,8 @@ public class EntregaDocumentoService {
         EntregaDocumento entrega = entregaDocumentoRepository
                 .findByTokenHash(TokenUtils.sha256(token))
                 .filter(e -> e.utilizavel(agora, propriedades.maximoDownloads(), propriedades.tentativasCpf()))
+                // link cancelado pela recepção/MASTER (D-141) responde igual a um link inválido
+                .filter(e -> !cancelamentoRepository.existsById(e.getId()))
                 .orElseThrow(LinkDocumentoInvalidoException::new);
         Documento documento = documentoRepository.findById(entrega.getDocumentoId()).orElseThrow();
         if (!cpfConfere(documento.getPacienteId(), cpf)) {

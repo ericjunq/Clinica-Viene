@@ -157,6 +157,23 @@ test('MASTER configura, cadastra o paciente, ele assina no quiosque e baixa o PD
     paciente.getByRole('button', { name: 'Baixar PDF' }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+
+  // a recepção gera outro link e o cancela (ex.: e-mail errado): ele não baixa mais (D-141)
+  await page.getByRole('button', { name: 'Mostrar QR para baixar' }).click();
+  await expect(page.getByTestId('link-entrega')).not.toHaveText(linkEntrega);
+  const linkCancelado = (await page.getByTestId('link-entrega').textContent())?.trim() ?? '';
+  await page.getByTestId('ver-links').click();
+  const maisNovo = page.getByTestId('entrega-ATIVO').first();
+  await maisNovo.getByRole('button', { name: 'Cancelar link', exact: true }).click();
+  await page.locator('#motivo-cancelar-link').fill('Link mostrado por engano');
+  await maisNovo.getByRole('button', { name: 'Cancelar link', exact: true }).click();
+  await expect(page.getByTestId('entrega-CANCELADO')).toContainText('Link mostrado por engano');
+  // página nova: só o # muda entre os dois links, e a mesma página não recarregaria
+  const pacienteDeNovo = await tablet.newPage();
+  await pacienteDeNovo.goto(linkCancelado.slice(linkCancelado.indexOf('/documento')));
+  await pacienteDeNovo.locator('#cpf').pressSequentially(CPF_PACIENTE);
+  await pacienteDeNovo.getByRole('button', { name: 'Baixar PDF' }).click();
+  await expect(pacienteDeNovo.getByText(/inválido ou expirou/)).toBeVisible();
   await tablet.close();
 
   // privacidade e histórico refletem a ficha assinada
@@ -373,7 +390,9 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   const registro = dentista.getByTestId('registro').first();
   await expect(registro).toContainText('Aparelho ajustado; boa higiene.');
   await expect(registro).toContainText('Manutenção do aparelho');
-  await expect(registro.getByTestId('assinado-paciente')).toContainText(`Assinado por ${NOME_PACIENTE}`);
+  await expect(registro.getByTestId('assinado-paciente')).toContainText(
+    `Assinado por ${NOME_PACIENTE}`,
+  );
 
   // a dentista envia os procedimentos à recepção, com o valor de um deles (D-140)
   await registro.getByRole('button', { name: 'Enviar à recepção' }).click();
@@ -426,7 +445,9 @@ test('agenda: profissional, horários, consulta marcada no calendário, check-in
   await expect(pacienteCelular.getByTestId('assinatura-concluida')).toBeVisible();
   await celular.close();
   await dentista.reload();
-  await expect(dentista.getByTestId('registro').first().getByTestId('assinado-paciente')).toBeVisible();
+  await expect(
+    dentista.getByTestId('registro').first().getByTestId('assinado-paciente'),
+  ).toBeVisible();
   await dentista.getByRole('link', { name: '← Agenda' }).click();
 
   // a MASTER bloqueia um horário da dentista (com justificativa) e ela é avisada na hora (D-113)

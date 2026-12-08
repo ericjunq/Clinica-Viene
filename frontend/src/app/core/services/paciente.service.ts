@@ -8,6 +8,7 @@ import {
   Convite,
   ConviteCriado,
   DocumentoPaciente,
+  EntregaDocumento,
   EntregaCriada,
   NovoConvite,
   NovoPaciente,
@@ -83,5 +84,25 @@ export class PacienteService {
     return this.http.post<EntregaCriada>(`${this.api}/${id}/documentos/${documentoId}/entregas`, {
       enviarEmail,
     });
+  }
+
+  /** Links de download já gerados para o documento (D-141). */
+  entregas(id: string, documentoId: string): Observable<EntregaDocumento[]> {
+    return this.http.get<EntregaDocumento[]>(
+      `${this.api}/${id}/documentos/${documentoId}/entregas`,
+    );
+  }
+
+  /** Cancela um link ainda válido, com motivo (D-141). */
+  cancelarEntrega(
+    id: string,
+    documentoId: string,
+    entregaId: string,
+    motivo: string,
+  ): Observable<EntregaDocumento> {
+    return this.http.post<EntregaDocumento>(
+      `${this.api}/${id}/documentos/${documentoId}/entregas/${entregaId}/cancelar`,
+      { motivo },
+    );
   }
 }

@@ -11,7 +11,7 @@
 > **Aviso**: as referências legais foram levantadas durante o desenvolvimento e **precisam ser validadas por advogado
 > especializado em saúde e LGPD** antes de o sistema entrar em produção. Itens marcados com ⚖️ dependem dessa validação.
 >
-> Última revisão: 2026-12-05 (D-139).
+> Última revisão: 2026-12-08 (D-141).
 
 ---
 
@@ -118,7 +118,7 @@
 | Senhas | Argon2id; política de senha. | D-066, D-074 |
 | Login | 2 passos com **2FA obrigatório** para a equipe; sessão curta (15 min) com renovação em cookie protegido; usuário desativado perde o acesso na hora. | D-071, D-072, D-068 |
 | Tentativas | Limites e esperas em login, códigos, links públicos e reenvios; respostas genéricas que não revelam se CPF/e-mail existe. | D-073, D-079 |
-| Links enviados ao paciente | Só o **hash** do token no banco; prazo; uso limitado; CPF exigido. | D-094, D-137 |
+| Links enviados ao paciente | Só o **hash** do token no banco; prazo; uso limitado; CPF exigido. Link enviado por engano pode ser **cancelado** pela recepção/MASTER, com motivo auditado; depois responde como inválido. | D-094, D-137, D-141 |
 | Chaves e segredos | Só em variáveis de ambiente, nunca no repositório. | CLAUDE.md |
 | Ambientes de teste | Só dados fictícios. | CLAUDE.md |
 | Logs | Sem dados pessoais ou sensíveis. | §11 do CONTEXTO |

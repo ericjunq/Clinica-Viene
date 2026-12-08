@@ -1,5 +1,6 @@
 package br.com.clinicaviene.entity;
 
+import br.com.clinicaviene.enums.SituacaoEntregaDocumento;
 import br.com.clinicaviene.util.IdUtils;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -53,6 +54,21 @@ public class EntregaDocumento {
 
     public boolean utilizavel(Instant agora, int maximoDownloads, int maximoTentativasCpf) {
         return agora.isBefore(expiraEm) && downloads < maximoDownloads && tentativasCpf < maximoTentativasCpf;
+    }
+
+    /** Situação para o histórico (D-141); o cancelamento fica em tabela própria e chega aqui como parâmetro. */
+    public SituacaoEntregaDocumento situacao(
+            Instant agora, int maximoDownloads, int maximoTentativasCpf, boolean cancelado) {
+        if (cancelado) {
+            return SituacaoEntregaDocumento.CANCELADO;
+        }
+        if (tentativasCpf >= maximoTentativasCpf) {
+            return SituacaoEntregaDocumento.BLOQUEADO;
+        }
+        if (downloads >= maximoDownloads) {
+            return SituacaoEntregaDocumento.ESGOTADO;
+        }
+        return agora.isBefore(expiraEm) ? SituacaoEntregaDocumento.ATIVO : SituacaoEntregaDocumento.EXPIRADO;
     }
 
     public void registrarCpfIncorreto() {

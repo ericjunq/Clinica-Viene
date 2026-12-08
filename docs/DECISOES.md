@@ -677,7 +677,14 @@ Registro do que foi conversado, para não se perder só no resultado técnico:
   - `POST /api/v1/registros-atendimento/{id}/pedido-orcamento` (`valores` na ordem dos procedimentos; só o profissional autor);
   - `GET /api/v1/pacientes/{id}/pedidos-orcamento` e `POST /api/v1/pedidos-orcamento/{id}/orcamento` (`valores` finais; recepção e MASTER).
 
-**D-055 — `docs/DUVIDAS.md` para dúvidas abertas** · 2026-11-26
+**D-141 — Fase 6C: histórico e cancelamento dos links de download** · 2026-12-08 · Detalha D-094, D-102, D-104
+- **O que já existia** (e por isso a 6C ficou pequena): a entrega segura por e-mail já era o link de uso limitado + CPF (D-094) — é o "link autenticado" do plano. **PDF com senha foi descartado**: o PDF nunca vai anexo (D-026), então não há o que proteger com senha; a senha ainda teria de ser enviada por outro canal. A interface `ProvedorAssinatura` com o provedor interno existe desde a Fase 2 (D-102) e é usada pela ficha e pelo registro de procedimento — falta só ligar a ZapSign (6D).
+- **Histórico dos links**: na aba **Documentos**, cada documento tem "Ver links gerados": quando o link foi gerado, até quando vale, downloads usados (de 5), CPFs errados e a situação — **ativo, expirado, limite de downloads atingido, bloqueado por CPF errado ou cancelado** (calculada na consulta). Só metadados: nem o token (só o hash existe) nem o conteúdo do documento. Recepção e MASTER (D-088).
+- **Cancelar um link ainda válido**, com motivo obrigatório (ex.: enviado ao e-mail errado, QR mostrado a quem não devia). Depois disso o link responde como **inválido** (a mesma mensagem de link expirado — não revela que existiu); para entregar o documento, gera-se outro. Link que já não vale não pode ser cancelado. O link fica travado durante o cancelamento (cancelar e baixar ao mesmo tempo não se cruzam). Fundamento: segurança e prevenção (LGPD art. 6º, VII e VIII; art. 46).
+- **Guarda**: tabela nova `cancelamento_entrega_documento` (V36, só `CREATE`, somente inclusão, um por link) em vez de coluna na `entrega_documento` — sem `ALTER` (D-047), como na Q-021. Auditoria `DOCUMENTO_LINK_CANCELADO` (com o motivo). O histórico não é auditado (só metadados, como a lista de documentos).
+- **API**: `GET /api/v1/pacientes/{id}/documentos/{documentoId}/entregas` e `POST …/entregas/{entregaId}/cancelar` (`motivo`).
+- Gerar um link novo **não** cancela os anteriores (paciente e responsável podem ter cada um o seu); quem quiser, cancela.
+ para dúvidas abertas** · 2026-11-26
 Dúvidas que surgirem com o autor ausente vão para `docs/DUVIDAS.md`; depois de discutidas, viram decisão em `DECISOES.md` e saem de lá.
 
 ## ❌ Recusadas
